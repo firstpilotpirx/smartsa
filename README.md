@@ -17,7 +17,8 @@ Early stage: no code yet. Work is planned as OpenSpec changes in [`openspec/`](o
 Research drafts:
 
 - [Rule catalog](docs/rule-catalog.md): every rule the linter may check.
-- [Example config](docs/smartsa.example.toml): a draft of the config file.
+- [Spec](docs/smartsa-spec.md): goals, decisions, config format and how the linter works.
+- [Example config](docs/smartsa.example.yaml): the agreed config format with 10 rules.
 
 ## Principles
 

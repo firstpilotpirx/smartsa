@@ -31,9 +31,9 @@ Needs: 2
 Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/fixtures/start-rules/python/` (new), `docs/smartsa.example.yaml`
 Needs: 3
 
-- [ ] 4.1 Red: add the `python` Examples row to both outlines; it fails: no Python samples
-- [ ] 4.2 Green: Python samples with `expected.tsv`; fix the Python language sets where needed
-- [ ] 4.3 Commit the group
+- [x] 4.1 Red: add the `python` Examples row to both outlines; it fails: no Python samples
+- [x] 4.2 Green: Python samples with `expected.tsv`; fix the Python language sets where needed
+- [x] 4.3 Commit the group
 
 ## 5. TypeScript samples
 

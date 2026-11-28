@@ -20,6 +20,7 @@ Feature: Start rules
         | java     |
         | go       |
         | rust     |
+        | python   |
 
   Rule: Each rule reaches its pieces
 
@@ -35,3 +36,4 @@ Feature: Start rules
         | java     |
         | go       |
         | rust     |
+        | python   |

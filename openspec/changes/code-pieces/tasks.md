@@ -76,9 +76,9 @@ Needs: 1, 2, 3, 4
 Files: smartsa/e2e/
 Needs: 5
 
-- [ ] 6.1 Red: E2E steps that build a temp git repository (`git init`, invented files in the five languages, commits, staged and unstaged edits) and `smartsa/e2e/tests/features/code_pieces.feature` with the E2E scenarios of the design's level table; verify they fail with `just e2e`
-- [ ] 6.2 Green: fix what the E2E scenarios find until all pass with `just e2e`
-- [ ] 6.3 Commit the group (`kit ship`)
+- [x] 6.1 Red: E2E steps that build a temp git repository (`git init`, invented files in the five languages, commits, staged and unstaged edits) and `smartsa/e2e/tests/features/code_pieces.feature` with the E2E scenarios of the design's level table; verify they fail with `just e2e`
+- [x] 6.2 Green: fix what the E2E scenarios find until all pass with `just e2e`
+- [x] 6.3 Commit the group (`kit ship`)
 
 ## 7. Release
 

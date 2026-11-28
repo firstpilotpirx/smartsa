@@ -8,7 +8,7 @@ Feature: Code pieces on the command line
       And two method rules for Go that fit it, the second with 3 votes
       When the user asks for a dry run of the last commit
       Then the output lists the file path, then one line per rule with the method's line range and name
-      And the summary line reads 2 pairs, 4 model calls, 1 piece and 1 file
+      And the summary line reads 2 pairs, 4 model calls, 3 pieces and 1 file
       And the run exits with code 0
 
     Scenario: Nothing changed

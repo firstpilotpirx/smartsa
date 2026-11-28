@@ -1,0 +1,931 @@
+//! Steps of the code-pieces capability: a temp git repository with invented
+//! code in five languages, a settings file with the scenario's rules, and
+//! the dry run listing read back from the output.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::fs;
+use std::process::Command;
+
+use cucumber::{given, then, when};
+
+use super::world::E2eWorld;
+
+const ESC: &str = "\x1b[";
+const SETTINGS: &str = "smartsa.yaml";
+const DIFF_FILE: &str = "change.diff";
+const GO_FILE: &str = "app/shop.go";
+const JAVA_FILE: &str = "src/Shop.java";
+const RUST_FILE: &str = "src/shop.rs";
+const PYTHON_FILE: &str = "app/shop.py";
+const TS_FILE: &str = "web/shop.ts";
+const FIVE_FILES: [&str; 5] = [JAVA_FILE, GO_FILE, RUST_FILE, PYTHON_FILE, TS_FILE];
+const ALL_LANGUAGES: [&str; 5] = ["java", "go", "rust", "python", "typescript"];
+
+/// One rule of the scenario's settings file.
+#[derive(Debug, Clone)]
+pub struct RuleDef {
+    id: String,
+    name: String,
+    scope: String,
+    languages: Vec<String>,
+    votes: u32,
+    name_regex: Option<String>,
+    skip_regex: Option<String>,
+}
+
+impl RuleDef {
+    fn new(id: &str, name: &str, scope: &str, languages: &[&str]) -> Self {
+        Self {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            scope: scope.to_owned(),
+            languages: languages.iter().map(|l| (*l).to_owned()).collect(),
+            votes: 1,
+            name_regex: None,
+            skip_regex: None,
+        }
+    }
+
+    fn yaml(&self) -> String {
+        let quoted = |value: &Option<String>| {
+            value
+                .as_ref()
+                .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
+        };
+        format!(
+            "  - id: {id}\n    name: {name}\n    enabled: true\n    severity: error\n    scope: {scope}\n    lines: null\n    votes: {votes}\n    quote_required: false\n    callee_signatures: false\n    prompt:\n      question: Is this code wrong?\n      violation_if:\n        - it is wrong\n      not_violation:\n        - it is right\n    language_sets:\n      - languages: [{languages}]\n        paths: null\n        name_regex: {name_regex}\n        body_regex: null\n        skip_if_regex: {skip}\n        examples: []\n",
+            id = self.id,
+            name = self.name,
+            scope = self.scope,
+            votes = self.votes,
+            languages = self.languages.join(", "),
+            name_regex = quoted(&self.name_regex),
+            skip = quoted(&self.skip_regex),
+        )
+    }
+}
+
+/// What a code-pieces scenario builds and expects.
+#[derive(Debug, Default)]
+pub struct CodeState {
+    rules: Vec<RuleDef>,
+    exclude_paths: Vec<String>,
+    /// Commit ids, in the order the scenario made them.
+    commits: Vec<String>,
+    /// A unified diff the scenario made.
+    diff: String,
+    /// The methods a Then step names, by the words the step uses.
+    roles: BTreeMap<String, Vec<String>>,
+}
+
+/// One pair line of the listing, under its file path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Pair {
+    path: String,
+    range: String,
+    scope: String,
+    name: String,
+    id: String,
+}
+
+// ---------------------------------------------------------------- code text
+
+/// The text of a file of `path`'s language with one method per name. Each
+/// method is four lines; its second line holds `mark-<name>`.
+fn source(path: &str, names: &[&str], annotation: Option<&str>) -> String {
+    let methods: Vec<String> = names
+        .iter()
+        .map(|name| method(path, name, annotation))
+        .collect();
+    let body = methods.join("\n");
+    match extension(path) {
+        "java" => format!("public class Shop {{\n{body}}}\n"),
+        "go" => format!("package app\n\n{body}"),
+        _ => body,
+    }
+}
+
+fn method(path: &str, name: &str, annotation: Option<&str>) -> String {
+    match extension(path) {
+        "java" => {
+            let above = annotation.map_or_else(String::new, |a| format!("    @{a}\n"));
+            format!(
+                "{above}    public int {name}() {{\n        int value = 1; // mark-{name}\n        return value;\n    }}\n"
+            )
+        }
+        "go" => format!("func {name}() int {{\n\tvalue := 1 // mark-{name}\n\treturn value\n}}\n"),
+        "rs" => {
+            format!("pub fn {name}() -> i32 {{\n    let value = 1; // mark-{name}\n    value\n}}\n")
+        }
+        "py" => format!(
+            "def {name}():\n    value = 1  # mark-{name}\n    value += 0\n    return value\n"
+        ),
+        "ts" => format!(
+            "export function {name}(): number {{\n  const value = 1; // mark-{name}\n  return value;\n}}\n"
+        ),
+        "kt" => format!(
+            "fun {name}(): Int {{\n    val value = 1 // mark-{name}\n    return value\n}}\n"
+        ),
+        other => panic!("no template for the extension {other}"),
+    }
+}
+
+fn extension(path: &str) -> &str {
+    path.rsplit_once('.').map_or("", |(_, ext)| ext)
+}
+
+/// The first and last line of method `name` in `text`.
+fn method_range(text: &str, name: &str) -> String {
+    let header = format!("{name}(");
+    let start = text
+        .lines()
+        .position(|line| line.contains(&header))
+        .unwrap_or_else(|| panic!("no method {name} in:\n{text}"))
+        + 1;
+    format!("{start}-{}", start + 3)
+}
+
+/// The line number of the mark line of `name` in `text`.
+fn mark_line(text: &str, name: &str) -> usize {
+    let mark = format!("mark-{name}");
+    text.lines()
+        .position(|line| line.ends_with(&mark))
+        .unwrap_or_else(|| panic!("no mark of {name} in:\n{text}"))
+        + 1
+}
+
+/// `line` with its first number raised by one.
+fn bumped(line: &str) -> String {
+    let start = line
+        .find(|c: char| c.is_ascii_digit())
+        .expect("a number on the mark line");
+    let end = line[start..]
+        .find(|c: char| !c.is_ascii_digit())
+        .map_or(line.len(), |i| start + i);
+    let number: u32 = line[start..end].parse().expect("a number");
+    format!("{}{}{}", &line[..start], number + 1, &line[end..])
+}
+
+// ---------------------------------------------------------------- the folder
+
+fn read(world: &E2eWorld, path: &str) -> String {
+    fs::read_to_string(world.path().join(path)).expect("read a file of the scenario")
+}
+
+/// Writes a file of one method per name.
+fn write_source(world: &E2eWorld, path: &str, names: &[&str]) {
+    world.write_file(path, &source(path, names, None));
+}
+
+/// Changes one line inside method `name` of `path`.
+fn change_method(world: &E2eWorld, path: &str, name: &str) {
+    let text = read(world, path);
+    let line = mark_line(&text, name);
+    let changed: Vec<String> = text
+        .lines()
+        .enumerate()
+        .map(|(i, l)| {
+            if i + 1 == line {
+                bumped(l)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    world.write_file(path, &format!("{}\n", changed.join("\n")));
+}
+
+/// Removes the line below the mark line of method `name` of `path`.
+fn remove_line_in(world: &E2eWorld, path: &str, name: &str) {
+    let text = read(world, path);
+    let line = mark_line(&text, name);
+    let kept: Vec<&str> = text
+        .lines()
+        .enumerate()
+        .filter(|(i, _)| *i != line)
+        .map(|(_, l)| l)
+        .collect();
+    world.write_file(path, &format!("{}\n", kept.join("\n")));
+}
+
+fn git(world: &E2eWorld, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(world.path())
+        .args(args)
+        .output()
+        .expect("git runs");
+    assert!(
+        output.status.success(),
+        "git {args:?} failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+fn init_repo(world: &E2eWorld) {
+    git(world, &["init", "-q", "-b", "main"]);
+    git(world, &["config", "user.name", "Test Author"]);
+    git(world, &["config", "user.email", "author@example.invalid"]);
+    git(world, &["config", "commit.gpgsign", "false"]);
+}
+
+/// Commits every change of the folder and records the commit id.
+fn commit(world: &mut E2eWorld, message: &str) {
+    git(world, &["add", "-A"]);
+    git(world, &["commit", "-q", "-m", message]);
+    let id = git(world, &["rev-parse", "HEAD"]).trim().to_owned();
+    world.code.commits.push(id);
+}
+
+fn role(world: &mut E2eWorld, words: &str, names: &[&str]) {
+    world.code.roles.insert(
+        words.to_owned(),
+        names.iter().map(|n| (*n).to_owned()).collect(),
+    );
+}
+
+/// A repository with one committed Go file of the methods `first` and `second`.
+fn go_repo(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, GO_FILE, &["first", "second"]);
+    commit(world, "add the shop");
+}
+
+fn settings_text(code: &CodeState) -> String {
+    let exclude = code
+        .exclude_paths
+        .iter()
+        .map(|glob| format!("\"{glob}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut text = format!(
+        "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n\nprompt_template: |\n  RULE: {{name}}\n  {{question}}\n  CODE ({{language}}):\n  {{code}}\n  Answer with JSON only: {{\"violation\": true|false}}\n\nrules:\n"
+    );
+    for rule in &code.rules {
+        text.push_str(&rule.yaml());
+    }
+    text
+}
+
+/// Writes the settings file (a method rule for all five languages when the
+/// scenario named no rule) and runs a dry run with `args`.
+fn dry_run(world: &mut E2eWorld, args: &[String]) {
+    if world.code.rules.is_empty() {
+        world
+            .code
+            .rules
+            .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
+    }
+    world.write_file(SETTINGS, &settings_text(&world.code));
+    let mut all = vec!["--dry-run".to_owned()];
+    all.extend_from_slice(args);
+    world.run(&all);
+}
+
+// ---------------------------------------------------------------- Given
+
+#[given(
+    "a git repository whose branch left the base branch main and then changed one method in a new commit"
+)]
+fn branch_left_main(world: &mut E2eWorld) {
+    go_repo(world);
+    git(world, &["checkout", "-q", "-b", "feature"]);
+    change_method(world, GO_FILE, "first");
+    commit(world, "change first");
+    role(world, "the method changed in the commit", &["first"]);
+}
+
+#[given("an uncommitted change to another method")]
+fn uncommitted_other(world: &mut E2eWorld) {
+    change_method(world, GO_FILE, "second");
+    role(
+        world,
+        "the method changed only in the working tree",
+        &["second"],
+    );
+}
+
+#[given("a git repository with three commits, each changing a different method")]
+fn three_commits(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, GO_FILE, &["alpha", "beta", "gamma"]);
+    commit(world, "add the shop");
+    world.code.commits.clear();
+    for name in ["alpha", "beta", "gamma"] {
+        change_method(world, GO_FILE, name);
+        commit(world, &format!("change {name}"));
+    }
+    role(
+        world,
+        "the methods changed by the second and third commits",
+        &["beta", "gamma"],
+    );
+    role(world, "the method changed by the first commit", &["alpha"]);
+}
+
+#[given(
+    "a git repository with one staged change and one unstaged change, each to a different method"
+)]
+fn staged_and_unstaged(world: &mut E2eWorld) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+    git(world, &["add", GO_FILE]);
+    change_method(world, GO_FILE, "second");
+    role(world, "both methods", &["first", "second"]);
+    role(world, "the method with the staged change", &["first"]);
+    role(world, "the method with the unstaged change", &["second"]);
+}
+
+#[given("a git repository whose last two commits each change a different method")]
+fn last_two_commits(world: &mut E2eWorld) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+    commit(world, "change first");
+    change_method(world, GO_FILE, "second");
+    commit(world, "change second");
+    role(world, "the method changed by the last commit", &["second"]);
+}
+
+#[given(
+    regex = r"^a git repository and a unified diff (file )?that changes one method of a file in the working tree$"
+)]
+fn repo_and_diff(world: &mut E2eWorld, file: String) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+    world.code.diff = git(world, &["diff"]);
+    if !file.is_empty() {
+        let diff = world.code.diff.clone();
+        world.write_file(DIFF_FILE, &diff);
+    }
+    role(world, "that method", &["first"]);
+}
+
+#[given("a git repository with no changes and two tracked files of one method each")]
+fn two_tracked_files(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, "app/a.go", &["alpha"]);
+    write_source(world, "app/b.py", &["beta"]);
+    commit(world, "add two files");
+    role(world, "both methods", &["alpha", "beta"]);
+}
+
+#[given("a git repository whose last commit only removed one line from inside a method")]
+fn removed_line(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, PYTHON_FILE, &["first", "second"]);
+    commit(world, "add the shop");
+    remove_line_in(world, PYTHON_FILE, "first");
+    commit(world, "remove a line");
+    role(world, "that method", &["first"]);
+}
+
+#[given("a git repository whose settings exclude the folder generated")]
+fn excludes_generated(world: &mut E2eWorld) {
+    init_repo(world);
+    world.code.exclude_paths.push("**/generated/**".to_owned());
+}
+
+#[given("a commit that changes a method in a file under generated and a method in another file")]
+fn generated_and_other(world: &mut E2eWorld) {
+    write_source(world, "generated/gen.go", &["alpha"]);
+    write_source(world, GO_FILE, &["first"]);
+    commit(world, "add the files");
+    change_method(world, "generated/gen.go", "alpha");
+    change_method(world, GO_FILE, "first");
+    commit(world, "change both");
+    role(world, "the method in the other file", &["first"]);
+}
+
+#[given("a git repository whose last commit changes a Kotlin file and a Go file")]
+fn kotlin_and_go(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, "app/Shop.kt", &["first"]);
+    write_source(world, GO_FILE, &["first"]);
+    commit(world, "add the files");
+    change_method(world, "app/Shop.kt", "first");
+    change_method(world, GO_FILE, "first");
+    commit(world, "change both");
+}
+
+#[given("a git repository whose last commit deletes a Java file")]
+fn deletes_java(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, JAVA_FILE, &["first"]);
+    write_source(world, GO_FILE, &["first"]);
+    commit(world, "add the files");
+    fs::remove_file(world.path().join(JAVA_FILE)).expect("delete the Java file");
+    commit(world, "delete the Java file");
+}
+
+#[given(
+    "a git repository with one Java, Go, Rust, Python and TypeScript file, each with two methods"
+)]
+fn five_files(world: &mut E2eWorld) {
+    init_repo(world);
+    for path in FIVE_FILES {
+        write_source(world, path, &["first", "second"]);
+    }
+    commit(world, "add five files");
+    role(world, "second method", &["second"]);
+}
+
+#[given("a commit that changes one line inside the first method of each file")]
+fn change_first_of_each(world: &mut E2eWorld) {
+    for path in FIVE_FILES {
+        change_method(world, path, "first");
+    }
+    commit(world, "change every first method");
+}
+
+#[given("a git repository whose last commit changes one line inside a method of a Java class")]
+fn java_class_change(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, JAVA_FILE, &["first", "second"]);
+    commit(world, "add the class");
+    change_method(world, JAVA_FILE, "first");
+    commit(world, "change first");
+}
+
+#[given("a method rule for Java whose skip regex matches the annotation Cacheable")]
+fn skip_cacheable(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new("K01", "Skip cached", "method", &["java"]);
+    rule.skip_regex = Some("@Cacheable".to_owned());
+    world.code.rules.push(rule);
+}
+
+#[given("a git repository whose last commit changes a Java method with that annotation above it")]
+fn java_cacheable_change(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(JAVA_FILE, &source(JAVA_FILE, &["first"], Some("Cacheable")));
+    commit(world, "add the class");
+    change_method(world, JAVA_FILE, "first");
+    commit(world, "change first");
+    role(world, "that method", &["first"]);
+}
+
+#[given("a git repository with one tracked Rust file of two functions")]
+fn rust_file(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, RUST_FILE, &["first", "second"]);
+    commit(world, "add the file");
+}
+
+#[given("a git repository whose last commit changes the Go methods GetUser and SaveUser")]
+fn get_and_save(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, GO_FILE, &["GetUser", "SaveUser"]);
+    commit(world, "add the file");
+    change_method(world, GO_FILE, "GetUser");
+    change_method(world, GO_FILE, "SaveUser");
+    commit(world, "change both");
+}
+
+#[given("a method rule for Go whose name regex matches names that start with Get")]
+fn name_regex_get(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new("G01", "Getter rule", "method", &["go"]);
+    rule.name_regex = Some("^Get".to_owned());
+    world.code.rules.push(rule);
+}
+
+#[given("a git repository whose last commit changes a Go method that two method rules fit")]
+fn go_method_two_rules(world: &mut E2eWorld) {
+    go_last_commit(world);
+    world
+        .code
+        .rules
+        .push(RuleDef::new("R01", "First rule", "method", &["go"]));
+    world
+        .code
+        .rules
+        .push(RuleDef::new("R02", "Second rule", "method", &["go"]));
+}
+
+#[given(regex = r"^a git repository whose last commit changes (?:one|a) Go method$")]
+fn go_one_method(world: &mut E2eWorld) {
+    go_last_commit(world);
+}
+
+fn go_last_commit(world: &mut E2eWorld) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+    commit(world, "change first");
+    role(world, "that method", &["first"]);
+}
+
+#[given("two method rules for Go that fit it, the second with 3 votes")]
+fn two_rules_votes(world: &mut E2eWorld) {
+    world
+        .code
+        .rules
+        .push(RuleDef::new("P01", "First rule", "method", &["go"]));
+    let mut second = RuleDef::new("P02", "Second rule", "method", &["go"]);
+    second.votes = 3;
+    world.code.rules.push(second);
+}
+
+#[given(regex = r"^a git repository with no (?:uncommitted changes|branch named develop)$")]
+fn clean_repo(world: &mut E2eWorld) {
+    go_repo(world);
+}
+
+#[given("a folder with a valid settings file that is not a git repository")]
+fn not_a_repo(_world: &mut E2eWorld) {
+    // The settings file is written when the dry run starts.
+}
+
+#[given("a unified diff file that changes one method of a file in that folder")]
+fn hand_made_diff(world: &mut E2eWorld) {
+    write_source(world, GO_FILE, &["first", "second"]);
+    let old = read(world, GO_FILE);
+    change_method(world, GO_FILE, "first");
+    let new = read(world, GO_FILE);
+    let line = mark_line(&new, "first");
+    let old_line = old.lines().nth(line - 1).expect("the old line");
+    let new_line = new.lines().nth(line - 1).expect("the new line");
+    let mut diff = String::new();
+    write!(
+        diff,
+        "--- a/{GO_FILE}\n+++ b/{GO_FILE}\n@@ -{line},1 +{line},1 @@\n-{old_line}\n+{new_line}\n"
+    )
+    .expect("write the diff");
+    world.write_file(DIFF_FILE, &diff);
+    role(world, "that method", &["first"]);
+}
+
+#[given(
+    "a git repository whose settings file holds a rule N01 with a name regex that does not compile"
+)]
+fn bad_regex(world: &mut E2eWorld) {
+    go_repo(world);
+    git(world, &["checkout", "-q", "-b", "feature"]);
+    change_method(world, GO_FILE, "first");
+    commit(world, "change first");
+    let mut rule = RuleDef::new("N01", "Broken rule", "method", &["go"]);
+    rule.name_regex = Some("(".to_owned());
+    world.code.rules.push(rule);
+}
+
+// ---------------------------------------------------------------- When
+
+#[when(regex = r"^the user asks for a dry run(?: with no check mode)?$")]
+fn dry_run_default(world: &mut E2eWorld) {
+    dry_run(world, &[]);
+}
+
+#[when("the user asks for a dry run with that diff on standard input")]
+fn dry_run_stdin(world: &mut E2eWorld) {
+    let diff = world.code.diff.clone();
+    world.set_stdin(&diff);
+    dry_run(world, &["--diff-file".to_owned(), "-".to_owned()]);
+}
+
+#[when(
+    regex = r"^the user asks for a dry run of (the uncommitted changes|the staged changes|the unstaged changes|the last commit|every file|that diff file|the range from the first commit to the third|the branch against develop)(?: with (.+))?$"
+)]
+fn dry_run_mode(world: &mut E2eWorld, mode: String, with: String) {
+    let mut args = mode_args(world, &mode);
+    args.extend(with_args(world, &with));
+    dry_run(world, &args);
+}
+
+#[when("the user asks for a dry run of the last commit and turns the first rule off")]
+fn dry_run_skip_first(world: &mut E2eWorld) {
+    let first = world.code.rules.first().expect("a rule").id.clone();
+    dry_run(
+        world,
+        &["--last-commit".to_owned(), "--skip-rule".to_owned(), first],
+    );
+}
+
+fn mode_args(world: &E2eWorld, mode: &str) -> Vec<String> {
+    let args: Vec<String> = match mode {
+        "the uncommitted changes" => vec!["--uncommitted".into()],
+        "the staged changes" => vec!["--staged".into()],
+        "the unstaged changes" => vec!["--unstaged".into()],
+        "the last commit" => vec!["--last-commit".into()],
+        "every file" => vec!["--all".into()],
+        "that diff file" => vec!["--diff-file".into(), DIFF_FILE.into()],
+        "the branch against develop" => vec!["--base".into(), "develop".into()],
+        "the range from the first commit to the third" => {
+            let commits = &world.code.commits;
+            assert!(commits.len() >= 3, "three commits were made");
+            vec!["--range".into(), format!("{}..{}", commits[0], commits[2])]
+        }
+        other => panic!("no mode {other}"),
+    };
+    args
+}
+
+/// Rules and options the `with …` part of a dry run step names.
+fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
+    let rules = &mut world.code.rules;
+    match with {
+        "" | "the output sent to a file" => Vec::new(),
+        "colour set to always and the output sent to a file" => {
+            vec!["--color".into(), "always".into()]
+        }
+        "a method rule for all five languages" => {
+            rules.push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
+            Vec::new()
+        }
+        "a class rule and a file rule for Java" => {
+            rules.push(RuleDef::new("C01", "Class rule", "class", &["java"]));
+            rules.push(RuleDef::new("F01", "File rule", "file", &["java"]));
+            Vec::new()
+        }
+        "a method rule and a diff rule for Rust" => {
+            rules.push(RuleDef::new("M01", "Method rule", "method", &["rust"]));
+            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["rust"]));
+            Vec::new()
+        }
+        "only the first rule" => {
+            let first = rules.first().expect("a rule").id.clone();
+            vec!["--rule".into(), first]
+        }
+        other => panic!("no dry run part {other:?}"),
+    }
+}
+
+// ---------------------------------------------------------------- Then
+
+/// The pair lines of the listing, each with the file path above it.
+fn pairs(world: &E2eWorld) -> Vec<Pair> {
+    let stdout = &world.output().stdout;
+    assert!(
+        stdout.starts_with("dry run: "),
+        "no dry run listing:\n{stdout}\nstderr:\n{}",
+        world.output().stderr
+    );
+    let mut path = String::new();
+    let mut found = Vec::new();
+    for line in stdout.lines().skip(1) {
+        if line.is_empty() || line.contains(" · ") {
+            continue;
+        }
+        if !line.starts_with(' ') {
+            line.clone_into(&mut path);
+            continue;
+        }
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        assert!(parts.len() >= 4, "a short pair line {line:?}");
+        found.push(Pair {
+            path: path.clone(),
+            range: parts[0].to_owned(),
+            scope: parts[1].to_owned(),
+            name: parts[2].to_owned(),
+            id: parts[3].to_owned(),
+        });
+    }
+    found
+}
+
+fn listed_methods(world: &E2eWorld) -> BTreeSet<String> {
+    pairs(world)
+        .into_iter()
+        .filter(|pair| pair.scope == "method")
+        .map(|pair| pair.name)
+        .collect()
+}
+
+fn role_names(world: &E2eWorld, words: &str) -> Vec<String> {
+    world
+        .code
+        .roles
+        .get(words)
+        .cloned()
+        .unwrap_or_else(|| panic!("the scenario named no {words:?}"))
+}
+
+#[then(regex = r"^the output lists (only .+|no .+|both .+|that method|the .+)$")]
+fn output_lists(world: &mut E2eWorld, what: String) {
+    let all = pairs(world);
+    let stdout = world.output().stdout.clone();
+    match what.as_str() {
+        "only pieces of the Go file" => {
+            assert!(!all.is_empty(), "no pair listed:\n{stdout}");
+            assert!(
+                all.iter().all(|pair| std::path::Path::new(&pair.path)
+                    .extension()
+                    .is_some_and(|ext| ext == "go")),
+                "a piece of another file:\n{stdout}"
+            );
+        }
+        "no piece of that file" => {
+            assert!(stdout.contains(" pieces"), "no summary:\n{stdout}");
+            assert!(
+                all.iter().all(|pair| pair.path != JAVA_FILE),
+                "the deleted file is listed:\n{stdout}"
+            );
+        }
+        "the first method of each file from its first line to its last line" => {
+            for path in FIVE_FILES {
+                let range = method_range(&read(world, path), "first");
+                let found = all.iter().any(|pair| {
+                    pair.path == path
+                        && pair.scope == "method"
+                        && pair.name == "first"
+                        && pair.range == range
+                });
+                assert!(found, "no method first {range} of {path}:\n{stdout}");
+            }
+        }
+        "the class from its first line to its last line with the class rule" => {
+            let lines = read(world, JAVA_FILE).lines().count();
+            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "class", "Shop", "C01");
+            assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
+        }
+        "the whole file with the file rule" => {
+            let lines = read(world, JAVA_FILE).lines().count();
+            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "file", "Shop.java", "F01");
+            assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
+        }
+        "no pair of that method with the rule" => {
+            assert!(!stdout.contains(" 0 pieces"), "nothing was cut:\n{stdout}");
+            let names = role_names(world, "that method");
+            assert!(
+                !all.iter()
+                    .any(|p| names.contains(&p.name) && p.scope == "method" && p.id == "K01"),
+                "the method is paired with the rule:\n{stdout}"
+            );
+        }
+        "both functions with the method rule" => {
+            for name in ["first", "second"] {
+                let found = all
+                    .iter()
+                    .any(|p| p.scope == "method" && p.name == name && p.id == "M01");
+                assert!(found, "no function {name} with M01:\n{stdout}");
+            }
+        }
+        "no pair with the diff rule" => {
+            assert!(
+                all.iter().all(|p| p.id != "D01"),
+                "a pair with the diff rule:\n{stdout}"
+            );
+        }
+        "the file path, then one line per rule with the method's line range and name" => {
+            assert_rule_lines(world, &stdout);
+        }
+        other => assert_role(world, other, &stdout),
+    }
+}
+
+fn pair(path: &str, range: &str, scope: &str, name: &str, id: &str) -> Pair {
+    Pair {
+        path: path.to_owned(),
+        range: range.to_owned(),
+        scope: scope.to_owned(),
+        name: name.to_owned(),
+        id: id.to_owned(),
+    }
+}
+
+fn assert_rule_lines(world: &E2eWorld, stdout: &str) {
+    let range = method_range(&read(world, GO_FILE), "first");
+    let lines: Vec<&str> = stdout.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == GO_FILE)
+        .unwrap_or_else(|| panic!("no line {GO_FILE}:\n{stdout}"));
+    for (offset, id) in ["P01", "P02"].iter().enumerate() {
+        let line = lines.get(at + 1 + offset).copied().unwrap_or_default();
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        assert_eq!(
+            parts.get(..4),
+            Some(&[range.as_str(), "method", "first", id][..]),
+            "pair line {offset} under the path:\n{stdout}"
+        );
+    }
+}
+
+/// `the output lists <role>`, `only <role>` or `no <role>`.
+fn assert_role(world: &E2eWorld, words: &str, stdout: &str) {
+    let listed = listed_methods(world);
+    if let Some(rest) = words.strip_prefix("only ") {
+        let expected: BTreeSet<String> = role_names(world, rest).into_iter().collect();
+        assert_eq!(listed, expected, "methods listed:\n{stdout}");
+    } else if let Some(rest) = words.strip_prefix("no ") {
+        for name in role_names(world, rest) {
+            assert!(
+                !listed.contains(&name),
+                "method {name} is listed:\n{stdout}"
+            );
+        }
+    } else {
+        for name in role_names(world, words) {
+            assert!(
+                listed.contains(&name),
+                "method {name} is not listed:\n{stdout}"
+            );
+        }
+    }
+}
+
+#[then(regex = r"^the output does not list (.+)$")]
+fn output_does_not_list(world: &mut E2eWorld, words: String) {
+    let listed = listed_methods(world);
+    for name in role_names(world, &words) {
+        assert!(
+            !listed.contains(&name),
+            "method {name} is listed:\n{}",
+            world.output().stdout
+        );
+    }
+}
+
+#[then(regex = r"^the output pairs the (rule with GetUser|method with the first rule) only$")]
+fn pairs_only(world: &mut E2eWorld, what: String) {
+    let all = pairs(world);
+    let stdout = &world.output().stdout;
+    let (expected, got): (Vec<&str>, Vec<String>) = if what == "rule with GetUser" {
+        let got = all.iter().filter(|p| p.id == "G01").map(|p| p.name.clone());
+        (vec!["GetUser"], got.collect())
+    } else {
+        let got = all
+            .iter()
+            .filter(|p| p.scope == "method" && p.name == "first")
+            .map(|p| p.id.clone());
+        (vec!["R01"], got.collect())
+    };
+    assert_eq!(got, expected, "pairs:\n{stdout}");
+}
+
+#[then(regex = r"^the output pairs the method with the second rule only$")]
+fn pairs_second_only(world: &mut E2eWorld) {
+    let ids: Vec<String> = pairs(world)
+        .into_iter()
+        .filter(|p| p.scope == "method" && p.name == "first")
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, ["R02"], "pairs:\n{}", world.output().stdout);
+}
+
+fn counted(number: u32, word: &str) -> String {
+    if number == 1 {
+        format!("{number} {word}")
+    } else {
+        format!("{number} {word}s")
+    }
+}
+
+#[then(
+    regex = r"^the summary line reads (\d+) pairs?, (\d+) model calls?, (\d+) pieces? and (\d+) files?$"
+)]
+fn summary_reads(world: &mut E2eWorld, pairs: u32, calls: u32, pieces: u32, files: u32) {
+    let expected = [
+        counted(pairs, "pair"),
+        counted(calls, "model call"),
+        counted(pieces, "piece"),
+        counted(files, "file"),
+    ]
+    .join(" · ");
+    let stdout = &world.output().stdout;
+    let last = stdout.lines().last().unwrap_or_default();
+    assert_eq!(last, expected, "summary line of:\n{stdout}");
+}
+
+#[then("the output holds no colour codes")]
+fn stdout_plain(world: &mut E2eWorld) {
+    let stdout = &world.output().stdout;
+    assert!(stdout.starts_with("dry run: "), "no listing:\n{stdout}");
+    assert!(
+        !stdout.contains(ESC),
+        "stdout has colour codes:\n{stdout:?}"
+    );
+}
+
+#[then("the output holds colour codes")]
+fn stdout_coloured(world: &mut E2eWorld) {
+    let stdout = &world.output().stdout;
+    assert!(
+        stdout.contains(ESC),
+        "stdout has no colour codes:\n{stdout:?}"
+    );
+}
+
+#[then(
+    regex = r"^the error output (says the folder is not a git repository|names develop|names the rule N01 and its name regex key) and has a hint line$"
+)]
+fn error_and_hint(world: &mut E2eWorld, what: String) {
+    let stderr = &world.output().stderr;
+    let needles: &[&str] = match what.as_str() {
+        "says the folder is not a git repository" => &["not a git repository"],
+        "names develop" => &["develop"],
+        _ => &["N01", "name_regex"],
+    };
+    let error = stderr
+        .lines()
+        .find(|line| line.starts_with("error: "))
+        .unwrap_or_else(|| panic!("no error line:\n{stderr}"));
+    for needle in needles {
+        assert!(
+            error.contains(needle),
+            "the error line has no {needle}:\n{stderr}"
+        );
+    }
+    assert!(
+        stderr.lines().any(|line| line.starts_with("hint: ")),
+        "no hint line:\n{stderr}"
+    );
+}

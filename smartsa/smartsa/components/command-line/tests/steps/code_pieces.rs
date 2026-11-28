@@ -43,7 +43,11 @@ fn one_go_method(world: &mut CliWorld) {
     let (path, name, _) = METHOD;
     add_lines(
         world,
-        &format!("piece: {path} | go | method | {name} | 12 | 30\n"),
+        &format!(
+            "piece: {path} | go | diff | {name} | 15 | 15\n\
+             piece: {path} | go | method | {name} | 12 | 30\n\
+             piece: {path} | go | file | invoice.go | 1 | 40\n"
+        ),
     );
 }
 

@@ -6,7 +6,7 @@ The core of smartsa: ask the LLM one yes/no question per piece + rule pair and k
 
 - The Rule checker (`docs/modules/rule-checker/`): the prompt is built from `prompt_template` with the known placeholders only; the LLM is asked through an OpenAI-compatible API at `llm_url` (default Ollama, `http://localhost:11434/v1`), with the model and temperature from the settings and the API key from the environment variable `llm_api_key_env` names.
 - `votes` above 1 asks that many times and takes the majority.
-- The answer is parsed as JSON (violation, line, quote, reason). A finding is kept only when its quote is found in the piece and, with `only_changed_lines`, on a changed line.
+- The answer is parsed as JSON (violation, line, quote, reason); a JSON object wrapped in a markdown code fence is accepted, since the local Qwen2.5-Coder model answers that way. A finding is kept only when its quote is found in the piece and, with `only_changed_lines`, on a changed line.
 - Timeouts and 5xx are retried `llm_retries` times; then the pair is unchecked and counted in the summary. An unreachable server or an unknown model stops the run with exit code 2.
 - Calls run `parallel` at a time.
 - The result cache (`docs/architecture/result-cache.page.yaml`): SQLite through sqlx at `<cache_dir>/verdicts.sqlite`, one table `verdict` keyed by SHA-256 of the full prompt + model + temperature + votes; it keeps the parsed answer, so the quote check runs again on a hit; unchecked pairs are not written; rows unused for 30 days are deleted at the end of a run; `--no-cache` neither reads nor writes; a broken or newer file gives a warning and the run goes on without it.

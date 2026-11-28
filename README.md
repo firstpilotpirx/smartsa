@@ -1,8 +1,8 @@
-# smartsa
+# SmartSA
 
 Smart Static Analyzer: a linter that runs a local LLM to find semantic bugs that rule-based linters cannot see.
 
-A rule-based linter checks syntax and fixed patterns. smartsa asks a local model one yes/no question per rule about a small piece of code, for example:
+A rule-based linter checks syntax and fixed patterns. SmartSA asks a local model one yes/no question per rule about a small piece of code, for example:
 
 - Does a method named like a query (`getUser`) write data or send events?
 - Does a doc comment say the opposite of what the code does?
@@ -13,6 +13,11 @@ Each answer comes with a quote from the code, so a person can check it in second
 ## Status
 
 Early stage: no code yet. Work is planned as OpenSpec changes in [`openspec/`](openspec/).
+
+Research drafts:
+
+- [Rule catalog](docs/rule-catalog.md): every rule the linter may check.
+- [Example config](docs/smartsa.example.toml): a draft of the config file.
 
 ## Principles
 

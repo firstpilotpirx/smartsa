@@ -1,0 +1,62 @@
+title: smartsa dry run output (mock)
+template: report
+sub: what --dry-run prints for the code-pieces change; invented files and rules
+blocks:
+  - kind: box
+    title: "Colours (only when stdout is a terminal)"
+    blocks:
+      - kind: table
+        columns: ["Part", "Colour"]
+        rows:
+          - ["dry run: <mode> (header)", "magenta, bold"]
+          - ["file path", "cyan, bold"]
+          - ["line range, scope", "dim"]
+          - ["piece name", "bold"]
+          - ["rule id", "magenta"]
+          - ["rule name", "plain"]
+          - ["summary numbers", "bold; the words between them dim"]
+  - kind: box
+    title: "smartsa --dry-run --last-commit"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          dry run: the last commit
+
+          src/billing/invoice.go
+             12-30  method  TotalFor       N01  Query method with a side effect
+             12-30  method  TotalFor       D01  Doc comment does not match the code
+          src/store/UserStore.java
+              3-58  class   UserStore      C06  Class does more than its name says
+              8-21  method  getUser        N01  Query method with a side effect
+          web/cart.ts
+                40  diff    addItem        L01  Log message does not match its condition
+
+          5 pairs · 7 model calls · 9 pieces · 3 files
+  - kind: box
+    title: "smartsa --dry-run --uncommitted   (nothing changed)"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          dry run: uncommitted changes
+
+          0 pairs · 0 model calls · 0 pieces · 0 files
+  - kind: box
+    title: "smartsa --dry-run   (outside a git repository)"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          error: /home/dev/notes is not a git repository
+          hint: run smartsa inside a git repository
+  - kind: box
+    title: "Notes"
+    blocks:
+      - kind: list
+        items:
+          - {title: "Columns are padded across the whole listing"}
+          - {title: "A one-line piece shows one line number"}
+          - {title: "Files in path order; pieces by first line, then diff, method, class, file"}
+          - {title: "Model calls count each rule's votes (D01 has 3 votes here)"}
+          - {title: "Pieces counts every piece cut, also those with no rule"}

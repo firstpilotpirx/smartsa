@@ -1,0 +1,25 @@
+[package]
+name = "report-writer"
+description = "The smartsa report: the text report of a finished check, its progress bar and the exit code by the failure level"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+cucumber.workspace = true
+futures.workspace = true
+
+[[test]]
+name = "slice_features"
+harness = false
+
+[[test]]
+name = "component_features"
+harness = false

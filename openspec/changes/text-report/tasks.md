@@ -3,14 +3,14 @@
 Files: `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/components/report-writer/` (Cargo.toml, src/lib.rs, src/core/domain/{severity,fail_on,finding,report_exit}.rs, src/core/application/, src/adapters/primary/report/gateway/, tests/arch_test.rs, tests/slice_features.rs, tests/component_features.rs, tests/steps/, tests/features/slice/report.feature)
 Needs: none
 
-- [ ] 1.1 Create the crate `components/report-writer` (workspace member, `[lints] workspace = true`, owo-colors and indicatif `=0.18.6` as workspace dependencies, cucumber targets `slice_features` and `component_features`, `tests/arch_test.rs` using `arch/core_purity.rs`), with the empty gateway `ReportGateway` re-exported from `lib.rs`
-- [ ] 1.2 Red: slice scenario "A warning fails at level warning" in `tests/features/slice/report.feature` (`@report @slice`, one `Rule:` per requirement)
-- [ ] 1.3 Green: domain `Severity` (hint < warning < error), `FailOn`, `Finding`, `ReportExit::{Passed, Findings}` with `code()`; use case deciding the exit from the worst finding
-- [ ] 1.4 Red: slice scenarios "A warning passes at level error" and "A hint fails at level hint"
-- [ ] 1.5 Green: make both pass
-- [ ] 1.6 Red: slice scenario "Level never always passes"
-- [ ] 1.7 Green: `never` always passes; `ReportGateway::exit(&[Finding], FailOn)`
-- [ ] 1.8 Commit the group
+- [x] 1.1 Create the crate `components/report-writer` (workspace member, `[lints] workspace = true`, owo-colors and indicatif `=0.18.6` as workspace dependencies, cucumber targets `slice_features` and `component_features`, `tests/arch_test.rs` using `arch/core_purity.rs`), with the empty gateway `ReportGateway` re-exported from `lib.rs`
+- [x] 1.2 Red: slice scenario "A warning fails at level warning" in `tests/features/slice/report.feature` (`@report @slice`, one `Rule:` per requirement)
+- [x] 1.3 Green: domain `Severity` (hint < warning < error), `FailOn`, `Finding`, `ReportExit::{Passed, Findings}` with `code()`; use case deciding the exit from the worst finding
+- [x] 1.4 Red: slice scenarios "A warning passes at level error" and "A hint fails at level hint"
+- [x] 1.5 Green: make both pass
+- [x] 1.6 Red: slice scenario "Level never always passes"
+- [x] 1.7 Green: `never` always passes; `ReportGateway::exit(&[Finding], FailOn)`
+- [x] 1.8 Commit the group
 
 ## 2. Findings grouped by file, summary and exit line
 

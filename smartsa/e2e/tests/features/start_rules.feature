@@ -18,6 +18,7 @@ Feature: Start rules
       Examples:
         | language |
         | java     |
+        | go       |
 
   Rule: Each rule reaches its pieces
 
@@ -31,3 +32,4 @@ Feature: Start rules
       Examples:
         | language |
         | java     |
+        | go       |

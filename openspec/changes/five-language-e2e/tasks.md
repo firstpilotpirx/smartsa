@@ -13,9 +13,9 @@ Needs: none
 Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/fixtures/start-rules/go/` (new), `docs/smartsa.example.yaml`
 Needs: 1
 
-- [ ] 2.1 Red: add the `go` Examples row to both outlines; it fails: no Go samples
-- [ ] 2.2 Green: Go samples with `expected.tsv`; fix the Go language sets where needed
-- [ ] 2.3 Commit the group
+- [x] 2.1 Red: add the `go` Examples row to both outlines; it fails: no Go samples
+- [x] 2.2 Green: Go samples with `expected.tsv`; fix the Go language sets where needed
+- [x] 2.3 Commit the group
 
 ## 3. Rust samples
 

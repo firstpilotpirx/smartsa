@@ -93,7 +93,10 @@ fn parse_manifest(text: &str) -> Vec<Piece> {
                 cell.parse()
                     .unwrap_or_else(|_| panic!("the manifest line {cell:?} is no number"))
             });
-            assert!(!planted || line_no > 0, "a planted row with no line: {line:?}");
+            assert!(
+                !planted || line_no > 0,
+                "a planted row with no line: {line:?}"
+            );
             Piece {
                 planted,
                 rule_id: cells[1].to_owned(),
@@ -217,7 +220,9 @@ fn example_settings(world: &mut E2eWorld) {
     git(world, &["commit", "-q", "-m", "add the samples"]);
 }
 
-#[given("a stub model server that reports a violation only for each planted piece with its own rule")]
+#[given(
+    "a stub model server that reports a violation only for each planted piece with its own rule"
+)]
 fn stub_planted(world: &mut E2eWorld) {
     let pieces = world.start.pieces.clone();
     let stub = stub(world);

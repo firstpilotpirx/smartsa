@@ -1,0 +1,14 @@
+[package]
+name = "command-line"
+description = "The smartsa command line: modes, flags and error output"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+test-bins = []
+
+[lints]
+workspace = true

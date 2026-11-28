@@ -1,0 +1,8 @@
+{
+  "threshold": 2.98,
+  "reporters": ["console"],
+  "absolute": true,
+  "gitignore": true,
+  "path": ["smartsa", "justfile"],
+  "ignore": ["**/target/**", "**/Cargo.lock", "openspec/**", "docs/**"]
+}

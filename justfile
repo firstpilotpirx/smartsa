@@ -192,7 +192,7 @@ _unsafe-count: _require-cargo-geiger
     record="$ROOT_DIR/metrics/unsafe.tsv"
     failed=0
     while IFS=$'\t' read -r crate manifest; do
-        report="$(cargo geiger --manifest-path "$manifest" --output-format Json --quiet 2>/dev/null)"
+        report="$(cargo geiger --manifest-path "$manifest" --all-features --output-format Json --quiet 2>/dev/null)"
         count="$(jq --arg name "$crate" '[.packages[] | select(.package.id.name == $name) | .unsafety | (.used, .unused) | .[] | objects | .unsafe_] | add // 0' <<<"$report")"
         allowed="$(awk -F '\t' -v c="$crate" '$1 == c { print $2 }' "$record")"
         if [ -z "$allowed" ]; then

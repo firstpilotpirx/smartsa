@@ -49,6 +49,6 @@ Needs: 4
 Files: `openspec/changes/five-language-e2e/manual-run.md` (new), `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`
 Needs: 5
 
-- [ ] 6.1 Manual run with the real local model on each language folder (design D7); write the per-language counts into `manual-run.md`
-- [ ] 6.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.4.1
-- [ ] 6.3 Commit the group
+- [x] 6.1 Manual run with the real local model on each language folder (design D7); write the per-language counts into `manual-run.md`
+- [x] 6.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.4.1
+- [x] 6.3 Commit the group

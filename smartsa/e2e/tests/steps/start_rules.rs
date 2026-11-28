@@ -73,8 +73,7 @@ fn rule_name(id: &str) -> &'static str {
     RULES
         .iter()
         .find(|(rule, _)| *rule == id)
-        .map(|(_, name)| *name)
-        .unwrap_or_else(|| panic!("{id} is not a start rule"))
+        .map_or_else(|| panic!("{id} is not a start rule"), |(_, name)| *name)
 }
 
 fn parse_manifest(text: &str) -> Vec<Piece> {

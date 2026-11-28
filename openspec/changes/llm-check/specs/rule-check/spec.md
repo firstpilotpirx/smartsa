@@ -72,6 +72,7 @@ smartsa SHALL read the model's answer as a JSON object with a violation flag and
 - **WHEN** a pair is checked
 - **THEN** no finding is reported for the pair
 - **AND** the summary counts one unchecked pair
+- **AND** nothing is kept in the cache
 
 ### Requirement: Quote and changed-line check
 When the rule requires a quote, smartsa SHALL keep a violation only when its quote, without surrounding spaces, appears word for word in the piece; the finding's line SHALL be the line that holds the quote, the one the model named when several do, and its column SHALL be where the quote starts in that line. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
@@ -107,11 +108,11 @@ A call that times out or gets a server error SHALL be retried up to the configur
 - **AND** the answer of the second is used
 
 #### Scenario: Retries run out
-- **GIVEN** a stub model server that always fails with a server error and two retries allowed
-- **WHEN** a check of one pair runs
-- **THEN** the server receives three requests
+- **GIVEN** two pairs, two retries allowed, one call at a time and a stub model server that fails the first three requests with a server error and then answers violation
+- **WHEN** the check runs
+- **THEN** the server receives four requests
 - **AND** the summary counts one unchecked pair
-- **AND** the run ends with the exit code its findings give
+- **AND** the second pair is still checked and gives its finding
 
 #### Scenario: No server stops the run
 - **GIVEN** settings naming a server address where nothing listens and a change with one pair
@@ -123,7 +124,7 @@ A call that times out or gets a server error SHALL be retried up to the configur
 - **GIVEN** a stub model server that does not list the configured model and a change with one pair
 - **WHEN** smartsa runs
 - **THEN** the run exits with code 2
-- **AND** the error stream names the model and gives a hint
+- **AND** the error stream names the model and gives a hint that lists at most five of the server's models
 
 ### Requirement: Calls at once
 smartsa SHALL run at most the configured number of model calls at the same time, and SHALL report the findings in the same order whatever order the calls end in.
@@ -137,6 +138,11 @@ smartsa SHALL run at most the configured number of model calls at the same time,
 - **GIVEN** four pairs and one call allowed at once
 - **WHEN** the check runs
 - **THEN** no two calls are open at the same time
+
+#### Scenario: Findings keep the pair order
+- **GIVEN** four pairs whose calls end in reverse order and four calls allowed at once
+- **WHEN** the check runs
+- **THEN** the findings are listed in the order of the pairs
 
 ### Requirement: Result cache
 smartsa SHALL keep the read answer of every checked pair in a result cache in the configured cache folder, keyed by the full prompt, the model, the temperature and the number of votes. A pair whose key is in the cache SHALL not be asked again and SHALL count as a cache hit. Unchecked pairs SHALL not be kept.
@@ -164,6 +170,7 @@ Entries not used for 30 days SHALL be removed at the end of a run. With the cach
 - **GIVEN** a pair checked once and kept in the cache
 - **WHEN** smartsa runs again with the cache turned off
 - **THEN** the model is asked again
+- **AND** nothing is kept in the cache
 
 #### Scenario: A broken cache is skipped
 - **GIVEN** a cache file that holds no valid cache

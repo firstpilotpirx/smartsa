@@ -46,11 +46,11 @@ impl SqliteVerdictCache {
             .max_connections(4)
             .connect_with(options)
             .await
-            .map_err(broken)?;
+            .map_err(|error| broken(&error))?;
         match MIGRATOR.run(&pool).await {
             Ok(()) => {}
             Err(MigrateError::VersionMissing(_)) => return Err(CacheOpenError::Newer),
-            Err(MigrateError::Execute(error)) => return Err(broken(error)),
+            Err(MigrateError::Execute(error)) => return Err(broken(&error)),
             Err(error) => {
                 return Err(CacheOpenError::Broken {
                     reason: error.to_string(),
@@ -60,7 +60,7 @@ impl SqliteVerdictCache {
         sqlx::query("SELECT count(*) FROM verdict")
             .execute(&pool)
             .await
-            .map_err(broken)?;
+            .map_err(|error| broken(&error))?;
         Ok(Self {
             pool,
             model: model.to_owned(),
@@ -76,8 +76,8 @@ impl SqliteVerdictCache {
 }
 
 /// The reason of a failed open, the database's own message when it gave one.
-fn broken(error: sqlx::Error) -> CacheOpenError {
-    let reason = match &error {
+fn broken(error: &sqlx::Error) -> CacheOpenError {
+    let reason = match error {
         sqlx::Error::Database(database) => database.message().to_owned(),
         other => other.to_string(),
     };

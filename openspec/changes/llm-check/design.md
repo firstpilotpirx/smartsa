@@ -66,12 +66,13 @@ See proposal.md for why. The workspace `smartsa/smartsa/` has one crate per comp
 | Failed calls | An unknown model stops the run | E2E |
 | Calls at once | Calls run side by side | component (fake tracks open calls) |
 | Calls at once | One call at a time | component |
+| Calls at once | Findings keep the pair order | component (fake ends calls in reverse order) |
 | Result cache | A second run answers from the cache | E2E |
 | Result cache | A changed rule is asked again | component (in-memory cache) |
 | Result cache | A cached answer is checked again | component |
 | Cache upkeep | The cache can be turned off | component |
 | Cache upkeep | A broken cache is skipped | E2E |
-| Cache upkeep | Old entries are removed | integration (sqlite adapter, fixed clock) |
+| Cache upkeep | Old entries are removed | component (in-memory cache prunes) + integration (sqlite adapter, fixed clock) |
 | The full run | Planted findings are reported | E2E |
 | The full run | Nothing to check | E2E |
 

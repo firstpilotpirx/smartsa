@@ -395,7 +395,7 @@ fn a_run_with_no_pair_asks_nothing_and_reports_no_findings() {
 
     assert_eq!(outcome.exit, ExitCode::Passed);
     assert_eq!(outcome.report, "report of 0 findings\n");
-    assert!(checking.seen().is_empty());
+    assert_eq!(checking.seen().len(), 0);
     let written = reporting.written();
     assert_eq!(written.len(), 1);
     assert_eq!((written[0].pieces, written[0].calls), (0, 0));
@@ -421,7 +421,7 @@ fn a_check_failure_fails_the_run_with_its_text_and_hint() {
             "cannot reach the LLM server at http://localhost:11434/v1"
         ))
     );
-    assert!(reporting.written().is_empty());
+    assert_eq!(reporting.written().len(), 0);
 }
 
 #[test]

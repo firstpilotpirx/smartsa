@@ -124,9 +124,14 @@ fn stub_planted(world: &mut E2eWorld) {
 
 #[given(expr = "a stub model server that does not list the configured model {string}")]
 fn stub_without_model(world: &mut E2eWorld, model: String) {
-    stub(world);
+    stub(world).set_models(&LISTED_MODELS);
     world.set_env("SMARTSA_MODEL", &model);
 }
+
+/// Six models, one more than the hint lists.
+const LISTED_MODELS: [&str; 6] = [
+    "model-a", "model-b", "model-c", "model-d", "model-e", "model-f",
+];
 
 #[given("settings naming a server address where nothing listens")]
 fn nobody_listens(world: &mut E2eWorld) {
@@ -280,6 +285,16 @@ fn names_and_hints(world: &mut E2eWorld, what: String) {
         error.contains(&needle),
         "the error line has no {needle}:\n{all}"
     );
+    if what != "the server address" {
+        let hint = format!(
+            "hint: pick one of: {} (settings.model, --model)",
+            LISTED_MODELS[..5].join(", ")
+        );
+        assert!(
+            stderr.lines().any(|line| line == hint),
+            "no line {hint:?}:\n{all}"
+        );
+    }
     assert!(
         stderr.lines().any(|line| line.starts_with("hint: ")),
         "no hint line:\n{all}"

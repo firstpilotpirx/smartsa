@@ -1,8 +1,9 @@
 use cucumber::{given, then, when};
 use rule_checker::core::domain::check_pair::CheckPair;
 
-use super::fakes::Reply;
+use super::fakes::{NOW, Reply};
 use super::world::{CheckWorld, java_method, query_rule};
+use rule_checker::core::domain::answer::Answer;
 
 fn reply(word: &str) -> Reply {
     match word {
@@ -34,11 +35,6 @@ fn model_answers_plain_text(world: &mut CheckWorld) {
 fn model_fails_once(world: &mut CheckWorld) {
     let mut script = world.model.script.lock().unwrap();
     script.extend([Reply::ServerError, Reply::Violation]);
-}
-
-#[given("a model that always fails with a server error")]
-fn model_always_fails(world: &mut CheckWorld) {
-    world.model.default = Reply::ServerError;
 }
 
 #[given(regex = r"^(\d+) retr(?:y|ies) allowed$")]
@@ -144,9 +140,71 @@ fn unchecked_counted(world: &mut CheckWorld, unchecked: u64) {
     assert_eq!(world.outcome().unchecked, unchecked);
 }
 
-#[then("the check goes on to the end")]
-fn check_goes_on(world: &mut CheckWorld) {
-    world.outcome();
+#[given("2 pairs and a model that fails 3 requests with a server error and then answers violation")]
+fn two_pairs_first_fails(world: &mut CheckWorld) {
+    let second = CheckPair {
+        piece: java_method("src/Login1.java"),
+        rule: query_rule(),
+    };
+    world.pairs.push(second);
+    let mut script = world.model.script.lock().unwrap();
+    script.extend([
+        Reply::ServerError,
+        Reply::ServerError,
+        Reply::ServerError,
+        Reply::Violation,
+    ]);
+}
+
+#[then("the second pair is still checked and gives its finding")]
+fn second_pair_checked(world: &mut CheckWorld) {
+    let findings = &world.outcome().findings;
+    assert_eq!(findings.len(), 1, "findings: {findings:?}");
+    assert_eq!(findings[0].path, "src/Login1.java");
+}
+
+#[given(expr = "{int} pairs whose calls end in reverse order and a model that answers violation")]
+fn pairs_reverse_order(world: &mut CheckWorld, count: usize) {
+    pairs_and_slow_model(world, count);
+    world.model.reverse_finish = true;
+    world.model.default = Reply::Violation;
+}
+
+#[then("the findings are listed in the order of the pairs")]
+fn findings_in_pair_order(world: &mut CheckWorld) {
+    let paths: Vec<&str> = world
+        .outcome()
+        .findings
+        .iter()
+        .map(|f| f.path.as_str())
+        .collect();
+    let expected: Vec<&str> = world.pairs.iter().map(|p| p.piece.path.as_str()).collect();
+    assert_eq!(paths, expected);
+}
+
+#[then("nothing is kept in the cache")]
+fn nothing_kept(world: &mut CheckWorld) {
+    assert_eq!(world.cache.puts(), world.puts_before);
+}
+
+#[given("a cache entry last used 31 days ago and one used yesterday")]
+fn old_and_recent_entries(world: &mut CheckWorld) {
+    const DAY: u64 = 24 * 60 * 60;
+    let mut rows = world.cache.rows.lock().unwrap();
+    rows.insert("old".to_owned(), (Answer::default(), NOW - 31 * DAY));
+    rows.insert("recent".to_owned(), (Answer::default(), NOW - DAY));
+}
+
+#[then("only the entry used yesterday stays besides the checked pair")]
+fn only_recent_stays(world: &mut CheckWorld) {
+    let keys = world.cache.keys();
+    assert!(keys.contains(&"recent".to_owned()), "keys: {keys:?}");
+    assert!(!keys.contains(&"old".to_owned()), "keys: {keys:?}");
+    assert_eq!(
+        keys.len(),
+        2,
+        "the checked pair and the recent entry: {keys:?}"
+    );
 }
 
 #[then(expr = "{int} calls are open at the same time")]

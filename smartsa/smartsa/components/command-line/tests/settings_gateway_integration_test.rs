@@ -12,6 +12,7 @@ use command_line::core::application::settings_source::SettingsSource;
 use command_line::core::domain::language_filter::LanguageFilter;
 use command_line::core::domain::line_limit::LineLimit;
 use command_line::core::domain::rule_filter::RuleFilter;
+use command_line::core::domain::rule_prompt::RulePrompt;
 use config_loader::ConfigLoaderConfig;
 use tempfile::TempDir;
 
@@ -154,15 +155,25 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
             id: "N01".into(),
             name: "Query method with a side effect".into(),
             enabled: true,
+            severity: "error".into(),
             scope: "method".into(),
             lines: None,
             votes: 1,
+            quote_required: true,
+            prompt: RulePrompt {
+                question: "The method name promises that it only reads data. \
+                           Does the method change any state outside itself?\n"
+                    .into(),
+                violation_if: vec!["it writes to a database, file or object field".into()],
+                not_violation: vec!["logging and metrics".into()],
+            },
             language_sets: vec![LanguageFilter {
                 languages: vec!["java".into(), "typescript".into()],
                 paths: None,
                 name_regex: Some("^(get|find|is|has)[A-Z]".into()),
                 body_regex: None,
                 skip_if_regex: None,
+                examples: vec![],
             }],
         }
     );

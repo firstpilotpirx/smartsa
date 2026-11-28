@@ -26,6 +26,7 @@ Feature: Rule check
       When the pair is checked
       Then no finding is reported
       And the summary counts 1 unchecked pair
+      And nothing is kept in the cache
 
   Rule: Failed calls
 
@@ -37,12 +38,13 @@ Feature: Rule check
       And one finding is reported, from the second answer
 
     Scenario: Retries run out
-      Given a model that always fails with a server error
+      Given 2 pairs and a model that fails 3 requests with a server error and then answers violation
       And 2 retries allowed
-      When the pair is checked
-      Then the model is asked 3 times
+      And 1 call allowed at once
+      When the pairs are checked
+      Then the model is asked 4 times
       And the summary counts 1 unchecked pair
-      And the check goes on to the end
+      And the second pair is still checked and gives its finding
 
   Rule: Calls at once
 
@@ -58,6 +60,12 @@ Feature: Rule check
       When the pairs are checked
       Then the model is asked 4 times
       And no two calls are open at the same time
+
+    Scenario: Findings keep the pair order
+      Given 4 pairs whose calls end in reverse order and a model that answers violation
+      And 4 calls allowed at once
+      When the pairs are checked
+      Then the findings are listed in the order of the pairs
 
   Rule: Result cache
 
@@ -78,6 +86,12 @@ Feature: Rule check
       Given a pair checked once and kept in the cache
       When the pair is checked again with the cache turned off
       Then the model is asked again
+      And nothing is kept in the cache
+
+    Scenario: Old entries are removed
+      Given a cache entry last used 31 days ago and one used yesterday
+      When the pair is checked
+      Then only the entry used yesterday stays besides the checked pair
 
     Scenario: A broken cache is skipped
       Given a model server that reports a violation for every pair

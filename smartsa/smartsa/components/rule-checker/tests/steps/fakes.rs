@@ -43,6 +43,8 @@ pub struct FakeModel {
     pub default: Reply,
     /// How many times each call yields before it answers.
     pub yields: usize,
+    /// Later calls yield fewer times, so calls end in reverse order.
+    pub reverse_finish: bool,
     pub asked: AtomicUsize,
     open: AtomicUsize,
     pub max_open: AtomicUsize,
@@ -59,7 +61,12 @@ impl LlmClient for FakeModel {
         let number = self.asked.fetch_add(1, Ordering::SeqCst) + 1;
         let open = self.open.fetch_add(1, Ordering::SeqCst) + 1;
         self.max_open.fetch_max(open, Ordering::SeqCst);
-        for _ in 0..self.yields {
+        let yields = if self.reverse_finish {
+            self.yields * 10usize.saturating_sub(number)
+        } else {
+            self.yields
+        };
+        for _ in 0..yields {
             YieldOnce(false).await;
         }
         self.open.fetch_sub(1, Ordering::SeqCst);
@@ -104,34 +111,59 @@ impl Future for YieldOnce {
     }
 }
 
-/// A result cache in memory.
+/// A result cache in memory: each row keeps its answer and when it was last used.
 #[derive(Debug, Default)]
 pub struct MemoryCache {
-    rows: Mutex<HashMap<String, Answer>>,
+    pub rows: Mutex<HashMap<String, (Answer, u64)>>,
+    pub puts: AtomicUsize,
+}
+
+impl MemoryCache {
+    pub fn puts(&self) -> usize {
+        self.puts.load(Ordering::SeqCst)
+    }
+
+    pub fn keys(&self) -> Vec<String> {
+        let mut keys: Vec<String> = self.rows.lock().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    }
 }
 
 impl VerdictCache for MemoryCache {
-    async fn get(&self, key: &CacheKey, _now: u64) -> Option<Answer> {
-        self.rows.lock().unwrap().get(key.as_str()).cloned()
+    async fn get(&self, key: &CacheKey, now: u64) -> Option<Answer> {
+        let mut rows = self.rows.lock().unwrap();
+        let row = rows.get_mut(key.as_str())?;
+        row.1 = now;
+        Some(row.0.clone())
     }
 
-    async fn put(&self, key: &CacheKey, _rule_id: &str, answer: &Answer, _now: u64) {
+    async fn put(&self, key: &CacheKey, _rule_id: &str, answer: &Answer, now: u64) {
+        self.puts.fetch_add(1, Ordering::SeqCst);
         self.rows
             .lock()
             .unwrap()
-            .insert(key.as_str().to_owned(), answer.clone());
+            .insert(key.as_str().to_owned(), (answer.clone(), now));
     }
 
-    async fn prune(&self, _older_than: u64) {}
+    async fn prune(&self, older_than: u64) {
+        self.rows
+            .lock()
+            .unwrap()
+            .retain(|_, (_, used_at)| *used_at >= older_than);
+    }
 }
 
 /// A clock that stands still.
 #[derive(Debug, Default)]
 pub struct FixedClock;
 
+/// The fixed clock's time, Unix seconds.
+pub const NOW: u64 = 1_800_000_000;
+
 impl Clock for FixedClock {
     fn now(&self) -> u64 {
-        1_800_000_000
+        NOW
     }
 
     fn millis(&self) -> u64 {

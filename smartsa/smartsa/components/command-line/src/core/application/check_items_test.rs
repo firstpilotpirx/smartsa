@@ -69,5 +69,8 @@ fn a_pair_of_an_unknown_rule_is_left_out() {
     let mut unknown = pair();
     unknown.rule_id = "X99".into();
 
-    assert!(check_items(&[piece("java")], &[unknown], &[rule()]).is_empty());
+    assert_eq!(
+        check_items(&[piece("java")], &[unknown], &[rule()]).len(),
+        0
+    );
 }

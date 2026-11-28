@@ -52,6 +52,8 @@ pub struct CheckWorld {
     pub result: Option<Result<CheckOutcome, CheckFailure>>,
     /// Model calls before the last check.
     pub asked_before: usize,
+    /// Cache writes before the last check.
+    pub puts_before: usize,
     /// The stub model server of a gateway scenario.
     pub server: Option<StubServer>,
     /// The cache folder of a gateway scenario.
@@ -81,6 +83,7 @@ impl CheckWorld {
             clock: FixedClock,
             result: None,
             asked_before: 0,
+            puts_before: 0,
             server: None,
             cache_dir: None,
             gateway_result: None,
@@ -90,6 +93,7 @@ impl CheckWorld {
     /// Checks every pair through the core.
     pub async fn check(&mut self) {
         self.asked_before = self.model.asked();
+        self.puts_before = self.cache.puts();
         let ports = CheckPorts {
             llm: &self.model,
             cache: &self.cache,

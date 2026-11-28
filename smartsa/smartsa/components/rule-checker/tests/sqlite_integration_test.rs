@@ -50,7 +50,10 @@ async fn put_then_get_returns_the_answer_and_marks_it_used() {
 
     assert_eq!(cache.get(&key("a"), NOW).await, Some(violation()));
     assert_eq!(cache.get(&key("b"), NOW).await, None);
-    assert_eq!(used_at(dir.path(), &key("a")).await, Some(NOW as i64));
+    assert_eq!(
+        used_at(dir.path(), &key("a")).await,
+        Some(NOW.cast_signed())
+    );
 }
 
 #[tokio::test]
@@ -89,7 +92,7 @@ async fn old_entries_are_removed() {
     assert_eq!(used_at(dir.path(), &key("old")).await, None);
     assert_eq!(
         used_at(dir.path(), &key("new")).await,
-        Some((NOW - DAY) as i64)
+        Some((NOW - DAY).cast_signed())
     );
 }
 

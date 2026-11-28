@@ -62,11 +62,11 @@ Needs: 3
 Files: smartsa/smartsa/Cargo.toml, smartsa/smartsa/Cargo.lock, smartsa/smartsa/components/command-line/tests/features/slice/lint_cli.feature, smartsa/e2e/tests/features/lint_cli.feature, AGENTS.md, .claude/kit.yaml, docs/architecture/cli-io.page.yaml, docs/modules/config-loader/overview.page.yaml, docs/modules/command-line/overview.page.yaml
 Needs: 4
 
-- [ ] 5.1 Red: slice and E2E scenario "Version is printed" (fails: the version is 0.0.0)
-- [ ] 5.2 Green: bump the workspace version in `smartsa/smartsa/Cargo.toml` to 0.1.0
-- [ ] 5.3 Write `AGENTS.md` § Gherkin (the level split of design § Tests, where each `.feature` lives, cucumber-rs) and § How to verify a change (Red/Green: `just test <name>`, `just features "<scenario>"`, `just e2e "<scenario>"`; once per change: `kit verify`; before merge: `just check`); § Release names `smartsa/smartsa/Cargo.toml` as the version file
-- [ ] 5.4 Set `.claude/kit.yaml` `checks.before_merge: just check` and `checks.build_inputs` (rust-toolchain.toml, justfile, _typos.toml, .jscpd.json, metrics, smartsa)
-- [ ] 5.5 Update `docs/architecture/cli-io.page.yaml` (merge line: own merge code, owner's choice), `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port, primary gateway, `Secret`, `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`) and `docs/modules/command-line/overview.page.yaml` (`RunCheck`, `SettingsSource`, secondary gateway; `FailOn` moves to Config loader); `kit page check` all three
-- [ ] 5.6 Commit the group
+- [x] 5.1 Red: slice and E2E scenario "Version is printed" (fails: the version is 0.0.0)
+- [x] 5.2 Green: bump the workspace version in `smartsa/smartsa/Cargo.toml` to 0.1.0
+- [x] 5.3 Write `AGENTS.md` § Gherkin (the level split of design § Tests, where each `.feature` lives, cucumber-rs) and § How to verify a change (Red/Green: `just test <name>`, `just features "<scenario>"`, `just e2e "<scenario>"`; once per change: `kit verify`; before merge: `just check`); § Release names `smartsa/smartsa/Cargo.toml` as the version file
+- [x] 5.4 Set `.claude/kit.yaml` `checks.before_merge: just check` and `checks.build_inputs` (rust-toolchain.toml, justfile, _typos.toml, .jscpd.json, metrics, smartsa)
+- [x] 5.5 Update `docs/architecture/cli-io.page.yaml` (merge line: own merge code, owner's choice), `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port, primary gateway, `Secret`, `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`) and `docs/modules/command-line/overview.page.yaml` (`RunCheck`, `SettingsSource`, secondary gateway; `FailOn` moves to Config loader); `kit page check` all three
+- [x] 5.6 Commit the group
 
 Manual checks: none.

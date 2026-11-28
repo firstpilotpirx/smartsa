@@ -75,6 +75,17 @@ fn asks_for_help(world: &mut E2eWorld) {
     run(world, &["--help"]);
 }
 
+#[when("the user asks for the version")]
+fn asks_for_version(world: &mut E2eWorld) {
+    run(world, &["--version"]);
+}
+
+#[then(expr = "the output is the name {word} and the version {word}")]
+fn name_and_version(world: &mut E2eWorld, name: String, version: String) {
+    let stdout = &world.output().stdout;
+    assert_eq!(stdout.trim_end(), format!("{name} {version}"));
+}
+
 #[when("the user passes an option smartsa does not know")]
 fn unknown_option(world: &mut E2eWorld) {
     run(world, &[UNKNOWN_OPTION]);

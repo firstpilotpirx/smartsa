@@ -1,7 +1,7 @@
 # kit config (agent-kit README § Project config). Guessed by kit init; correct what is wrong.
 checks:
-  build_inputs: []
+  build_inputs: [rust-toolchain.toml, justfile, _typos.toml, .jscpd.json, metrics, smartsa]
   # after_edit: <command>
   # after_group: <command>
-  # before_merge: <command>
+  before_merge: just check
 manual_run: {}

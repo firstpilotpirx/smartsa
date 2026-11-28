@@ -127,9 +127,10 @@ _e2e *filter:
     cargo build -p smartsa
     SUT_BIN="${CARGO_TARGET_DIR:-$CODE_DIR/target}/debug/smartsa"
     export SUT_BIN
+    # cucumber refuses --tags together with --name: a name filter picks the scenarios alone.
     args=(--tags "@e2e and not @wip")
     if [ "$#" -gt 0 ]; then
-        args+=(--name "$*")
+        args=(--name "$*")
     fi
     cd "$E2E_DIR"
     cargo test --test cucumber_e2e -- "${args[@]}"

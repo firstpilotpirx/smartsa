@@ -114,6 +114,16 @@ fn help(world: &mut CliWorld) {
     world.run(&["--help"]);
 }
 
+#[when("the user asks for the version")]
+fn version(world: &mut CliWorld) {
+    world.run(&["--version"]);
+}
+
+#[then(expr = "the output is the name {word} and the version {word}")]
+fn name_and_version(world: &mut CliWorld, name: String, version: String) {
+    assert_eq!(world.stdout.trim_end(), format!("{name} {version}"));
+}
+
 #[when("the user passes an option smartsa does not know")]
 fn unknown_option(world: &mut CliWorld) {
     world.expected = vec!["--frobnicate".into()];

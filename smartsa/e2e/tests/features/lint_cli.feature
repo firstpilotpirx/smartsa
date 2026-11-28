@@ -22,6 +22,12 @@ Feature: The smartsa command line
       Then the output lists every check mode and every option
       And the run exits with code 0
 
+    Scenario: Version is printed
+      Given a folder with no settings file
+      When the user asks for the version
+      Then the output is the name smartsa and the version 0.1.0
+      And the run exits with code 0
+
   Rule: Failed run output
 
     Scenario: An unknown option fails

@@ -1,0 +1,21 @@
+# kind	rule	file	piece	line	quote
+planted	N01	src/inventory/stock.rs	count_reserved_units	20	self.stock.save_shelf(&shelf);
+near	N01	src/inventory/stock.rs	fetch_shelf_capacity
+planted	D01	src/inventory/stock.rs	locate_shelf	35	.ok_or_else(|| anyhow!("no shelf holds {sku}"))
+near	D01	src/inventory/stock.rs	free_places
+planted	L01	src/inventory/stock.rs	restock_shelf	48	bail!("units must not exceed {MAX_BATCH}");
+near	L01	src/inventory/stock.rs	withdraw_units
+planted	L05	src/inventory/stock.rs	move_shelf	64	error!("failed to move invoice {shelf_id} to aisle {aisle_id}: {e}");
+near	L05	src/inventory/stock.rs	rename_shelf
+planted	C01	src/inventory/stock.rs	drain_shelf	79	self.stock.move_units(spare, emptied, units)
+near	C01	src/inventory/stock.rs	refill_shelf
+planted	C06	src/inventory/stock.rs	pallet_footprint	90	let depth = p.back - p.left;
+near	C06	src/inventory/stock.rs	shelf_footprint
+planted	U02	src/inventory/stock.rs	hold_expired	101	let release_at_ms = held_at_ms + hold_minutes;
+near	U02	src/inventory/stock.rs	hold_lapsed
+planted	S01	src/account.rs	sign_in	14	info!("sign-in attempt for {email} with password {password}");
+near	S01	src/account.rs	reset_password
+planted	S03	src/handlers/wishlist.rs	remove_wishlist_item	13	db.drop_wishlist_item(item_id).await?;
+near	S03	src/handlers/wishlist.rs	change_wishlist_title
+planted	T02	src/inventory/shelf_test.rs	adding_units_raises_the_shelf_count	5
+near	T02	src/inventory/shelf_test.rs	taking_units_lowers_the_shelf_count

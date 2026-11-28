@@ -29,11 +29,14 @@ smartsa/                             # namespace folder, not a workspace
     components/command-line/         # L3 Command line, lib crate
       src/core/domain/               #   Mode, FailOn, ExitCode
       src/core/application/          #   RunCheck use case, SettingsSource port
-      src/adapters/primary/cli/clap/ #   Cli parser, error output, colour choice
-      src/adapters/secondary/config_loader/gateway/  # SettingsSource over the config-loader crate
+      src/adapters/primary/cli/clap/ #   Cli parser, run(cli) -> ExitCode, error output, colour choice
+      src/adapters/secondary/settings/gateway/  # SettingsSource: calls config-loader's primary gateway
+      src/bin/cli_it.rs              #   test binary: clap adapter + mocked RunCheck (feature test-bins)
+      src/bin/cli_slice.rs           #   test binary: clap adapter + real core + fake SettingsSource (feature test-bins)
     components/config-loader/        # L3 Config loader, lib crate
       src/core/domain/               #   Value, KeyPath, Origin, Config, Settings, Rule, LanguageSet, Secret, ConfigError, checks
-      src/core/application/          #   ConfigLoader, ConfigLayer port, ConfigDecoder port, Loaded, print
+      src/core/application/          #   ConfigLoader use case, ConfigLayer port, ConfigDecoder port, Loaded, print
+      src/adapters/primary/settings/gateway/  # in-process entry point other components call
       src/adapters/secondary/        #   defaults/, yaml_file/, env/, flags/, serde_decoder/
   e2e/                               # E2E workspace, no path dependency on the code
     tests/cucumber_e2e.rs, tests/features/, tests/steps/, tests/fixtures/
@@ -77,8 +80,9 @@ justfile                             # at the repo root, runs both workspaces
 - clap derive with `default-features = false` and `std, derive, help, usage, error-context, suggestions`: no clap colour, so owo-colors stays the one colour library (`terminal-output.md`); no clap `env` feature — `SMARTSA_CONFIG` is read by the file layer, and the help line names it in its text.
 - The mode flags form one clap `ArgGroup` with `multiple(false)`; `--range` parses `<a>..<b>` with a value parser whose error says how a range is written; `--diff-file -` becomes `Mode::Stdin`. No mode flag → `Mode::Base { base: settings.base }`.
 - A clap error is rendered by our own error output: the error line is clap's first message line, plain; the hint comes from its kind — conflict: "pick one mode; run smartsa --help to see them", invalid value: "use one of: …" from clap's possible values, else "run smartsa --help to see every option". Help and version go to stdout with exit 0, before any settings are read.
-- The clap adapter calls the `RunCheck` use case, which asks the `SettingsSource` port for the merged settings, checks `--rule`/`--skip-rule` ids, prints the merged view for `--print-config` and otherwise exits 0 for now. The app wires the port to the config-loader gateway.
-- The adapter takes its inputs as arguments (args, env snapshot, stdin, stdout, stderr, "stderr is a terminal"), so tests drive it in process.
+- The board's `run(cli: Cli): ExitCode` stays the clap adapter's entry; it calls the `RunCheck` use case, which asks the `SettingsSource` port for the merged settings, checks `--rule`/`--skip-rule` ids, prints the merged view for `--print-config` and otherwise exits 0 for now. The L4 Command line page gains `RunCheck`, `SettingsSource` and the gateway.
+- Cross-component access goes through gateways (`architecture-rust.md` § 14): Command line's secondary `settings/gateway` calls Config loader's primary `settings/gateway`. The app's `main.rs` wires them.
+- The adapter takes its inputs as arguments (args, env snapshot, stdin, stdout, stderr, "stderr is a terminal"); `main.rs` and the two test binaries pass the real process streams.
 - Every error goes to stderr as `error: <what>` and `hint: <what to do>`, exit 2, stdout empty. Error colour is decided from `--color`/`--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1` (`terminal-output.md`) and whether stderr is a terminal, never from the file (it may be the broken part).
 
 ### `--print-config` output
@@ -88,68 +92,72 @@ justfile                             # at the repo root, runs both workspaces
 
 ### Tests
 
-Levels per `testing-pyramid.md`; Gherkin per `gherkin.md`, cucumber-rs `=0.23.0`. Fixtures hold invented values only.
+Levels per `testing-pyramid.md` and `testing-integration-rust.md`; Gherkin per `gherkin.md`, cucumber-rs `=0.23.0` (`harness = false`). Fixtures hold invented values only. Test helpers: `assert_cmd`, `tempfile`, `mockall`, pinned exactly.
 
-| Level | Where | What |
-|---|---|---|
-| Unit | `#[cfg(test)]` beside the code | domain and application types: flattening, merge order, env key mapping, domain checks, mode text, value printing, colour choice, `Secret` |
-| Secondary adapter integration | `components/config-loader/tests/<adapter>_integration_test.rs`, one per adapter | defaults, yaml_file (real temp files), env (a real env snapshot), flags, serde_decoder (real decode of real YAML) |
-| Primary adapter integration | `components/command-line/tests/cli_integration_test.rs` | the clap adapter with a mocked `RunCheck` (mockall): parsing, mode group, value errors, error and hint lines, exit codes, help and version |
-| Slice | `apps/smartsa/tests/features/slice/{lint_cli,settings}.feature` | the full chain in process: clap adapter → use case → config loader, with a temp folder and an env map as the only infra |
-| Component | `components/command-line/tests/features/component/lint_cli.feature`, `components/config-loader/tests/features/component/settings.feature` | each component through its public API: Command line with a fake settings source; Config loader with real layers over a temp folder and an env map |
-| E2E | `smartsa/e2e/tests/features/{lint_cli,settings}.feature` | the built binary as a child process (`SUT_BIN`), a temp folder, a cleared environment (only `PATH`) |
+| Level | Where | Real | Mocked or faked |
+|---|---|---|---|
+| Unit | `#[cfg(test)]` beside the code | the type under test | its ports (mockall) |
+| Primary adapter integration: clap | `components/command-line/tests/cli_integration_test.rs` | the `cli_it` test binary run with `assert_cmd` | `RunCheck` (a mock built into `cli_it` that records the parsed command and returns a canned result) |
+| Primary adapter integration: settings gateway | `components/config-loader/tests/settings_gateway_integration_test.rs` | the gateway, called in process (its transport) | the `ConfigLoader` use case |
+| Secondary adapter integration | `components/config-loader/tests/{defaults,yaml_file,env,flags,serde_decoder}_integration_test.rs`; `components/command-line/tests/settings_gateway_integration_test.rs` | the adapter with real infra: temp files, a real env snapshot, the real config-loader gateway | nothing |
+| Slice: Command line | `components/command-line/tests/features/slice/lint_cli.feature` | the `cli_slice` binary with `assert_cmd`: clap → `RunCheck` → core | `SettingsSource` (fake, fed from a fixture) |
+| Slice: Config loader | `components/config-loader/tests/features/slice/settings.feature` | settings gateway → `ConfigLoader` → decoder → domain | file and env infra: the layers read in-memory file text and an env map |
+| Component | `components/command-line/tests/features/component/lint_cli.feature`, `components/config-loader/tests/features/component/settings.feature` | every primary of the component with its core; Config loader with its real layers over a temp folder and an env map | Command line: `SettingsSource` (fake) |
+| E2E | `smartsa/e2e/tests/features/{lint_cli,settings}.feature` | the built `smartsa` binary (`SUT_BIN`), a temp folder, a cleared environment (only `PATH`) | nothing |
 
 Scenario levels (S slice, C component, E E2E):
 
 | Scenario | Levels |
 |---|---|
-| lint-cli: Two modes at once are refused | C, S, E |
-| lint-cli: No mode checks the branch against the base | C, S |
-| lint-cli: A diff from standard input is a mode | C, S, E |
-| lint-cli: A range needs two refs | C, S |
-| lint-cli: Help lists the options | C, S, E |
-| lint-cli: Version is printed | C, E |
-| lint-cli: An unknown option fails | C, S, E |
-| lint-cli: A bad option value fails | C, S |
-| lint-cli: An unknown rule id fails | C, S |
+| lint-cli: Two modes at once are refused | S, C, E |
+| lint-cli: No mode checks the branch against the base | S, C |
+| lint-cli: A diff from standard input is a mode | S, C, E |
+| lint-cli: A range needs two refs | S, C |
+| lint-cli: Help lists the options | S, C, E |
+| lint-cli: Version is printed | S, E |
+| lint-cli: An unknown option fails | S, C, E |
+| lint-cli: A bad option value fails | S, C |
+| lint-cli: An unknown rule id fails | S, C |
 | lint-cli: Piped error output has no colour | S, E |
 | lint-cli: Colour can be forced | S, E |
-| settings: The file beats the default | C, S |
-| settings: The environment beats the file | C, S, E |
-| settings: A named option beats the environment | S, E |
-| settings: A generic set option reaches any key | S |
-| settings: A rule is changed by its id | C, S |
-| settings: A list is set as YAML | S |
-| settings: An unknown environment key fails | C, S |
-| settings: Another settings file is used | C, S |
-| settings: A missing settings file fails | C, S, E |
-| settings: An unknown key fails | C, S |
-| settings: A missing rule field fails | C, S |
-| settings: A bad value fails | C, S |
-| settings: A language in two sets fails | C, S |
-| settings: A duplicate rule id fails | C, S |
+| settings: The file beats the default | S, C |
+| settings: The environment beats the file | S, C, E |
+| settings: A named option beats the environment | S, C, E |
+| settings: A generic set option reaches any key | S, C |
+| settings: A rule is changed by its id | S, C |
+| settings: A list is set as YAML | S, C |
+| settings: An unknown environment key fails | S, C |
+| settings: Another settings file is used | C, E |
+| settings: A missing settings file fails | C, E |
+| settings: An unknown key fails | S, C |
+| settings: A missing rule field fails | S, C |
+| settings: A bad value fails | S, C |
+| settings: A language in two sets fails | S, C |
+| settings: A duplicate rule id fails | S, C |
 | settings: The example file passes the check | C, E |
-| settings: A key in the file fails | C, S |
-| settings: The key value is never shown | C, S, E |
-| settings: Each value shows its layer | C, S, E |
+| settings: A key in the file fails | S, C |
+| settings: The key value is never shown | S, C, E |
+| settings: Each value shows its layer | S, C, E |
 
-- Component scenarios whose action is a command-line option (help, version, a named option) are at the Command line component; those about layers and the file are at the Config loader component, which takes flag entries as input.
+- At the Config loader slice and component levels a scenario's "user asks for the merged settings with an option" means flag entries handed to the gateway; "the run fails with exit code 2" there means a `ConfigError`; the error text is asserted at the levels that print it.
+- "Version is printed" asserts the package version; the scenario reads 0.1.0, which the last task group sets, so its E2E and slice runs pass from that group on (tasks name the order).
 - Each `.feature` has one `Rule:` per requirement; scenarios are tagged with the capability (`@lint_cli`, `@settings`) and the level (`@slice`, `@component`, `@e2e`).
-- AGENTS.md § Gherkin records this table's level split.
+- AGENTS.md § Gherkin records this level split.
 
 ### Commands
 
 | Recipe | Runs |
 |---|---|
-| `just test` | unit, integration, slice and component tests of the code workspace |
+| `just test [filter]` | unit and integration tests of the code workspace; the filter is passed to libtest |
+| `just features [filter]` | the slice and component cucumber targets (`--features test-bins`); the filter goes to cucumber's `--name` |
 | `just e2e [filter]` | builds `smartsa`, then cucumber in `smartsa/e2e/` with `SUT_BIN`, tags `@e2e and not @wip`, `--name <filter>` when given |
 | `just lint` | clippy on both workspaces, `-D warnings` (R-140) |
 | `just fmt-check` | `cargo fmt --all --check` on both workspaces |
-| `just complexity`, `deny`, `machete`, `unsafe-count`, `semver`, `coverage`, `modules`, `typos`, `recipes`, `dup` | the tool of `tech-matrix-rust.md` § Static Analysis Stack, each behind its `_require-<tool>` recipe (R-139), thresholds and baselines per `enforcement-spec.md` R-141–R-151; `semver` passes with a note while no release tag exists |
-| `just check` | fmt-check, lint, the analyzer recipes, test, e2e, coverage |
+| `just complexity`, `deny`, `machete`, `unsafe-count`, `coverage`, `modules`, `typos`, `recipes`, `dup` | the tool of `tech-matrix-rust.md` § Static Analysis Stack, each behind its `_require-<tool>` recipe (R-139), thresholds and baselines per `enforcement-spec.md` R-141–R-151 (`_typos.toml`, `.jscpd.json`, `metrics/unsafe.tsv`); no `semver` recipe, as no crate is published (R-145) |
+| `just check` | fmt-check, lint, the analyzer recipes, test, features, e2e, coverage |
 
 - Every public recipe runs its private body through `~/.claude/bin/with-machine-lock` when that file exists, else directly (contributors have no kit).
-- TDD Red/Green: `cargo test -p <crate> <test name>` in `smartsa/smartsa/` for a unit, integration, slice or component test; `just e2e "<scenario name>"` for an E2E scenario. Once per change: `kit verify` (`checks.before_merge: just check` in `.claude/kit.yaml`).
+- TDD Red/Green runs the new test through its recipe with a filter: `just test <test name>`, `just features "<scenario name>"`, `just e2e "<scenario name>"`. Once per change: `kit verify` (`checks.before_merge: just check` in `.claude/kit.yaml`).
 - Dependencies are pinned to exact versions (`exact-versions.md`), the toolchain too; workspace lints are the tech matrix's clippy set.
 
 ## Interface mock
@@ -161,5 +169,5 @@ Scenario levels (S slice, C component, E E2E):
 - [Own merge code instead of a library] → small (flat map, one pass) and covered by unit and adapter tests; the decoder still uses serde for types and unknown keys.
 - [Env rule ids kept as written] → an env variable reaches only an upper-case rule id; the example file's ids are all upper case; `--set` reaches any id.
 - [A run that passes does nothing yet] → no spec scenario promises more; `code-pieces` gives the modes their effect.
-- [Five test levels for a small change] → the slice and component scenarios run in process and stay fast; only the E2E set spawns the binary.
+- [Five test levels for a small change] → the slice and component sets run against small test binaries or in process; the E2E set is the smallest.
 - [Later proposals speak of "modules of the `smartsa` crate"] → their planning maps that to crates under `components/`; the shared notes say so.

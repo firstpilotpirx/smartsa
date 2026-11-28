@@ -31,7 +31,7 @@ Interface: CLI.
 
 - New: `rust-toolchain.toml`, `justfile`, the code workspace `smartsa/smartsa/` (app crate `smartsa`, component crates `command-line` and `config-loader`), the E2E workspace `smartsa/e2e/`.
 - `.claude/kit.yaml`: the check command and build inputs.
-- `docs/architecture/cli-io.page.yaml` and `docs/modules/config-loader/overview.page.yaml`: the merge library line and the error list follow the design.
+- `docs/architecture/cli-io.page.yaml` and `docs/modules/config-loader/overview.page.yaml`, `docs/modules/command-line/overview.page.yaml`: the merge line, the ports, gateways and errors follow the design.
 - `AGENTS.md`: § Gherkin and § How to verify a change get their values.
 
 ## Open points

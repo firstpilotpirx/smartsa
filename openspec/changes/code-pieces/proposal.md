@@ -34,6 +34,11 @@ Interface: CLI.
 
 - None. The git repository is read through the `git` command (decided at explore; see design.md).
 
+## Owner decisions
+
+- 2026-11-28, design gate: the owner answered "Yes, build it" to "Build this design and the mock?" with the design row "Who reads file text: the diff reader, with the diff — git and revisions stay in one crate (board pages updated); rejected: the cutter reads it itself". This replaces the accepted L4 board of the Code cutter (`SourceReader` port, `GitSourceReader` adapter) and the L3 link "Code cutter → Git repository: reads file text" in `docs/architecture/smartsa-cli.page.yaml`; both pages are updated in this change.
+- The diff-file and stdin modes keep the recorded decision "no git needed for the diff" (`docs/architecture/cli-io.page.yaml`).
+
 ## Release
 
 SemVer: MINOR — a new feature: smartsa lists what it would check.

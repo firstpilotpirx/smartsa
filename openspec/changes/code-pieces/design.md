@@ -53,7 +53,7 @@ smartsa/smartsa/components/
 ### Reading git: the `git` command
 
 - Every git read runs `git -C <cwd> …` through `std::process::Command` in `GitDiffSource` / `GitTextSource`. Git: 64.5k stars (GitHub mirror) against gix 12.2k and git2 2.1k: over 3×, so the command wins (`tech-matrix.md` § Choosing a library); it also gives the user's own git answer (config, attributes, worktrees) and adds no native build.
-- Paths are relative to `git rev-parse --show-toplevel`, with `/`.
+- Paths are relative to `git rev-parse --show-toplevel`, with `/`. The diff-file and stdin modes run no git (`PatchDiffSource`, as `cli-io.page.yaml` says "no git needed for the diff"): the patch's paths are read from the current folder.
 - Diffs run with `--no-color --no-ext-diff -U0 --find-renames`; the patch parser reads `+++ b/<path>`, `@@ -a,b +c,d @@`, `Binary files … differ` and `+++ /dev/null` (deleted).
 
 | Mode | Diff | Text that is cut |
@@ -64,7 +64,7 @@ smartsa/smartsa/components/
 | staged | `git diff --cached` | `git show :<path>` (the index) |
 | unstaged | `git diff` | working tree |
 | last commit | `git show --format= HEAD` (works on a root commit) | `git show HEAD:<path>` |
-| diff file, stdin | the given patch | working tree; a missing file is an error |
+| diff file, stdin | the given patch, no git call | working tree; a missing file is an error |
 | every file | `git ls-files -z`, every line changed | working tree |
 
 - Each ref is checked first with `git rev-parse --verify --quiet <ref>^{commit}`, so the error names the ref; a failing `rev-parse --show-toplevel` gives "not a git repository".
@@ -157,6 +157,7 @@ Scenario levels (U unit, S slice, C component, E E2E):
 | Piped dry run output has no colour | S (command-line), E |
 | Dry run colour can be forced | S (command-line), E |
 | Outside a git repository the dry run fails | E |
+| A diff file needs no git repository | E |
 | An unknown base fails | E |
 | A bad regex fails | S (rule-selector), E |
 | lint-cli: Help lists the options | S, C, E — unchanged |

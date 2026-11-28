@@ -41,7 +41,7 @@ Needs: 2
 - [ ] 3.5 Green: implement `ReadChanges` (exclude globs compiled once, deleted and binary files dropped, text attached) and `DiffGateway::read`; verify both pass
 - [ ] 3.6 Red: `tests/git_command_integration_test.rs` — a temp repository per mode (branch against base, range, uncommitted, staged, unstaged, last commit incl. a root commit, every file) asserting files, changed lines and the revision's text; plus not a repository and an unknown ref; verify it fails
 - [ ] 3.7 Green: implement `GitDiffSource` and `GitTextSource` per the design's mode table, with ref checks and errors with hints; verify the test passes
-- [ ] 3.8 Red: `tests/patch_file_integration_test.rs` — a diff file and stdin text over a temp working tree, and a diff naming a missing file; verify it fails
+- [ ] 3.8 Red: `tests/patch_file_integration_test.rs` — a diff file and stdin text over a temp folder that is not a git repository (paths from the current folder, no git call), and a diff naming a missing file; verify it fails
 - [ ] 3.9 Green: implement `PatchDiffSource`; verify the test passes
 - [ ] 3.10 Update `docs/modules/diff-reader/overview.page.yaml` (the reader returns file text and picks the revision) and the "reads file text" link of `docs/architecture/smartsa-cli.page.yaml`; run `kit page check` on both
 - [ ] 3.11 Commit the group (`kit ship`)

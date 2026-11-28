@@ -216,13 +216,20 @@ The dry run output SHALL be coloured only when the standard output is a terminal
 - **THEN** the output holds colour codes
 
 ### Requirement: A dry run that cannot read the code fails
-A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint line, when the folder is not a git repository, when a ref of the mode is unknown, when a diff cannot be read or names a file missing from the working tree, or when a rule's regex or glob does not compile; the error SHALL name the ref, file, or rule and key at fault.
+A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint line, when a mode that reads git runs outside a git repository, when a ref of the mode is unknown, when a diff cannot be read or names a file missing from the working tree, or when a rule's regex or glob does not compile; the error SHALL name the ref, file, or rule and key at fault.
 
 #### Scenario: Outside a git repository the dry run fails
 - **GIVEN** a folder with a valid settings file that is not a git repository
 - **WHEN** the user asks for a dry run
 - **THEN** the run fails with exit code 2
 - **AND** the error output says the folder is not a git repository and has a hint line
+
+#### Scenario: A diff file needs no git repository
+- **GIVEN** a folder with a valid settings file that is not a git repository
+- **AND** a unified diff file that changes one method of a file in that folder
+- **WHEN** the user asks for a dry run of that diff file
+- **THEN** the output lists that method
+- **AND** the run exits with code 0
 
 #### Scenario: An unknown base fails
 - **GIVEN** a git repository with no branch named develop

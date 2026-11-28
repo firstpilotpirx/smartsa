@@ -1,83 +1,67 @@
-## 1. Workspace and test harness
+## 1. Workspaces, recipes and test harness
 
-Files: Cargo.toml, Cargo.lock, clippy.toml, justfile, .gitignore, smartsa/, e2e/
+Files: rust-toolchain.toml, .gitignore, justfile, smartsa/smartsa/Cargo.toml, smartsa/smartsa/Cargo.lock, smartsa/smartsa/clippy.toml, smartsa/smartsa/deny.toml, smartsa/smartsa/apps/, smartsa/smartsa/components/, smartsa/e2e/
 Needs: none
 
-- [ ] 1.1 Create the root workspace `Cargo.toml` (member `smartsa`, `exclude = ["e2e"]`, the tech matrix's workspace lints, version `0.0.0`), `clippy.toml`, `.gitignore` (`target/`), and the `smartsa` package (lib + bin) with the module folders of design § Layout; dependencies pinned to exact versions
-- [ ] 1.2 Create the `e2e/` workspace: cucumber `=0.23.0` harness `tests/cucumber_e2e.rs` (`harness = false`), a World that runs `SUT_BIN` in a fresh temp folder with a cleared environment (only `PATH`), writes fixture files, sets env variables and stdin, and keeps exit code, stdout and stderr; shared Then steps for exit code, stdout and stderr; invented fixture files under `tests/fixtures/`
-- [ ] 1.3 Write the `justfile` recipes of design § Commands (`test`, `e2e [filter]`, `lint`, `fmt-check`, `check`), each public recipe through `~/.claude/bin/with-machine-lock` when that file exists
-- [ ] 1.4 Commit the group
+- [ ] 1.1 Create `rust-toolchain.toml` (`1.99.0`), `.gitignore` (`target/`), the code workspace `smartsa/smartsa/` (members, the tech matrix's workspace lints, every dependency of design.md pinned exactly under `[workspace.dependencies]`, version `0.0.0`), `clippy.toml`, `deny.toml`, and empty crates `apps/smartsa`, `components/command-line`, `components/config-loader` with the folders of design § Layout and `license = "MIT OR Apache-2.0"`
+- [ ] 1.2 Red: `arch_test.rs` in each component crate that fails on a `src/core/` file importing `serde`, `clap`, `yaml_serde`, `owo_colors`, `std::fs`, `std::env` or `std::process` (prove it red with a throwaway import, then remove it)
+- [ ] 1.3 Green: the arch tests pass on the empty crates
+- [ ] 1.4 Create the E2E workspace `smartsa/e2e/` (cucumber `=0.23.0`, `harness = false`, license field): a World that runs `SUT_BIN` in a fresh temp folder with a cleared environment (only `PATH`), writes fixture files, sets env variables and stdin, keeps exit code, stdout and stderr; shared Then steps; invented fixtures under `tests/fixtures/`
+- [ ] 1.5 Write the `justfile` recipes of design § Commands, each public recipe through `~/.claude/bin/with-machine-lock` when that file exists, each analyzer behind its `_require-<tool>` recipe; thresholds and baselines per `enforcement-spec.md` R-139–R-151
+- [ ] 1.6 Commit the group
 
-## 2. Command line without settings
+## 2. Config loader component
 
-Files: smartsa/src/main.rs, smartsa/src/lib.rs, smartsa/src/command_line/, e2e/tests/features/lint_cli.feature, e2e/tests/steps/
+Files: smartsa/smartsa/components/config-loader/, smartsa/smartsa/Cargo.lock
 Needs: 1
 
-- [ ] 2.1 Red: E2E scenario "Help lists the options"
-- [ ] 2.2 Green: clap `Cli` with every flag of `docs/architecture/cli-io.page.yaml` and the mock's help text, clap colour off; help to stdout, exit 0, before any settings are read
-- [ ] 2.3 Red: E2E scenario "Version is printed"
-- [ ] 2.4 Green: version output `smartsa <version>` from the package version, exit 0 (the scenario expects 0.1.0; it turns green after task 5.4, mark it `@wip` until then)
-- [ ] 2.5 Red: E2E scenario "An unknown option fails"
-- [ ] 2.6 Green: error output `error:` / `hint:` on stderr, stdout empty, exit 2, built from clap's error kind (design § Command line)
-- [ ] 2.7 Red: E2E scenario "A bad option value fails"
-- [ ] 2.8 Green: `FailOn` and `ColorChoice` value enums; the hint lists clap's possible values
-- [ ] 2.9 Red: E2E scenario "Two modes at once are refused"
-- [ ] 2.10 Green: the mode `ArgGroup` with `multiple(false)` and the `Mode` enum; the conflict hint
-- [ ] 2.11 Red: E2E scenario "A range needs two refs"
-- [ ] 2.12 Green: the `<a>..<b>` value parser and its error text
-- [ ] 2.13 Red: unit tests for the hint chosen per clap error kind and for parsing `--diff-file -` as `Mode::Stdin`
-- [ ] 2.14 Green: make them pass
-- [ ] 2.15 Commit the group
+- [ ] 2.1 Red: unit tests for `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf) and the merge order of layers, key by key
+- [ ] 2.2 Green: domain `Value`, `KeyPath`, `Origin`; application `ConfigLayer` port and `ConfigLoader` merge
+- [ ] 2.3 Red: integration tests `defaults_integration_test.rs` and `yaml_file_integration_test.rs` (real temp files: valid file, missing file, duplicate rule id, API key in the file)
+- [ ] 2.4 Green: defaults layer and YAML file layer (`yaml_serde`), file path order `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`
+- [ ] 2.5 Red: `serde_decoder_integration_test.rs` (unknown key, missing rule field, bad value with the allowed values, the example file `docs/smartsa.example.yaml` decodes); unit tests for the domain checks (language in two sets, `votes` ≥ 1, `lines.min` ≤ `lines.max`)
+- [ ] 2.6 Green: `ConfigDecoder` port, serde adapter with `deny_unknown_fields` and `serde_path_to_error`, domain `Config`, `Settings`, `Rule`, `LanguageSet`, the domain checks, `ConfigError` with key path and layer
+- [ ] 2.7 Red: `env_integration_test.rs` and `flags_integration_test.rs` (`SMARTSA_LLM_URL`, `SMARTSA_LINES__MAX`, `SMARTSA_RULES__N01__ENABLED`, skipped variables, `NO_COLOR`, unknown env key, named flags then `--set` in order, YAML values)
+- [ ] 2.8 Green: env layer and flags layer
+- [ ] 2.9 Red: unit tests for `Secret` (never prints its value), the `llm_api_key` line and value printing (multi-line as `<N lines>`, quoting, flow lists, column padding, key order)
+- [ ] 2.10 Green: `Secret`, `Loaded` with origins, the merged view printer of design § `--print-config` output
+- [ ] 2.11 Red: component `.feature` `tests/features/component/settings.feature` with the Config loader scenarios of design § Tests
+- [ ] 2.12 Green: make them pass
+- [ ] 2.13 Commit the group
 
-## 3. Settings layers, file and check
+## 3. Command line component
 
-Files: smartsa/src/config_loader/, smartsa/src/command_line/, smartsa/src/main.rs, e2e/tests/features/settings.feature, e2e/tests/features/lint_cli.feature, e2e/tests/steps/, e2e/tests/fixtures/
+Files: smartsa/smartsa/components/command-line/, smartsa/smartsa/Cargo.lock
 Needs: 2
 
-- [ ] 3.1 Red: unit tests for the domain `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf) and for the merge order of layers, key by key
-- [ ] 3.2 Green: domain `Value`, `KeyPath`, `Origin`; application `ConfigLayer` port and `ConfigLoader` merge
-- [ ] 3.3 Red: E2E scenario "The file beats the default"
-- [ ] 3.4 Green: defaults layer, YAML file layer, `ConfigDecoder` port with its serde adapter (`deny_unknown_fields`, `serde_path_to_error`) and the domain `Config`, `Settings`, `Rule`, `LanguageSet`; a minimal `--print-config` that prints `key: value  # from <origin>`
-- [ ] 3.5 Red: E2E scenarios "Another settings file is used" and "A missing settings file fails"
-- [ ] 3.6 Green: file path order `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`; `NotFound` error with its hint
-- [ ] 3.7 Red: E2E scenarios "An unknown key fails", "A missing rule field fails" and "A bad value fails"
-- [ ] 3.8 Green: decode errors mapped to `ConfigError` with the key path and its layer; the allowed values in the hint
-- [ ] 3.9 Red: unit tests for the domain checks: language in two sets, `votes` ≥ 1, `lines.min` ≤ `lines.max`; E2E scenarios "A language in two sets fails" and "A duplicate rule id fails"
-- [ ] 3.10 Green: the domain checks; duplicate id found by the file layer
-- [ ] 3.11 Red: E2E scenario "The example file passes the check" (reads `docs/smartsa.example.yaml`)
-- [ ] 3.12 Green: make it pass; fix the decoder or the example file, whichever breaks the format the board agreed
-- [ ] 3.13 Red: E2E scenarios "No mode checks the branch against the base", "A diff from standard input is a mode" and "An unknown rule id fails"
-- [ ] 3.14 Green: the `mode:` line of `--print-config` with the origin of `settings.base`; `--rule`/`--skip-rule` ids checked against the merged rules
-- [ ] 3.15 Red: E2E scenarios "Piped error output has no colour" and "Colour can be forced"; unit tests for the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
-- [ ] 3.16 Green: owo-colors error output, colour decided as design § Command line says
-- [ ] 3.17 Commit the group
+- [ ] 3.1 Red: unit tests for `Mode` text, `--diff-file -` as `Mode::Stdin`, the `<a>..<b>` parser, the hint per clap error kind and the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
+- [ ] 3.2 Green: domain `Mode`, `FailOn`, `ExitCode`; the colour choice; the range parser
+- [ ] 3.3 Red: `cli_integration_test.rs` with a mocked `RunCheck` (mockall): help and version on stdout with exit 0, unknown option, bad value, two modes, bad range, error and hint lines on stderr with exit 2 and empty stdout
+- [ ] 3.4 Green: clap `Cli` with every flag of `docs/architecture/cli-io.page.yaml` and the mock's help text, clap colour and `env` off; owo-colors error output; the `RunCheck` use case and `SettingsSource` port (mode line, `--rule`/`--skip-rule` id check, `--print-config`)
+- [ ] 3.5 Red: component `.feature` `tests/features/component/lint_cli.feature` with the Command line scenarios of design § Tests, against a fake settings source
+- [ ] 3.6 Green: make them pass
+- [ ] 3.7 Commit the group
 
-## 4. Environment, flags, API key and the merged view
+## 4. App wiring, slice and E2E
 
-Files: smartsa/src/config_loader/, smartsa/src/command_line/, e2e/tests/features/settings.feature, e2e/tests/steps/, e2e/tests/fixtures/
+Files: smartsa/smartsa/apps/smartsa/, smartsa/smartsa/components/command-line/src/adapters/secondary/, smartsa/smartsa/Cargo.lock, smartsa/e2e/
 Needs: 3
 
-- [ ] 4.1 Red: unit tests for the env key mapping (`SMARTSA_LLM_URL`, `SMARTSA_LINES__MAX`, `SMARTSA_RULES__N01__ENABLED`, skipped variables, `NO_COLOR`) and the `--set` key parsing
-- [ ] 4.2 Green: env layer and flags layer (named flags, then `--set` in order), values parsed as YAML
-- [ ] 4.3 Red: E2E scenarios "The environment beats the file", "A named option beats the environment" and "A generic set option reaches any key"
+- [ ] 4.1 Red: slice `.feature` files `apps/smartsa/tests/features/slice/lint_cli.feature` and `settings.feature` with the slice scenarios of design § Tests
+- [ ] 4.2 Green: the config-loader gateway adapter for `SettingsSource`; `main.rs` wiring the real env, files, stdin, stdout and stderr
+- [ ] 4.3 Red: E2E scenarios of design § Tests in `smartsa/e2e/tests/features/lint_cli.feature` and `settings.feature` ("Version is printed" tagged `@wip` until task 5.4)
 - [ ] 4.4 Green: make them pass
-- [ ] 4.5 Red: E2E scenarios "A rule is changed by its id", "A list is set as YAML" and "An unknown environment key fails"
-- [ ] 4.6 Green: make them pass; an unknown env key names `env <VAR>` as its layer
-- [ ] 4.7 Red: E2E scenarios "A key in the file fails" and "The key value is never shown"; unit test that `Secret` never prints its value
-- [ ] 4.8 Green: `Secret`, `ApiKeyInFile`, the `llm_api_key: set|not set` line
-- [ ] 4.9 Red: E2E scenario "Each value shows its layer"; unit tests for value printing (multi-line as `<N lines>`, quoting, flow lists, column padding, key order)
-- [ ] 4.10 Green: the full `--print-config` output of design § `--print-config` output and the mock
-- [ ] 4.11 Commit the group
+- [ ] 4.5 Commit the group
 
 ## 5. Project values, docs and version
 
-Files: AGENTS.md, .claude/kit.yaml, docs/architecture/cli-io.page.yaml, docs/modules/config-loader/overview.page.yaml, Cargo.toml, Cargo.lock, e2e/tests/features/lint_cli.feature
+Files: AGENTS.md, .claude/kit.yaml, docs/architecture/cli-io.page.yaml, docs/modules/config-loader/overview.page.yaml, smartsa/smartsa/Cargo.toml, smartsa/smartsa/Cargo.lock, smartsa/e2e/tests/features/lint_cli.feature
 Needs: 4
 
-- [ ] 5.1 Write `AGENTS.md` § Gherkin (Gherkin only at E2E, in `e2e/tests/features/`, cucumber-rs) and § How to verify a change (Red/Green: `cargo test -p smartsa <test name>`, `just e2e "<scenario name>"`; once per change: `kit verify`; before merge: `just check`); § Release names `Cargo.toml` as the version file
-- [ ] 5.2 Set `.claude/kit.yaml` `checks.before_merge: just check` and `checks.build_inputs` (Cargo.toml, Cargo.lock, clippy.toml, justfile, smartsa, e2e)
-- [ ] 5.3 Update `docs/architecture/cli-io.page.yaml` (merge library line: own merge code, no figment) and `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port; `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`); `kit page check` both
-- [ ] 5.4 Bump the version in `Cargo.toml` to 0.1.0 and drop `@wip` from "Version is printed"
+- [ ] 5.1 Write `AGENTS.md` § Gherkin (the level split of design § Tests, where each `.feature` lives, cucumber-rs) and § How to verify a change (Red/Green: `cargo test -p <crate> <test name>`, `just e2e "<scenario name>"`; once per change: `kit verify`; before merge: `just check`); § Release names `smartsa/smartsa/Cargo.toml` as the version file
+- [ ] 5.2 Set `.claude/kit.yaml` `checks.before_merge: just check` and `checks.build_inputs` (rust-toolchain.toml, justfile, smartsa)
+- [ ] 5.3 Update `docs/architecture/cli-io.page.yaml` (merge line: own merge code, owner's choice) and `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port; `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`); `kit page check` both
+- [ ] 5.4 Bump the workspace version in `smartsa/smartsa/Cargo.toml` to 0.1.0 and drop `@wip` from "Version is printed"
 - [ ] 5.5 Commit the group
 
 Manual checks: none.

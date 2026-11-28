@@ -13,9 +13,9 @@ A developer reads smartsa in the terminal and CI reads its exit code. The report
 - `--fail-on error|warning|hint|never` sets the exit code: 0 when no finding is at or above it, 1 when one is.
 
 Current stage: PoC. Target stage: PoC.
-Scope: the report-writer interface, the text writer, the progress bar, `--quiet`, `--verbose`, colour rules, `--fail-on` and exit codes 0 and 1.
+Scope: the report-writer interface, the text writer, the progress bar, `--quiet`, `--verbose`, colour rules, `--fail-on` and exit codes 0 and 1, as a component with its own entry point; a real `smartsa` run does not call it yet.
 Acceptance bar: given a list of findings, the text report matches the mock of the L1 page with colour and without it, and the exit code follows `--fail-on`; the tests prove it.
-Out of scope: JSON, SARIF, YAML and other formats; PR and MR comments; producing findings (the `llm-check` change).
+Out of scope: JSON, SARIF, YAML and other formats; PR and MR comments; producing findings and plugging the report into the run (both the `llm-check` change, which feeds its findings to this component).
 Interface: CLI.
 
 ## Capabilities
@@ -26,11 +26,12 @@ Interface: CLI.
 
 ## Impact
 
-- The report writer module of the `smartsa` crate.
+- A new component crate `report-writer` in the Cargo workspace `smartsa/smartsa/`; no change to the run of the `command-line` component.
 
 ## Open points
 
-- The target version depends on which of `code-pieces` and `text-report` lands first; proposed: 0.2.0 here, the one landing second takes the next MINOR.
+- The target version depends on which of `code-pieces` and `text-report` lands first: 0.2.0 here; the one landing second takes the next MINOR.
+- Plugging the report into the run: decided at explore, left to `llm-check`.
 
 ## Release
 

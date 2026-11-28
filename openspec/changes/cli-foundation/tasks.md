@@ -8,7 +8,7 @@ Needs: none
 - [x] 1.3 Green: the arch tests pass on the empty crates
 - [x] 1.4 Create the E2E workspace `smartsa/e2e/` (cucumber `=0.23.0`, `harness = false`, license field): a World that runs `SUT_BIN` in a fresh temp folder with a cleared environment (only `PATH`), writes fixture files, sets env variables and stdin, keeps exit code, stdout and stderr; shared Then steps; invented fixtures under `tests/fixtures/`
 - [x] 1.5 Write the `justfile` recipes of design § Commands, each public recipe through `~/.claude/bin/with-machine-lock` when that file exists, each analyzer behind its `_require-<tool>` recipe, with `_typos.toml`, `.jscpd.json` and `metrics/unsafe.tsv` per `enforcement-spec.md` R-139–R-151
-- [ ] 1.6 Commit the group
+- [x] 1.6 Commit the group
 
 ## 2. Config loader component
 

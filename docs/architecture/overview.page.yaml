@@ -6,4 +6,30 @@ review: true
 sub: "the apps and stores SmartSA runs as"
 blocks:
   - kind: box
-    text: "Nothing agreed yet: containers come after the system context."
+    title: "L2 Container"
+    blocks:
+      - kind: notation
+        notation: c4
+        source: |
+          title: L2 Container
+          level: container
+          caption: "Proposal: SmartSA is one process, the smartsa CLI binary. It has no server, database or queue of its own: it reads git and smartsa.yaml, asks the LLM server, and prints the report."
+          cell: [210, 96]
+          gap: [96, 64]
+          nodes:
+            - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it before a commit or a PR"}
+            - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs the CLI on a PR"}
+            - {id: cli, at: [1, 1], name: smartsa CLI, tech: "Rust · clap", text: "one binary: picks rules, asks the LLM, prints the report"}
+            - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
+            - {id: llm, at: [2, 2], type: external, name: LLM server, text: "local or cloud"}
+          groups:
+            - {title: SmartSA, members: [cli]}
+          links:
+            - {from: dev, to: cli, text: "runs, reads the coloured report", tech: "CLI, terminal"}
+            - {from: ci, to: cli, text: "runs, reads exit code", tech: CLI}
+            - {from: cli, to: git, text: "reads diff, code, smartsa.yaml", tech: "git, files"}
+            - {from: cli, to: llm, text: "one yes/no question per piece + rule", tech: "HTTP, OpenAI-compatible API"}
+      - kind: table
+        columns: ["Container", "Kind", "Tech", "Does"]
+        rows:
+          - ["smartsa CLI", "app (one binary, runs and exits)", "Rust, clap", "reads the diff and code, cuts pieces, picks rules, asks the LLM, checks quotes, prints the report, sets the exit code"]

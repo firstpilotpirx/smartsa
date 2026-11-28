@@ -55,6 +55,21 @@
         ["t/top/tr41", "2ad215244d", "row", "Calls for 20 changed methods × 10 rules | up to 200 | model calls"]
       ]
     },
+    "architecture/overview.page.yaml": {
+      "source": "72980f8acb",
+      "items": [
+        ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
+        ["box-1/n/ci", "9f7f9906e8", "box", "CI pipeline"],
+        ["box-1/n/cli", "bde0691a26", "box", "smartsa CLI"],
+        ["box-1/n/git", "ec36e1eb1c", "box", "Git repository"],
+        ["box-1/n/llm", "4dde4519e6", "box", "LLM server"],
+        ["box-1/l/dev>cli", "a742f6bdb0", "arrow", "Developer → smartsa CLI: runs, reads the coloured report [CLI, terminal]"],
+        ["box-1/l/ci>cli", "c8ab35cfc2", "arrow", "CI pipeline → smartsa CLI: runs, reads exit code [CLI]"],
+        ["box-1/l/cli>git", "32d05bdc8f", "arrow", "smartsa CLI → Git repository: reads diff, code, smartsa.yaml [git, files]"],
+        ["box-1/l/cli>llm", "12edab6e2a", "arrow", "smartsa CLI → LLM server: one yes/no question per piece + rule [HTTP, OpenAI-co…"],
+        ["t/top/tr1", "3e2fd4a4ce", "row", "smartsa CLI | app (one binary, runs and exits) | Rust, clap | reads the diff an…"]
+      ]
+    },
     "index.page.yaml": {
       "source": "99ec1e3732",
       "items": [

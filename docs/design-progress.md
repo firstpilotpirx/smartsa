@@ -9,7 +9,7 @@ Board format: 7
 Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] … — gate` waiting for acceptance, `- [x]` accepted; its pages follow as links. Nested as the C4 tree.
 
 - [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
-- [ ] L2 Container — [overview](architecture/overview.page.yaml)
+- [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
 
 ## To discuss
 

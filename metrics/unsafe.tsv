@@ -2,4 +2,5 @@ crate	unsafe_uses
 smartsa	0
 command-line	0
 config-loader	0
+rule-selector	0
 e2e	0

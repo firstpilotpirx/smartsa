@@ -20,8 +20,11 @@ assert_cmd = "=2.2.2"
 tempfile = "=3.27.0"
 cucumber = "=0.23.0"
 futures = "=0.3.34"
+regex = "=1.13.2"
+globset = "=0.4.22"
 command-line = { path = "components/command-line" }
 config-loader = { path = "components/config-loader" }
+rule-selector = { path = "components/rule-selector" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

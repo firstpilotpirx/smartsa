@@ -1,0 +1,116 @@
+use rule_selector::{
+    LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSelectorConfig, RuleSpec, SelectError,
+    SelectRequest,
+};
+
+/// The shared size limit: wide, so only a rule's own limit drops a piece.
+const SHARED: LineLimitSpec = LineLimitSpec { min: 1, max: 1000 };
+
+/// The config language id and a file extension for a language's name.
+fn language(word: &str) -> (&'static str, &'static str) {
+    match word {
+        "Go" => ("go", "go"),
+        "Java" => ("java", "java"),
+        "Python" => ("python", "py"),
+        "Rust" => ("rust", "rs"),
+        "TypeScript" => ("typescript", "ts"),
+        other => panic!("no language is known for {other:?}"),
+    }
+}
+
+/// One scenario: the changed pieces, the rules and the dry run's result.
+#[derive(Debug, Default, cucumber::World)]
+pub struct SelectWorld {
+    pieces: Vec<PieceSpec>,
+    rules: Vec<RuleSpec>,
+    only: Vec<String>,
+    skip: Vec<String>,
+    result: Option<Result<Vec<PairView>, SelectError>>,
+}
+
+impl SelectWorld {
+    /// A changed method of `lines` lines in `folder`, with `call` in its body.
+    pub fn add_method(&mut self, word: &str, name: &str, folder: &str, lines: u32, call: &str) {
+        let (id, extension) = language(word);
+        let mut text = vec![format!("function {name}() {{")];
+        if lines > 2 {
+            text.push(format!("  {call}(\"/users\");"));
+            text.extend((3..lines).map(|i| format!("  let x{i} = {i};")));
+        }
+        if lines > 1 {
+            text.push("}".to_owned());
+        }
+        let first_line = 10;
+        self.pieces.push(PieceSpec {
+            path: format!("{folder}/{}.{extension}", name.to_lowercase()),
+            language: id.to_owned(),
+            scope: "method".to_owned(),
+            name: name.to_owned(),
+            text: text.join("\n"),
+            first_line,
+            last_line: first_line + lines - 1,
+        });
+    }
+
+    /// An enabled method rule of one open language set for `word`; `edit`
+    /// changes it before it is added.
+    pub fn add_rule(&mut self, id: &str, word: &str, edit: impl FnOnce(&mut RuleSpec)) {
+        let mut rule = RuleSpec {
+            id: id.to_owned(),
+            name: format!("Rule {id}"),
+            enabled: true,
+            scope: "method".to_owned(),
+            lines: None,
+            votes: 1,
+            language_sets: vec![LanguageSetSpec {
+                languages: vec![language(word).0.to_owned()],
+                ..LanguageSetSpec::default()
+            }],
+        };
+        edit(&mut rule);
+        self.rules.push(rule);
+    }
+
+    pub fn only(&mut self, id: &str) {
+        self.only.push(id.to_owned());
+    }
+
+    pub fn skip(&mut self, id: &str) {
+        self.skip.push(id.to_owned());
+    }
+
+    /// Compiles the rules through the gateway and selects the pairs.
+    pub fn run(&mut self) {
+        let request = SelectRequest {
+            rules: self.rules.clone(),
+            lines: SHARED,
+            only_rules: self.only.clone(),
+            skip_rules: self.skip.clone(),
+        };
+        self.result =
+            Some(RuleSelectorConfig::gateway(&request).map(|gateway| gateway.select(&self.pieces)));
+    }
+
+    /// The (method name, rule id) pairs; fails the step when the run failed.
+    pub fn pairs(&self) -> Vec<(String, String)> {
+        match self.result.as_ref().expect("the dry run ran") {
+            Ok(pairs) => pairs
+                .iter()
+                .map(|p| (self.pieces[p.piece].name.clone(), p.rule_id.clone()))
+                .collect(),
+            Err(error) => panic!(
+                "the dry run failed: error: {} / hint: {}",
+                error.text(),
+                error.hint()
+            ),
+        }
+    }
+
+    /// The error of a failed run; fails the step when the run passed.
+    pub fn error(&self) -> &SelectError {
+        match self.result.as_ref().expect("the dry run ran") {
+            Ok(pairs) => panic!("the dry run passed with {} pairs", pairs.len()),
+            Err(error) => error,
+        }
+    }
+}

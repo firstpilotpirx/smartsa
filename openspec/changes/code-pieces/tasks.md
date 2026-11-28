@@ -3,16 +3,16 @@
 Files: smartsa/smartsa/components/rule-selector/, smartsa/smartsa/Cargo.toml
 Needs: none
 
-- [ ] 1.1 Scaffold the crate `components/rule-selector` (core/, adapters/primary/select/gateway/, `rule_selector_config.rs`, `arch_test.rs` with the shared core-purity check, `slice_features.rs` cucumber target); pin `regex` and `globset` exactly in the workspace; verify `just test arch` passes
-- [ ] 1.2 Red: unit tests for `LineLimit::holds`, `CompiledSet` matching (paths, name, body, skip) and `CompiledRule::applies` (enabled, scope, language); verify they fail with `just test rule_selector`
-- [ ] 1.3 Green: implement the domain filters; verify the unit tests pass
-- [ ] 1.4 Red: slice scenarios "A disabled rule is not paired", "A rule of another language set is not paired", "A rule outside its paths is not paired", "A piece outside the size limit is not paired", "The name regex picks the method", "The body regex picks the method" in `tests/features/slice/code_pieces.feature`; verify they fail with `just features "is not paired"` and `just features "regex picks"`
-- [ ] 1.5 Green: implement `SelectRules` and `SelectGateway::{new, select}`; verify the six scenarios pass
-- [ ] 1.6 Red: slice scenarios "Only the named rule runs" and "A skipped rule does not run"; verify they fail
-- [ ] 1.7 Green: apply the only and skip lists in `SelectRules`; verify both pass
-- [ ] 1.8 Red: slice scenario "A bad regex fails" (the gateway returns an error naming N01 and `rules.N01.language_sets[0].name_regex`), plus a unit test for a bad glob; verify they fail
-- [ ] 1.9 Green: compile patterns once in `SelectGateway::new` and map failures to `SelectError`; verify they pass
-- [ ] 1.10 Commit the group (`kit ship`)
+- [x] 1.1 Scaffold the crate `components/rule-selector` (core/, adapters/primary/select/gateway/, `rule_selector_config.rs`, `arch_test.rs` with the shared core-purity check, `slice_features.rs` cucumber target); pin `regex` and `globset` exactly in the workspace; verify `just test arch` passes
+- [x] 1.2 Red: unit tests for `LineLimit::holds`, `CompiledSet` matching (paths, name, body, skip) and `CompiledRule::applies` (enabled, scope, language); verify they fail with `just test rule_selector`
+- [x] 1.3 Green: implement the domain filters; verify the unit tests pass
+- [x] 1.4 Red: slice scenarios "A disabled rule is not paired", "A rule of another language set is not paired", "A rule outside its paths is not paired", "A piece outside the size limit is not paired", "The name regex picks the method", "The body regex picks the method" in `tests/features/slice/code_pieces.feature`; verify they fail with `just features "is not paired"` and `just features "regex picks"`
+- [x] 1.5 Green: implement `SelectRules` and `SelectGateway::{new, select}`; verify the six scenarios pass
+- [x] 1.6 Red: slice scenarios "Only the named rule runs" and "A skipped rule does not run"; verify they fail
+- [x] 1.7 Green: apply the only and skip lists in `SelectRules`; verify both pass
+- [x] 1.8 Red: slice scenario "A bad regex fails" (the gateway returns an error naming N01 and `rules.N01.language_sets[0].name_regex`), plus a unit test for a bad glob; verify they fail
+- [x] 1.9 Green: compile patterns once in `SelectGateway::new` and map failures to `SelectError`; verify they pass
+- [x] 1.10 Commit the group (`kit ship`)
 
 ## 2. Code cutter crate
 

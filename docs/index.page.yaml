@@ -7,13 +7,13 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "1 to discuss · 15 of 15 accepted"
+      sub: "0 to discuss · 15 of 15 accepted"
   - kind: box
     title: "To discuss"
     blocks:
       - kind: list
         items:
-          - title: "Go and Rust language sets for each of the 10 start rules, so every rule runs on all five languages"
+          - title: "Nothing left"
   - kind: box
     title: "Later, not now"
     blocks:

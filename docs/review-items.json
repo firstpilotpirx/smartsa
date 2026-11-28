@@ -182,6 +182,25 @@
         ["t/top/tr18", "6cfb90a19b", "row", "Privacy | the file holds quotes of the checked code: it stays on the machine; .…"]
       ]
     },
+    "architecture/rule-sources.page.yaml": {
+      "source": "0a892c8352",
+      "items": [
+        ["t/top/tr1", "27ee3330da", "row", "Where the rules live | all in smartsa.yaml of the project; smartsa init writes …"],
+        ["t/top/tr2", "f6e09383a7", "row", "A new smartsa version improves a rule | the project does not get it: its copy s…"],
+        ["t/top/tr3", "258acedac7", "row", "Size of smartsa.yaml | large: every rule with its examples | small: only change…"],
+        ["t/top/tr4", "b131fcf046", "row", "Merging | none | one step: by rule id | three steps, harder to tell where a val…"],
+        ["t/top/tr5", "235b5f71f2", "row", "Cost | lowest | low: the same layers as the settings | more code and more cases…"],
+        ["t/top/tr6", "78195d76e7", "row", "Turn a built-in rule off | rules: [{id: L05, enabled: false}]"],
+        ["t/top/tr7", "04fe5eba9c", "row", "Change a field of a built-in rule | rules: [{id: C06, severity: warning, votes:…"],
+        ["t/top/tr8", "034fd2a79c", "row", "Add its own rule | rules: [{id: P01, name: ..., prompt: ..., language_sets: ...…"],
+        ["t/top/tr9", "62e12846ac", "row", "Use only its own rules | builtin_rules: false"],
+        ["t/top/tr10", "a451dd3a68", "row", "Change the prompt template | prompt_template: | ..."],
+        ["t/top/tr11", "4d811b2f2e", "row", "See the final list | smartsa --print-config: each rule and field with its layer"],
+        ["t/top/tr12", "4a8c4bfccc", "row", "An id in smartsa.yaml that is not built in and has missing fields | error, exit…"],
+        ["t/top/tr13", "a571a5a266", "row", "A built-in rule's language_sets is given in smartsa.yaml | replaces that list a…"],
+        ["t/top/tr14", "b4ff517d75", "row", "The project's id prefix | any letter not used by the catalog groups; P for proj…"]
+      ]
+    },
     "architecture/smartsa-cli.page.yaml": {
       "source": "377635e958",
       "items": [

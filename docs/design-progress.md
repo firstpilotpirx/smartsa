@@ -25,7 +25,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 
 ## To discuss
 
-1. Go and Rust language sets for each of the 10 start rules (Java, TypeScript and Python sets exist): regexes and examples, so every rule runs on all five languages
+Nothing left.
 
 ## Later, not now
 
@@ -64,6 +64,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — L1, L2 and L3 accepted
 2026-11-28 — lint-cli-poc gets end-to-end tests per language: sample code in each of the five languages, the start rules run on it (lint-cli-poc)
 2026-11-28 — Rules in v1: every rule lives in the project's smartsa.yaml; a project starts from a copy of docs/smartsa.example.yaml and adds its own; no built-in catalog, no rule layers (Built-in and user rules)
+2026-11-28 — Go and Rust language sets written for all 10 start rules; every rule now covers Java, Go, Rust, TypeScript and Python (Rules)
 
 ## Review
 

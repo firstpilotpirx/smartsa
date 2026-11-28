@@ -3,10 +3,10 @@
 Files: `smartsa/e2e/tests/steps/stub_llm.rs`, `smartsa/e2e/tests/steps/start_rules.rs` (new), `smartsa/e2e/tests/steps/mod.rs`, `smartsa/e2e/tests/steps/world.rs`, `smartsa/e2e/tests/features/start_rules.feature` (new), `smartsa/e2e/tests/fixtures/start-rules/java/` (new), `docs/smartsa.example.yaml`
 Needs: none
 
-- [ ] 1.1 Stub: an answer keyed by several prompt substrings that must all match (design D3)
-- [ ] 1.2 Red: `start_rules.feature` with both Scenario Outlines and the `java` Examples row; steps that copy the language folder, add `docs/smartsa.example.yaml` as `smartsa.yaml`, commit, run `--all --no-cache`, read `expected.tsv` and assert the report and the stub log (D4, D5); run `just e2e "Each language's samples"` — fails: no Java samples
-- [ ] 1.3 Green: Java samples — one planted piece and one near miss per start rule, with `expected.tsv`; fix the Java/TypeScript language sets of `docs/smartsa.example.yaml` where a sample of its own is not selected
-- [ ] 1.4 Commit the group
+- [x] 1.1 Stub: an answer keyed by several prompt substrings that must all match (design D3)
+- [x] 1.2 Red: `start_rules.feature` with both Scenario Outlines and the `java` Examples row; steps that copy the language folder, add `docs/smartsa.example.yaml` as `smartsa.yaml`, commit, run `--all --no-cache`, read `expected.tsv` and assert the report and the stub log (D4, D5); run `just e2e "Each language's samples"` — fails: no Java samples
+- [x] 1.3 Green: Java samples — one planted piece and one near miss per start rule, with `expected.tsv`; fix the Java/TypeScript language sets of `docs/smartsa.example.yaml` where a sample of its own is not selected
+- [x] 1.4 Commit the group
 
 ## 2. Go samples
 

@@ -8,6 +8,7 @@ use tempfile::TempDir;
 
 use super::code_pieces::CodeState;
 use super::rule_check::CheckState;
+use super::start_rules::StartState;
 use super::stub_llm::StubLlm;
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
@@ -35,6 +36,8 @@ pub struct E2eWorld {
     pub llm: Option<StubLlm>,
     /// What a rule-check scenario remembers between runs.
     pub check: CheckState,
+    /// The samples and manifest of a start-rules scenario.
+    pub start: StartState,
 }
 
 impl E2eWorld {
@@ -48,6 +51,7 @@ impl E2eWorld {
             code: CodeState::default(),
             llm: None,
             check: CheckState::default(),
+            start: StartState::default(),
         }
     }
 

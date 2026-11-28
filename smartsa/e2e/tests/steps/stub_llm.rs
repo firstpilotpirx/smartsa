@@ -30,8 +30,9 @@ pub struct LoggedRequest {
 /// What the stub answers and what it saw.
 #[derive(Debug)]
 struct Script {
-    /// (prompt substring, answer text): the first match wins.
-    answers: Vec<(String, String)>,
+    /// (prompt substrings, answer text): the first entry whose substrings
+    /// all appear in the prompt wins.
+    answers: Vec<(Vec<String>, String)>,
     default_answer: String,
     /// Status codes returned, one per chat request, before any answer.
     statuses: VecDeque<u16>,
@@ -110,9 +111,13 @@ impl StubLlm {
 
     /// Answers `answer` to every prompt that holds `needle`.
     pub fn answer_when(&self, needle: &str, answer: &str) {
-        self.script()
-            .answers
-            .push((needle.to_owned(), answer.to_owned()));
+        self.answer_when_all(&[needle], answer);
+    }
+
+    /// Answers `answer` to every prompt that holds all of `needles`.
+    pub fn answer_when_all(&self, needles: &[&str], answer: &str) {
+        let needles = needles.iter().map(|n| (*n).to_owned()).collect();
+        self.script().answers.push((needles, answer.to_owned()));
     }
 
     /// Returns `status` to the next chat requests, one per request, in order.
@@ -182,7 +187,7 @@ async fn chat(State(state): State<Shared>, uri: Uri, headers: HeaderMap, body: S
         let answer = script
             .answers
             .iter()
-            .find(|(needle, _)| body.contains(needle.as_str()))
+            .find(|(needles, _)| needles.iter().all(|n| body.contains(n.as_str())))
             .map_or_else(|| script.default_answer.clone(), |(_, a)| a.clone());
         (status, script.delay, answer)
     };

@@ -63,7 +63,7 @@ fn base_repo(world: &E2eWorld) {
 
 /// The stub of the scenario, started on first use and named by the run's
 /// `SMARTSA_LLM_URL`.
-fn stub(world: &mut E2eWorld) -> &StubLlm {
+pub fn stub(world: &mut E2eWorld) -> &StubLlm {
     if world.llm.is_none() {
         let stub = StubLlm::start();
         world.set_env("SMARTSA_LLM_URL", &stub.url());

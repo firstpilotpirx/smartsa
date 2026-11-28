@@ -1,0 +1,9 @@
+title: "L1 System Context"
+template: board
+parent: "../index.page.yaml"
+level: context
+review: true
+sub: "the system, who uses it, the external systems it talks to"
+blocks:
+  - kind: box
+    text: "Nothing agreed yet: actors and external systems come next."

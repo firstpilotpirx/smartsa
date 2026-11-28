@@ -1,0 +1,9 @@
+title: "L2 Container — SmartSA"
+template: board
+parent: "../index.page.yaml"
+level: container
+review: true
+sub: "the apps and stores SmartSA runs as"
+blocks:
+  - kind: box
+    text: "Nothing agreed yet: containers come after the system context."

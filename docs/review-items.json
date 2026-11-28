@@ -1,0 +1,14 @@
+{
+  "pages": {
+    "index.page.yaml": {
+      "source": "99ec1e3732",
+      "items": [
+        ["notation-1", "e209bcee6f", "block", "notation-1"],
+        ["t/top/li1", "62145e741e", "text", "L1 System Context: who uses SmartSA and which external systems it talks to"],
+        ["t/top/li2", "8b763205e9", "text", "L2 Container: the apps and stores SmartSA runs as"],
+        ["box-2", "e8ebc6bcab", "block", "Later, not now"],
+        ["t/top/li3", "4fbfcc4606", "text", "Data map every store, broker and cache, who writes and reads them — opens with …"]
+      ]
+    }
+  }
+}

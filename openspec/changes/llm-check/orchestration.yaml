@@ -1,0 +1,6 @@
+depends_on:
+  - change: code-pieces
+    why: checks the piece + rule pairs it yields
+  - change: text-report
+    why: hands its findings and summary to the report writer
+priority: normal

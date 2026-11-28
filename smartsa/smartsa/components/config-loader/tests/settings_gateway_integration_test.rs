@@ -107,25 +107,25 @@ fn the_merged_settings_expose_what_other_components_read() {
     assert!(view.contains("settings.base: main"), "{view}");
 }
 
-fn merged_fixture() -> config_loader::MergedSettings {
-    let fixture = loaded_fixture().unwrap();
+fn merged_fixture() -> Result<config_loader::MergedSettings, String> {
+    let fixture = loaded_fixture().map_err(|error| format!("{error:?}"))?;
     let mut loader = MockLoader::new();
     loader.expect_load().returning(move |_| Ok(fixture.clone()));
     SettingsGateway::new(Arc::new(loader))
         .load(&settings_request())
-        .unwrap()
+        .map_err(|error| format!("{error:?}"))
 }
 
 #[test]
 fn the_merged_settings_expose_the_exclude_paths_and_the_shared_lines() {
-    let merged = merged_fixture();
+    let merged = merged_fixture().unwrap();
     assert_eq!(merged.exclude_paths(), ["**/generated/**", "**/build/**"]);
     assert_eq!(merged.lines(), LineLimitView { min: 3, max: 120 });
 }
 
 #[test]
 fn the_merged_settings_expose_every_rule_in_file_order() {
-    let rules = merged_fixture().rules();
+    let rules = merged_fixture().unwrap().rules();
     let expected = vec![
         RuleView {
             id: "N01".into(),

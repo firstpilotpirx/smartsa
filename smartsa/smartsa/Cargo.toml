@@ -35,6 +35,7 @@ config-loader = { path = "components/config-loader" }
 report-writer = { path = "components/report-writer" }
 diff-reader = { path = "components/diff-reader" }
 rule-selector = { path = "components/rule-selector" }
+rule-checker = { path = "components/rule-checker" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

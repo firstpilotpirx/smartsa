@@ -1,0 +1,129 @@
+//! The prompt for one pair, built from the shared prompt template.
+
+use super::json_text::json_string;
+use crate::core::domain::example::{Example, Verdict};
+use crate::core::domain::piece_input::PieceInput;
+use crate::core::domain::prompt::Prompt;
+use crate::core::domain::rule_input::RuleInput;
+
+/// The placeholders the template may name; any other braces stay as they are.
+const PLACEHOLDERS: [&str; 7] = [
+    "{name}",
+    "{question}",
+    "{violation_if}",
+    "{not_violation}",
+    "{examples}",
+    "{language}",
+    "{code}",
+];
+
+/// Fills the known placeholders of the prompt template.
+#[derive(Debug, Clone)]
+pub struct PromptBuilder {
+    template: String,
+}
+
+impl PromptBuilder {
+    #[must_use]
+    pub fn new(template: &str) -> Self {
+        Self {
+            template: template.to_owned(),
+        }
+    }
+
+    /// The prompt for `piece` checked against `rule`, in one pass over the
+    /// template: a filled value is never searched for placeholders again.
+    #[must_use]
+    pub fn build(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
+        let mut out = String::with_capacity(self.template.len() + piece.text.len());
+        let mut rest = self.template.as_str();
+        while let Some(start) = rest.find('{') {
+            out.push_str(&rest[..start]);
+            let tail = &rest[start..];
+            match PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
+                Some(name) => {
+                    out.push_str(&value(name, piece, rule));
+                    rest = &tail[name.len()..];
+                }
+                None => {
+                    out.push('{');
+                    rest = &tail[1..];
+                }
+            }
+        }
+        out.push_str(rest);
+        Prompt::new(out)
+    }
+}
+
+fn value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+    match placeholder {
+        "{name}" => rule.name.clone(),
+        "{question}" => rule.question.clone(),
+        "{violation_if}" => list(&rule.violation_if),
+        "{not_violation}" => list(&rule.not_violation),
+        "{examples}" => examples(&rule.examples),
+        "{language}" => piece.language.clone(),
+        _ => piece.text.clone(),
+    }
+}
+
+fn list(items: &[String]) -> String {
+    items
+        .iter()
+        .map(|item| format!("- {item}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn examples(examples: &[Example]) -> String {
+    examples
+        .iter()
+        .map(example)
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+fn example(example: &Example) -> String {
+    let verdict = match example.verdict {
+        Verdict::Violation => "violation",
+        Verdict::Ok => "ok",
+    };
+    format!(
+        "Example ({verdict}):\n{}\nAnswer: {}",
+        example.code,
+        sample_answer(example)
+    )
+}
+
+/// The answer the model should give for `example`, in the answer format.
+#[must_use]
+pub fn sample_answer(example: &Example) -> String {
+    match example.verdict {
+        Verdict::Ok => "{\"violation\": false}".to_owned(),
+        Verdict::Violation => {
+            let quote = example.quote.as_deref().unwrap_or_default();
+            let reason = example.reason.as_deref().unwrap_or_default();
+            format!(
+                "{{\"violation\": true, \"line\": {}, \"quote\": {}, \"reason\": {}}}",
+                quote_line(&example.code, quote),
+                json_string(quote),
+                json_string(reason)
+            )
+        }
+    }
+}
+
+/// The 1-based line of `code` where `quote` starts; 1 when it is not there.
+fn quote_line(code: &str, quote: &str) -> usize {
+    let quote = quote.trim();
+    if quote.is_empty() {
+        return 1;
+    }
+    code.find(quote)
+        .map_or(1, |at| code[..at].matches('\n').count() + 1)
+}
+
+#[cfg(test)]
+#[path = "prompt_builder_test.rs"]
+mod prompt_builder_test;

@@ -3,13 +3,13 @@
 Files: `smartsa/smartsa/components/rule-checker/` (new: Cargo.toml, src/lib.rs, src/core/, tests/arch_test.rs), `smartsa/smartsa/Cargo.toml`, `metrics/unsafe.tsv`
 Needs: none
 
-- [ ] 1.1 Create the crate `components/rule-checker` (core/ + adapters/, `core_purity_test!()` arch test), add it to the workspace deps and `metrics/unsafe.tsv` (`rule-checker 0`); domain types `RuleInput`, `PieceInput`, `CheckPair`, `Answer`, `Finding`, `Prompt`
-- [ ] 1.2 Red: unit test for "Placeholders are filled" (lists one item per line, examples with their sample answers)
-- [ ] 1.3 Green: core `PromptBuilder` and the example-answer JSON text helper
-- [ ] 1.4 Red: unit test for "Other braces stay"
-- [ ] 1.5 Green: replace only the seven known placeholders
-- [ ] 1.6 Red: unit test for "Examples carry sample answers"
-- [ ] 1.7 Green: write each example's sample answer
+- [x] 1.1 Create the crate `components/rule-checker` (core/ + adapters/, `core_purity_test!()` arch test), add it to the workspace deps and `metrics/unsafe.tsv` (`rule-checker 0`); domain types `RuleInput`, `PieceInput`, `CheckPair`, `Answer`, `Finding`, `Prompt`
+- [x] 1.2 Red: unit test for "Placeholders are filled" (lists one item per line, examples with their sample answers)
+- [x] 1.3 Green: core `PromptBuilder` and the example-answer JSON text helper
+- [x] 1.4 Red: unit test for "Other braces stay"
+- [x] 1.5 Green: replace only the seven known placeholders
+- [x] 1.6 Red: unit test for "Examples carry sample answers"
+- [x] 1.7 Green: write each example's sample answer
 - [ ] 1.8 Commit the group
 
 ## 2. Line, quote and changed-line check

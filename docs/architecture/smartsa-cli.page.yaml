@@ -20,13 +20,13 @@ blocks:
             - {id: frame, at: [1, 0], span: 4, rows: 2, type: node, name: smartsa CLI, tech: Container · Rust}
             - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it"}
             - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs it on a PR"}
-            - {id: cmd, at: [1, 0], name: Command line, tech: "Component · clap", text: "parses mode and flags, runs the steps, sets the exit code"}
-            - {id: diff, at: [1, 1], name: Diff reader, tech: Component, text: "changed files and lines for the chosen mode"}
-            - {id: cut, at: [1, 2], name: Code cutter, tech: Component, text: "finds the language, cuts whole methods"}
-            - {id: sel, at: [1, 3], name: Rule selector, tech: Component, text: "picks rules per piece: scope, language, paths, size, regexes"}
-            - {id: cfg, at: [2, 0], name: Config loader, tech: Component, text: "reads and checks smartsa.yaml"}
-            - {id: rep, at: [2, 1], name: Report writer, tech: Component, text: "one interface; v1 writes coloured text"}
-            - {id: chk, at: [2, 3], name: Rule checker, tech: Component, text: "builds the prompt, asks the LLM, votes, checks the quote"}
+            - {id: cmd, at: [1, 0], name: Command line, tech: "Component · clap", text: "parses mode and flags, runs the steps, sets the exit code", href: ../modules/command-line/overview.page.yaml}
+            - {id: diff, at: [1, 1], name: Diff reader, tech: Component, text: "changed files and lines for the chosen mode", href: ../modules/diff-reader/overview.page.yaml}
+            - {id: cut, at: [1, 2], name: Code cutter, tech: Component, text: "finds the language, cuts whole methods", href: ../modules/code-cutter/overview.page.yaml}
+            - {id: sel, at: [1, 3], name: Rule selector, tech: Component, text: "picks rules per piece: scope, language, paths, size, regexes", href: ../modules/rule-selector/overview.page.yaml}
+            - {id: cfg, at: [2, 0], name: Config loader, tech: Component, text: "reads and checks smartsa.yaml", href: ../modules/config-loader/overview.page.yaml}
+            - {id: rep, at: [2, 1], name: Report writer, tech: Component, text: "one interface; v1 writes coloured text", href: ../modules/report-writer/overview.page.yaml}
+            - {id: chk, at: [2, 3], name: Rule checker, tech: Component, text: "builds the prompt, asks the LLM, votes, checks the quote", href: ../modules/rule-checker/overview.page.yaml}
             - {id: llm, at: [2, 4], type: external, name: LLM server, text: "local or cloud"}
             - {id: git, at: [3, 1], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
             - {id: cache, at: [3, 3], type: cylinder, name: Result cache, tech: "Container · file or SQLite", text: "verdicts by hash of piece + rule + model"}

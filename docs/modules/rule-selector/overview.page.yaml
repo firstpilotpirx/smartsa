@@ -1,0 +1,27 @@
+title: "L4 Code — Rule selector"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Rule selector component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Rule selector component compiles every rule's globs and regexes once, then for each piece keeps the rules whose checks all pass."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Rule selector
+          caption: "Proposal: the main types, traits and functions of Rule selector, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: rs, at: [0, 0], name: "RuleSelector", stereotype: "struct", fields: ["- rules: Vec<CompiledRule>"], methods: ["+ new(rules: &[Rule]): Result<Self>", "+ select(piece: &Piece): Vec<Check>"]}
+            - {id: cr, at: [0, 1], name: "CompiledRule", stereotype: "struct", fields: ["+ rule: Rule", "+ sets: Vec<CompiledSet>"], methods: ["+ applies(piece: &Piece): bool"]}
+            - {id: cs, at: [0, 2], name: "CompiledSet", stereotype: "struct", fields: ["+ languages: Vec<Language>", "+ paths: Option<GlobSet>", "+ name: Option<Regex>", "+ body: Option<Regex>", "+ skip: Option<Regex>"]}
+            - {id: ck, at: [1, 0], name: "Check", stereotype: "struct", fields: ["+ piece: Piece", "+ rule: Rule"]}
+            - {id: ll, at: [1, 1], name: "LineLimit", stereotype: "struct", fields: ["+ min: u32", "+ max: u32"], methods: ["+ holds(lines: u32): bool"]}
+          rels:
+            - {from: "rs", to: "cr", type: "composes"}
+            - {from: "cr", to: "cs", type: "composes"}
+            - {from: "cr", to: "ll", type: "depends"}
+            - {from: "rs", to: "ck", type: "depends", text: "returns"}

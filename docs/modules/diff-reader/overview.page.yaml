@@ -1,0 +1,29 @@
+title: "L4 Code — Diff reader"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Diff reader component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Diff reader component turns the chosen mode into the list of changed files and line ranges; drops the files of exclude_paths."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Diff reader
+          caption: "Proposal: the main types, traits and functions of Diff reader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: rd, at: [0, 0], name: "DiffReader", stereotype: "struct", methods: ["+ read(mode: &Mode, exclude: &GlobSet): Result<Vec<FileChange>>"]}
+            - {id: src, at: [0, 1], name: "DiffSource", stereotype: "trait · port", methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
+            - {id: git, at: [1, 1], name: "GitDiffSource", stereotype: "struct · adapter", methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
+            - {id: patch, at: [1, 2], name: "PatchDiffSource", stereotype: "struct · adapter", fields: ["file or stdin"], methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
+            - {id: fc, at: [1, 0], name: "FileChange", stereotype: "struct", fields: ["+ path: PathBuf", "+ changed: Vec<LineRange>", "+ whole_file: bool"]}
+            - {id: lr, at: [2, 0], name: "LineRange", stereotype: "struct", fields: ["+ start: u32", "+ end: u32"]}
+          rels:
+            - {from: "rd", to: "src", type: "depends", text: "asks"}
+            - {from: "git", to: "src", type: "realizes"}
+            - {from: "patch", to: "src", type: "realizes"}
+            - {from: "rd", to: "fc", type: "depends", text: "returns"}
+            - {from: "fc", to: "lr", type: "composes"}

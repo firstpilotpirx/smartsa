@@ -1,0 +1,27 @@
+title: "L4 Code — Command line"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Command line component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Command line
+          caption: "Proposal: the main types, traits and functions of Command line, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: cli, at: [0, 0], name: "Cli", stereotype: "struct · clap::Parser", fields: ["+ mode: Mode", "+ config: Option<PathBuf>", "+ overrides: Vec<(KeyPath · String)>", "+ rule: Vec<String>", "+ skip_rule: Vec<String>", "+ print_config: bool", "+ dry_run: bool", "+ quiet: bool", "+ verbose: bool"]}
+            - {id: run, at: [0, 1], name: "run", stereotype: "fn", methods: ["+ run(cli: Cli): ExitCode"]}
+            - {id: mode, at: [1, 0], name: "Mode", stereotype: "enum", fields: ["Base { base }", "Range { from · to }", "Uncommitted", "Staged", "Unstaged", "LastCommit", "DiffFile { path }", "Stdin", "All"]}
+            - {id: fail, at: [1, 1], name: "FailOn", stereotype: "enum", fields: ["Error", "Warning", "Hint", "Never"]}
+            - {id: exit, at: [1, 2], name: "ExitCode", stereotype: "enum", fields: ["Passed = 0", "Findings = 1", "Failed = 2"]}
+          rels:
+            - {from: "cli", to: "mode", type: "composes"}
+            - {from: "cli", to: "fail", type: "composes"}
+            - {from: "run", to: "cli", type: "depends", text: "reads"}
+            - {from: "run", to: "exit", type: "depends", text: "returns"}

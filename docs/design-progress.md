@@ -12,6 +12,14 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 - [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
 - [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
   - [ ] L3 Component — smartsa CLI — dialogue — [smartsa-cli](architecture/smartsa-cli.page.yaml)
+    - [ ] L4 Code — Command line — dialogue — [command-line](modules/command-line/overview.page.yaml)
+    - [ ] L4 Code — Config loader — dialogue — [config-loader](modules/config-loader/overview.page.yaml)
+    - [ ] L4 Code — Diff reader — dialogue — [diff-reader](modules/diff-reader/overview.page.yaml)
+    - [ ] L4 Code — Code cutter — dialogue — [code-cutter](modules/code-cutter/overview.page.yaml)
+    - [ ] L4 Code — Rule selector — dialogue — [rule-selector](modules/rule-selector/overview.page.yaml)
+    - [ ] L4 Code — Rule checker — dialogue — [rule-checker](modules/rule-checker/overview.page.yaml)
+    - [ ] L4 Code — Report writer — dialogue — [report-writer](modules/report-writer/overview.page.yaml)
+    - [ ] Input and output — dialogue — [cli-io](architecture/cli-io.page.yaml)
 
 ## To discuss
 
@@ -19,6 +27,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2. Run time budget: how long one run may take on a typical diff
 3. Scopes in v1: method only, or also class and file
 4. Result cache store: a plain file or SQLite
+5. Input and output: flags, settings layers (default < smartsa.yaml < env < flag), LLM connection, output streams
 
 ## Later, not now
 

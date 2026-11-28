@@ -616,7 +616,7 @@ rules:
         - the test verifies calls to dependencies, and that is the expected behavior
     language_sets:
       - languages: [java, typescript]
-        paths: ["**/src/test/**", "**/*Test.java", "**/*Test.kt", "**/*.test.ts", "**/*.spec.ts"]
+        paths: ["**/src/test/**", "**/*Test.java", "**/*.test.ts", "**/*.spec.ts"]
         name_regex: null
         body_regex: null
         skip_if_regex: '@Disabled|@Ignore|\.skip\('

@@ -1,0 +1,28 @@
+title: "L4 Code — Report writer"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Report writer component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Report writer component one interface for every report format; v1 has one writer, the coloured text report, and a progress bar while the model is asked."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Report writer
+          caption: "Proposal: the main types, traits and functions of Report writer, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: rw, at: [0, 0], name: "ReportWriter", stereotype: "trait · port", methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}
+            - {id: tw, at: [1, 0], name: "TextWriter", stereotype: "struct · adapter · owo-colors", fields: ["- colors: ColorMode"], methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}
+            - {id: pr, at: [0, 1], name: "Progress", stereotype: "trait · port", methods: ["+ step(done: u32, total: u32, now: &Check)", "+ finish()"]}
+            - {id: bar, at: [1, 1], name: "TerminalProgress", stereotype: "struct · adapter", fields: ["spinner · bar · ETA"]}
+            - {id: sum, at: [0, 2], name: "Summary", stereotype: "struct", fields: ["+ errors: u32", "+ warnings: u32", "+ hints: u32", "+ files: u32", "+ calls: u32", "+ duration: Duration", "+ exit: ExitCode"]}
+            - {id: cm, at: [1, 2], name: "ColorMode", stereotype: "enum", fields: ["On", "Off: not a TTY · NO_COLOR · --no-color · TERM=dumb"]}
+          rels:
+            - {from: "tw", to: "rw", type: "realizes"}
+            - {from: "bar", to: "pr", type: "realizes"}
+            - {from: "rw", to: "sum", type: "depends"}
+            - {from: "tw", to: "cm", type: "composes"}

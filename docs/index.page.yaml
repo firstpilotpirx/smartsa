@@ -7,7 +7,7 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "4 to discuss · 0 of 0 accepted"
+      sub: "5 to discuss · 1 of 13 accepted"
   - kind: box
     title: "To discuss"
     blocks:
@@ -17,6 +17,8 @@ blocks:
           - title: "Run time budget: how long one run may take on a typical diff"
           - title: "Scopes in v1: method only, or also class and file"
           - title: "Result cache store: a plain file or SQLite"
+          - title: "Input and output: flags, settings layers, LLM connection, output streams"
+            href: architecture/cli-io.page.yaml
   - kind: box
     title: "Later, not now"
     blocks:

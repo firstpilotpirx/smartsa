@@ -34,6 +34,30 @@ blocks:
           - ["LLM server", "OpenAI-compatible HTTP API", "SmartSA calls", "local (e.g. Ollama) or a cloud provider"]
           - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
   - kind: box
+    title: "Report and exit code"
+    text: "Proposal: plain text for people and JSON for scripts in v1, SARIF later with the PR and MR comments. The exit code tells CI whether to fail; the level that fails is a flag, error by default. Moves to the CLI container page once L2 is agreed."
+    blocks:
+      - kind: table
+        columns: ["Format", "Flag", "For whom", "Shape"]
+        rows:
+          - ["Text (default)", "--format text", "a developer at the terminal", "one line per finding: path:line  id  severity  name — reason; a summary line at the end"]
+          - ["JSON", "--format json", "scripts and CI steps", "a list of findings: file, line, id, name, severity, reason, quote"]
+          - ["YAML (option)", "--format yaml", "people who read a saved report", "the same list as JSON; no tool needs it"]
+          - ["SARIF 2.1.0 (later)", "--format sarif", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results (OASIS standard), used by ESLint, Semgrep, CodeQL"]
+      - kind: table
+        columns: ["Exit code", "Meaning", "When"]
+        rows:
+          - ["0", "passed", "no finding at or above the --fail-on level"]
+          - ["1", "findings", "at least one finding at or above the --fail-on level (default: error)"]
+          - ["2", "the run failed", "a bad config, a git error, or the LLM server cannot be reached"]
+      - kind: table
+        columns: ["--fail-on", "Fails the run on"]
+        rows:
+          - ["error (default)", "error findings"]
+          - ["warning", "error and warning findings"]
+          - ["hint", "any finding"]
+          - ["never", "nothing: exit code 0 unless the run failed"]
+  - kind: box
     title: "About the system"
     text: "SmartSA is a console linter that checks code against rules written in free English: good practices no algorithm or regex can check. Heuristics pick which rules fit each piece of code; an LLM (local or cloud) gives a yes/no verdict per rule, with a short reason only for a violation. It runs after the regular linters, locally and in CI. It checks a diff, not the whole repository, unless asked."
     blocks:

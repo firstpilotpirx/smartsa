@@ -18,7 +18,6 @@ blocks:
           - title: "Scopes in v1: method only, or also class and file"
           - title: "Result cache store: a plain file or SQLite"
           - title: "Input and output: flags, settings layers, LLM connection, output streams"
-            href: architecture/cli-io.page.yaml
   - kind: box
     title: "Later, not now"
     blocks:

@@ -7,7 +7,7 @@ smartsa is that linter. This change is its specification (the product brief): wh
 ## What Changes
 
 - smartsa is a console tool (CLI) with no GUI, written in Rust.
-- It runs a local LLM (7–14B parameters); code is never sent to a remote service.
+- It asks an LLM through an OpenAI-compatible API: a local server (7–14B parameters) by default, or a cloud provider the user chooses.
 - It covers the languages of the project's tech stack: Java, Go, Rust, Python and TypeScript. C++ is out.
 - A rule is one yes/no question to the model about one piece of code; a "yes" answer comes with a quote from the code that shows the violation.
 - A rule enters the catalog only when all three hold:
@@ -32,16 +32,16 @@ smartsa is that linter. This change is its specification (the product brief): wh
   - language: J Java (Spring, JPA, Lombok), W TypeScript (React), Y Python, and new sections for Go and Rust;
   - K config and infrastructure files, with the formats of this stack (`Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json`, Maven and Gradle, Dockerfile, CI pipelines, SQL migrations and others).
 - Project rules: a user can add the team's own rules in the form "in such code X is forbidden or required, because …", with two examples.
-- The first version starts with ten reliability-A rules on one method, whose violation almost always means a bug:
+- The first version starts with the ten rules of `docs/smartsa.example.yaml`, on one method, whose violation almost always means a bug:
   - N01 a query method has a side effect;
   - D01 a doc comment contradicts the code;
   - L01 a message contradicts its condition;
   - L05 a message names the wrong entity or operation;
-  - L09 a message template and its arguments do not match in meaning;
   - C01 arguments of the same type are swapped;
   - C06 copy-paste with an incomplete replacement;
-  - C12 one variable is checked, another is used;
+  - U02 different units of measurement are mixed;
   - S01 sensitive data goes into a log;
+  - S03 a resource is changed without an owner or permission check;
   - T02 a test has no meaningful checks.
 - Precision is measured: run the rules on real code, label 50–100 results by hand, keep the rules above 70 % precision, rewrite the examples or the pre-filter of the rest. Groups are added one at a time, each with the same measurement; reliability-B rules start as warnings.
 - The repository is public from its first commit: no secrets, no personal data and no code or results from work or private projects go into it; examples and test fixtures use invented code and fake values only. Labeled results from private code stay outside the repository.
@@ -49,7 +49,7 @@ smartsa is that linter. This change is its specification (the product brief): wh
 Current stage: idea. Target stage: PoC.
 Scope: the product brief of smartsa v1 — the CLI, the target languages, the rule model, the rule catalog and the precision measurement.
 Acceptance bar: the research is finished, the open points are settled, the user approved the proposal; then the CLI runs the ten start rules on a Java, Go, Rust, Python and TypeScript sample and reports each violation with its rule id and code quote.
-Out of scope: a GUI, IDE plugins, a remote or hosted model, C++, auto-fixing the code.
+Out of scope: a GUI, IDE plugins, C++, auto-fixing the code.
 Interface: CLI.
 
 ## Capabilities
@@ -66,12 +66,10 @@ Interface: CLI.
 
 ## Open points
 
-- Model runtime: Ollama over HTTP or in-process `llama-cpp-2`, as the kit's Rust tech matrix offers; proposed: Ollama first, because it manages the models.
 - Which model and size by default; proposed: decided by the precision measurement on the ten start rules.
 - Which rules go into the new Go and Rust sections; proposed: written during the research, in the same form as the other language sections.
 - Which public open-source code the precision is measured on, so the labeled results can be public; proposed: well-known open-source repositories in each of the five languages.
 - How code is cut into methods, classes and files for each language; proposed: tree-sitter, decided at design.
-- Output format of the CLI (text, JSON, SARIF); proposed: text plus JSON first.
 - How a user adds project rules (a file in their repository); proposed: decided at design.
 - Whether the whole rule catalog lives in the specs or in a data file the specs point to; proposed: a data file in the repository, with the specs stating its required fields.
 

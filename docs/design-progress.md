@@ -14,10 +14,9 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 ## To discuss
 
 1. Go and Rust language sets for the 10 start rules: their regexes and examples
-2. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
-3. Run time budget: how long one run may take on a typical diff
-4. Scopes in v1: method only, or also class and file
-5. L2 Container: the apps and stores SmartSA runs as
+2. Run time budget: how long one run may take on a typical diff
+3. Scopes in v1: method only, or also class and file
+4. L2 Container: the apps and stores SmartSA runs as
 
 ## Later, not now
 
@@ -35,6 +34,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — the v1 text report: coloured, grouped by file, with a progress bar and a summary; colour off when not a terminal or NO_COLOR (L1 System Context)
 2026-11-28 — exit codes: 0 passed, 1 findings at or above --fail-on (default error), 2 the run failed (L1 System Context)
 2026-11-28 — v1 languages are the stack only: Java, Go, Rust, Python, TypeScript; Kotlin and C++ removed from smartsa.example.yaml (L1 System Context)
+2026-11-28 — the start rules are the 10 of smartsa.example.yaml (U02 and S03, not L09 and C12); the lint-cli-poc proposal now matches, and allows a cloud LLM (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
 
 ## Review

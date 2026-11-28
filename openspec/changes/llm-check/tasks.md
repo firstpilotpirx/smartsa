@@ -102,16 +102,17 @@ Needs: 6
 - [ ] 7.7 Green: cache settings and `--no-cache` reach the checker; warnings print as `warning:` on stderr, yellow bold on a terminal
 - [ ] 7.8 Red: E2E "The API key is sent from the environment" (the key is in neither output)
 - [ ] 7.9 Green: read the key from the variable the settings name and pass it only to the checker
-- [ ] 7.10 Commit the group
+- [ ] 7.10 Integration tests for the command-line adapters `GatewayPairChecking` (against the rule-checker gateway and a wiremock server) and `GatewayReporting` (writes a report to a buffer)
+- [ ] 7.11 Commit the group
 
 ## 8. Docs and version
 
-Files: `docs/modules/rule-checker/overview.page.yaml`, `docs/architecture/smartsa-cli.page.yaml`, `.gitignore`, `smartsa/smartsa/Cargo.toml`, version scenarios in `smartsa/smartsa/components/command-line/tests/` and `smartsa/e2e/tests/features/lint_cli.feature`
+Files: `AGENTS.md`, `docs/modules/rule-checker/overview.page.yaml`, `docs/architecture/smartsa-cli.page.yaml`, `.gitignore`, `smartsa/smartsa/Cargo.toml`, version scenarios in `smartsa/smartsa/components/command-line/tests/` and `smartsa/e2e/tests/features/lint_cli.feature`
 Needs: 7
 
 - [ ] 8.1 Update the L4 rule-checker page to the real types and ports; mark the run wiring on the container page
 - [ ] 8.2 Add `/.smartsa/` to `.gitignore`
-- [ ] 8.3 Set the workspace version to 0.4.0 and move the version scenarios to 0.4.0
+- [ ] 8.3 Set the workspace version to 0.4.0, move the version scenarios to 0.4.0 and fix the version line in `AGENTS.md` § Release
 - [ ] 8.4 Commit the group
 
 Manual checks the user performs: none (the project lists no area for a manual run).

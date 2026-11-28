@@ -19,6 +19,15 @@ The repository is public open source from the first commit: never commit secrets
 
 **Product lifecycle stage:** PoC.
 
+## Local LLM for manual runs
+
+Automated tests never call a real model: they use a stub OpenAI-compatible server. A manual run against a real model uses LM Studio on the developer's machine:
+
+- Server: [http://127.0.0.1:1234/v1](http://127.0.0.1:1234/v1), OpenAI-compatible, no API key.
+- Model: Qwen2.5-Coder-14B-Instruct, MLX 4-bit (`lmstudio-community`); Qwen2.5-7B-Instruct (MLX) is also loaded. Read the exact model ids with `curl -s http://127.0.0.1:1234/v1/models`; use an id from that list, never the Ollama tag.
+- Run smartsa with `SMARTSA_LLM_URL=http://127.0.0.1:1234/v1 SMARTSA_MODEL=<id from the list>`.
+- When the server does not answer, ask the user to start it in LM Studio; never start, stop or download models yourself.
+
 ## Workflow — OpenSpec
 
 Every feature, bug fix and behavior change runs through the stages below, in order. Changes without behavior change (typos, formatting, renames, docs, dependency bumps) skip stages 1–3 and 6–7; they still go through a branch, the checks, a PR and a merge.

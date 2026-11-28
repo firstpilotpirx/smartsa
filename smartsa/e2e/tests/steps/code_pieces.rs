@@ -209,7 +209,7 @@ fn remove_line_in(world: &E2eWorld, path: &str, name: &str) {
     world.write_file(path, &format!("{}\n", kept.join("\n")));
 }
 
-fn git(world: &E2eWorld, args: &[&str]) -> String {
+pub fn git(world: &E2eWorld, args: &[&str]) -> String {
     let output = Command::new("git")
         .arg("-C")
         .arg(world.path())
@@ -224,7 +224,7 @@ fn git(world: &E2eWorld, args: &[&str]) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
-fn init_repo(world: &E2eWorld) {
+pub fn init_repo(world: &E2eWorld) {
     git(world, &["init", "-q", "-b", "main"]);
     git(world, &["config", "user.name", "Test Author"]);
     git(world, &["config", "user.email", "author@example.invalid"]);

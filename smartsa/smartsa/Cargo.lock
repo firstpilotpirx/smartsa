@@ -308,8 +308,13 @@ dependencies = [
  "futures",
  "mockall",
  "owo-colors",
+ "report-writer",
+ "rule-checker",
  "rule-selector",
+ "serde_json",
  "tempfile",
+ "tokio",
+ "wiremock",
 ]
 
 [[package]]

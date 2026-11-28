@@ -93,16 +93,16 @@ Needs: 4, 5
 Files: `smartsa/smartsa/components/command-line/src/`, `smartsa/smartsa/components/command-line/tests/`, `smartsa/smartsa/apps/smartsa/src/main.rs`, `smartsa/e2e/` (stub server, steps, `tests/features/rule_check.feature`), `smartsa/smartsa/Cargo.toml`, `smartsa/e2e/Cargo.toml`
 Needs: 6
 
-- [ ] 7.1 E2E stub OpenAI-compatible server (axum, in the World, real TCP port, scripted answers, status codes, delay, model list, request log); pinned `axum`
-- [ ] 7.2 Red: E2E "Planted findings are reported" and "Nothing to check"
-- [ ] 7.3 Green: `RunPorts` with `PairChecking` and `Reporting` ports and their gateway adapters; `RunCheck` runs settings → diff → pieces → pairs → checks → report; `RunOutcome` carries the report, warnings and exit 1; progress on stderr; `main.rs` wires the real gateways
-- [ ] 7.4 Red: E2E "No server stops the run" and "An unknown model stops the run"
-- [ ] 7.5 Green: `CheckError` becomes the run failure with exit 2
-- [ ] 7.6 Red: E2E "A second run answers from the cache" and "A broken cache is skipped"
-- [ ] 7.7 Green: cache settings and `--no-cache` reach the checker; warnings print as `warning:` on stderr, yellow bold on a terminal
-- [ ] 7.8 Red: E2E "The API key is sent from the environment" (the key is in neither output)
-- [ ] 7.9 Green: read the key from the variable the settings name and pass it only to the checker
-- [ ] 7.10 Integration tests for the command-line adapters `GatewayPairChecking` (against the rule-checker gateway and a wiremock server) and `GatewayReporting` (writes a report to a buffer)
+- [x] 7.1 E2E stub OpenAI-compatible server (axum, in the World, real TCP port, scripted answers, status codes, delay, model list, request log); pinned `axum`
+- [x] 7.2 Red: E2E "Planted findings are reported" and "Nothing to check"
+- [x] 7.3 Green: `RunPorts` with `PairChecking` and `Reporting` ports and their gateway adapters; `RunCheck` runs settings → diff → pieces → pairs → checks → report; `RunOutcome` carries the report, warnings and exit 1; progress on stderr; `main.rs` wires the real gateways
+- [x] 7.4 Red: E2E "No server stops the run" and "An unknown model stops the run"
+- [x] 7.5 Green: `CheckError` becomes the run failure with exit 2
+- [x] 7.6 Red: E2E "A second run answers from the cache" and "A broken cache is skipped"
+- [x] 7.7 Green: cache settings and `--no-cache` reach the checker; warnings print as `warning:` on stderr, yellow bold on a terminal
+- [x] 7.8 Red: E2E "The API key is sent from the environment" (the key is in neither output)
+- [x] 7.9 Green: read the key from the variable the settings name and pass it only to the checker
+- [x] 7.10 Integration tests for the command-line adapters `GatewayPairChecking` (against the rule-checker gateway and a wiremock server) and `GatewayReporting` (writes a report to a buffer)
 - [ ] 7.11 Commit the group
 
 ## 8. Docs and version

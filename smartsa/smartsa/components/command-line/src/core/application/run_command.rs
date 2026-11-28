@@ -31,4 +31,8 @@ pub struct RunCommand {
     pub env: BTreeMap<String, String>,
     /// The diff text read from standard input, in the stdin mode only.
     pub stdin: String,
+    /// Whether the standard output is a terminal, for the report's colour.
+    pub stdout_is_terminal: bool,
+    /// Whether the error stream is a terminal, for the progress bar.
+    pub stderr_is_terminal: bool,
 }

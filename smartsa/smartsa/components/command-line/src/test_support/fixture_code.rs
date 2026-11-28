@@ -1,10 +1,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::adapters::secondary::report::gateway::gateway_reporting::GatewayReporting;
 use crate::core::application::changed_code::ChangedCode;
 use crate::core::application::code_cutting::CodeCutting;
-use crate::core::application::dry_run_ports::DryRunPorts;
+use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
 use crate::core::application::rule_choice::RuleChoice;
+use crate::core::application::run_ports::RunPorts;
 use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::domain::changed_file::ChangedFile;
@@ -40,15 +42,35 @@ impl FixtureCode {
         Self { pieces }
     }
 
-    /// The three dry run ports, all served by this fake.
+    /// The run ports: the changed code, cutting, selection and checking
+    /// served by this fake, the real report writer.
     #[must_use]
-    pub fn ports(self) -> DryRunPorts {
+    pub fn ports(self) -> RunPorts {
         let fake = Arc::new(self);
-        DryRunPorts {
+        RunPorts {
             changed: fake.clone(),
             cutting: fake.clone(),
-            selection: fake,
+            selection: fake.clone(),
+            checking: fake,
+            reporting: Arc::new(GatewayReporting::new()),
         }
+    }
+}
+
+/// The fake check: the model finds nothing.
+impl PairChecking for FixtureCode {
+    fn check(
+        &self,
+        input: &CheckInput,
+        step: &mut dyn FnMut(&str, &str),
+    ) -> Result<CheckOutput, RunFailure> {
+        for item in &input.items {
+            step(&item.rule.id, &item.piece.path);
+        }
+        Ok(CheckOutput {
+            calls: input.items.iter().map(|item| u64::from(item.rule.votes)).sum(),
+            ..CheckOutput::default()
+        })
     }
 }
 

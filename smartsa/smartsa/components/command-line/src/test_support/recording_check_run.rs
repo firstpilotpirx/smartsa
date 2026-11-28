@@ -19,19 +19,16 @@ impl CheckRun for RecordingCheckRun {
         if command.env.contains_key(FAIL_VAR) {
             return RunOutcome {
                 exit: ExitCode::Failed,
-                stdout: String::new(),
-                listing: None,
                 failure: Some(RunFailure {
                     text: "canned failure".into(),
                     hint: "canned hint".into(),
                 }),
+                ..RunOutcome::default()
             };
         }
         RunOutcome {
-            exit: ExitCode::Passed,
             stdout: record(command),
-            listing: None,
-            failure: None,
+            ..RunOutcome::default()
         }
     }
 }

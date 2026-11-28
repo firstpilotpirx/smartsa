@@ -2,6 +2,7 @@ use crate::core::application::run_command::RunCommand;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::application::settings_source::SettingsSource;
 use crate::core::application::settings_view::SettingsView;
+use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::rule_filter::RuleFilter;
 
@@ -105,10 +106,10 @@ fn rule_filter(value: &str) -> Option<RuleFilter> {
         id: (*id).to_owned(),
         name: (*name).to_owned(),
         enabled: true,
+        severity: "error".to_owned(),
         scope: (*scope).to_owned(),
-        lines: None,
         votes: votes.parse().ok()?,
-        language_sets: Vec::new(),
+        ..RuleFilter::default()
     })
 }
 
@@ -165,5 +166,16 @@ impl SettingsView for FixtureView {
 
     fn rules(&self) -> Vec<RuleFilter> {
         self.filters.clone()
+    }
+
+    fn check_config(&self) -> CheckConfig {
+        CheckConfig {
+            model: "qwen2.5-coder-14b-instruct-mlx".to_owned(),
+            temperature: "0".to_owned(),
+            parallel: 1,
+            fail_on: "error".to_owned(),
+            color: "auto".to_owned(),
+            ..CheckConfig::default()
+        }
     }
 }

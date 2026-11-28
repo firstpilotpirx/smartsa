@@ -1,3 +1,4 @@
+use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::rule_filter::RuleFilter;
 
@@ -18,4 +19,8 @@ pub trait SettingsView {
 
     /// Every rule, in file order.
     fn rules(&self) -> Vec<RuleFilter>;
+
+    /// What a check and its report read: the model server, the cache, the
+    /// prompt template, the failure level and the colour.
+    fn check_config(&self) -> CheckConfig;
 }

@@ -1,16 +1,22 @@
 use super::language_filter::LanguageFilter;
 use super::line_limit::LineLimit;
+use super::rule_prompt::RulePrompt;
 
-/// A rule as the rule selection reads it: its filters and its cost.
+/// A rule as the run reads it: its filters and cost for the rule selection,
+/// its severity and prompt for the check.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RuleFilter {
     pub id: String,
     pub name: String,
     pub enabled: bool,
+    /// The severity as the settings file writes it: `error`, `warning`, `hint`.
+    pub severity: String,
     /// The settings text of the scope: `method`, `class`, `file` or `diff`.
     pub scope: String,
     /// The rule's own size limit; `None` uses the shared one.
     pub lines: Option<LineLimit>,
     pub votes: u32,
+    pub quote_required: bool,
+    pub prompt: RulePrompt,
     pub language_sets: Vec<LanguageFilter>,
 }

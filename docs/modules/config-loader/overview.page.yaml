@@ -16,8 +16,13 @@ blocks:
           caption: "The main types, traits and functions of Config loader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: ld, at: [0, 0], name: "ConfigLoader", stereotype: "struct", fields: ["- layers: Vec<Box<dyn ConfigLayer>>"], methods: ["+ load(): Result<Loaded, ConfigError>"]}
-            - {id: lay, at: [0, 1], name: "ConfigLayer", stereotype: "trait · port", methods: ["+ origin(): Origin", "+ values(): Result<Values>"]}
-            - {id: loaded, at: [0, 2], name: "Loaded", stereotype: "struct", fields: ["+ config: Config", "+ origins: Map<KeyPath · Origin>"], methods: ["+ print(): String"]}
+            - {id: lay, at: [0, 1], name: "ConfigLayer", stereotype: "trait · port", methods: ["+ entries(request · below): Result<Vec<Entry>, ConfigError>"]}
+            - {id: loaded, at: [0, 2], name: "Loaded", stereotype: "struct", fields: ["+ config: Config", "+ origins: Map<KeyPath · Origin>", "+ api_key: Option<Secret>"], methods: ["+ print(mode · origin): String"]}
+            - {id: dec, at: [0, 4], name: "ConfigDecoder", stereotype: "trait · port", methods: ["+ decode(tree: Value): Result<Config, DecodeError>"]}
+            - {id: gw, at: [1, 0], name: "SettingsGateway", stereotype: "struct · primary gateway", methods: ["+ load(SettingsRequest): Result<MergedSettings, SettingsError>"]}
+            - {id: sec, at: [3, 0], name: "Secret", stereotype: "struct", fields: ["Debug prints ***, no Display"]}
+            - {id: fail, at: [3, 1], name: "FailOn", stereotype: "enum", fields: ["Error", "Warning", "Hint", "Never"]}
+            - {id: col, at: [3, 3], name: "ColorChoice", stereotype: "enum", fields: ["Auto", "Always", "Never"]}
             - {id: def, at: [1, 1], name: "DefaultsLayer", stereotype: "struct · adapter"}
             - {id: yml, at: [1, 2], name: "YamlFileLayer", stereotype: "struct · adapter", fields: ["- path: PathBuf"]}
             - {id: env, at: [1, 3], name: "EnvLayer", stereotype: "struct · adapter", fields: ["prefix SMARTSA_ · __ = one level down"]}
@@ -26,7 +31,7 @@ blocks:
             - {id: cfg, at: [2, 0], name: "Config", stereotype: "struct", fields: ["+ settings: Settings", "+ prompt_template: String", "+ rules: Vec<Rule>"]}
             - {id: set, at: [2, 1], name: "Settings", stereotype: "struct", fields: ["+ model: String", "+ temperature: f32", "+ exclude_paths: Vec<String>", "+ lines: LineLimit", "+ only_changed_lines: bool", "+ llm_url: Url", "+ llm_api_key_env: String", "+ llm_timeout_seconds: u32", "+ llm_retries: u32", "+ parallel: u32", "+ base: String", "+ fail_on: FailOn", "+ color: ColorChoice", "+ cache: bool", "+ cache_dir: PathBuf"]}
             - {id: rule, at: [2, 2], name: "Rule", stereotype: "struct", fields: ["+ id: String", "+ name: String", "+ enabled: bool", "+ severity: Severity", "+ scope: Scope", "+ lines: Option<LineLimit>", "+ votes: u8", "+ quote_required: bool", "+ callee_signatures: bool", "+ prompt: RulePrompt", "+ language_sets: Vec<LanguageSet>"]}
-            - {id: err, at: [2, 3], name: "ConfigError", stereotype: "enum", fields: ["NotFound", "Parse", "UnknownKey { key · origin }", "BadValue { key · origin }", "LanguageInTwoSets", "UnknownRuleId"]}
+            - {id: err, at: [2, 3], name: "ConfigError", stereotype: "enum", fields: ["NotFound", "Parse", "UnknownKey { key · origin }", "MissingKey { key · origin }", "BadValue { key · origin }", "LanguageInTwoSets", "DuplicateRuleId { id · origin }", "ApiKeyInFile { key · origin }", "UnknownRuleId", "BadRule { key · origin }"]}
             - {id: ls, at: [3, 2], name: "LanguageSet", stereotype: "struct", fields: ["+ languages: Vec<Language>", "+ paths: Option<Vec<String>>", "+ name_regex: Option<String>", "+ body_regex: Option<String>", "+ skip_if_regex: Option<String>", "+ examples: Vec<Example>"]}
           rels:
             - {from: "ld", to: "lay", type: "aggregates", text: "merges in order"}
@@ -41,3 +46,8 @@ blocks:
             - {from: "cfg", to: "rule", type: "composes"}
             - {from: "rule", to: "ls", type: "composes"}
             - {from: "ld", to: "err", type: "depends"}
+            - {from: "ld", to: "dec", type: "depends", text: "decodes the merged tree"}
+            - {from: "gw", to: "ld", type: "depends", text: "calls"}
+            - {from: "loaded", to: "sec", type: "composes"}
+            - {from: "set", to: "fail", type: "composes"}
+            - {from: "set", to: "col", type: "composes"}

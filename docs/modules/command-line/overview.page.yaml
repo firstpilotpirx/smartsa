@@ -18,10 +18,14 @@ blocks:
             - {id: cli, at: [0, 0], name: "Cli", stereotype: "struct · clap::Parser", fields: ["+ mode: Mode", "+ config: Option<PathBuf>", "+ overrides: Vec<(KeyPath · String)>", "+ rule: Vec<String>", "+ skip_rule: Vec<String>", "+ print_config: bool", "+ dry_run: bool", "+ quiet: bool", "+ verbose: bool"]}
             - {id: run, at: [0, 1], name: "run", stereotype: "fn", methods: ["+ run(cli: Cli): ExitCode"]}
             - {id: mode, at: [1, 0], name: "Mode", stereotype: "enum", fields: ["Base { base }", "Range { from · to }", "Uncommitted", "Staged", "Unstaged", "LastCommit", "DiffFile { path }", "Stdin", "All"]}
-            - {id: fail, at: [1, 1], name: "FailOn", stereotype: "enum", fields: ["Error", "Warning", "Hint", "Never"]}
             - {id: exit, at: [1, 2], name: "ExitCode", stereotype: "enum", fields: ["Passed = 0", "Findings = 1", "Failed = 2"]}
+            - {id: uc, at: [0, 2], name: "RunCheck", stereotype: "struct · use case", fields: ["- settings: Arc<dyn SettingsSource>"], methods: ["+ run(command: RunCommand): RunOutcome"]}
+            - {id: src, at: [0, 3], name: "SettingsSource", stereotype: "trait · port", methods: ["+ load(command: RunCommand): Result<SettingsView, RunFailure>"]}
+            - {id: gws, at: [1, 3], name: "GatewaySettingsSource", stereotype: "struct · secondary gateway", fields: ["- gateway: config_loader::SettingsGateway"]}
           rels:
             - {from: "cli", to: "mode", type: "composes"}
-            - {from: "cli", to: "fail", type: "composes"}
             - {from: "run", to: "cli", type: "depends", text: "reads"}
+            - {from: "run", to: "uc", type: "depends", text: "calls"}
             - {from: "run", to: "exit", type: "depends", text: "returns"}
+            - {from: "uc", to: "src", type: "depends", text: "asks for the merged settings"}
+            - {from: "gws", to: "src", type: "realizes"}

@@ -1,0 +1,130 @@
+//! The serde decoder over trees read from real YAML text.
+
+use config_loader::adapters::secondary::decoder::serde::serde_decoder::SerdeDecoder;
+use config_loader::adapters::secondary::yaml_value::yaml_serde::yaml_value::parse_yaml;
+use config_loader::core::application::config_decoder::ConfigDecoder;
+use config_loader::core::application::decode_error::DecodeError;
+use config_loader::core::domain::config::Config;
+use config_loader::core::domain::config_error::ConfigError;
+use config_loader::core::domain::fail_on::FailOn;
+use config_loader::core::domain::origin::Origin;
+use config_loader::core::domain::severity::Severity;
+use config_loader::core::domain::value::Value;
+
+const VALID: &str = include_str!("fixtures/valid.smartsa.yaml");
+const EXAMPLE: &str = include_str!("../../../../../docs/smartsa.example.yaml");
+
+/// The settings the fixture leaves to the defaults layer: the decoder sees a merged tree.
+const DEFAULTED_SETTINGS: &str = "settings:
+  llm_url: http://localhost:11434/v1
+  llm_api_key_env: SMARTSA_LLM_API_KEY
+  llm_timeout_seconds: 60
+  llm_retries: 2
+  base: main
+  fail_on: error
+  color: auto
+  cache: true
+  cache_dir: .smartsa/cache
+";
+
+/// Reads the text the way the loader hands it on: flattened and rebuilt.
+/// The outer error is a fixture that does not read; the inner one is the decoder's answer.
+fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
+    let merged = if text.contains("llm_url:") {
+        text.to_owned()
+    } else {
+        text.replacen("settings:\n", DEFAULTED_SETTINGS, 1)
+    };
+    let tree = parse_yaml(&merged)?;
+    let leaves = tree
+        .flatten(&Origin::File("smartsa.yaml".into()))
+        .map_err(|e: ConfigError| e.text())?;
+    Ok(SerdeDecoder::new().decode(&Value::unflatten(&leaves)))
+}
+
+#[test]
+fn the_valid_fixture_decodes() {
+    let config = decode(VALID).unwrap().unwrap();
+    assert_eq!(config.settings.model, "fake-model:1b");
+    assert_eq!(config.settings.fail_on, FailOn::Error);
+    assert_eq!(config.settings.lines.max, 120);
+    assert_eq!(config.rule_ids(), ["N01", "D01"]);
+    assert_eq!(config.rules[1].severity, Severity::Warning);
+    assert_eq!(
+        config.rules[0].language_sets[0].languages,
+        ["java", "typescript"]
+    );
+}
+
+#[test]
+fn the_example_file_decodes() {
+    let config = decode(EXAMPLE).unwrap().unwrap();
+    assert_eq!(config.rules.len(), 10);
+    assert_eq!(config.settings.model, "qwen2.5-coder:14b");
+    assert_eq!(config.settings.temperature, "0");
+}
+
+#[test]
+fn an_unknown_settings_key_fails_with_its_path() {
+    let text = VALID.replace(
+        "  model: fake-model:1b\n",
+        "  model: fake-model:1b\n  modle: x\n",
+    );
+    let error = decode(&text).unwrap().unwrap_err();
+    assert!(matches!(error, DecodeError::Unknown { .. }), "{error:?}");
+    assert_eq!(error.key().to_string(), "settings.modle");
+}
+
+#[test]
+fn an_unknown_rule_key_fails_with_its_rule_id() {
+    let text = VALID.replacen("    votes: 1\n", "    votes: 1\n    vote: 2\n", 1);
+    let error = decode(&text).unwrap().unwrap_err();
+    assert!(matches!(error, DecodeError::Unknown { .. }), "{error:?}");
+    assert_eq!(error.key().to_string(), "rules.N01.vote");
+}
+
+#[test]
+fn a_missing_rule_field_fails_with_its_path() {
+    let text = VALID.replacen("    severity: error\n", "", 1);
+    let error = decode(&text).unwrap().unwrap_err();
+    assert!(matches!(error, DecodeError::Missing { .. }), "{error:?}");
+    assert_eq!(error.key().to_string(), "rules.N01.severity");
+}
+
+#[test]
+fn a_missing_settings_key_fails_with_its_path() {
+    let text = VALID.replace("  model: fake-model:1b\n", "");
+    let error = decode(&text).unwrap().unwrap_err();
+    assert_eq!(
+        error,
+        DecodeError::Missing {
+            key: config_loader::core::domain::key_path::KeyPath::parse("settings.model").unwrap()
+        }
+    );
+}
+
+#[test]
+fn a_bad_value_names_the_value_and_the_allowed_ones() {
+    let text = VALID.replacen("    severity: error\n", "    severity: fatal\n", 1);
+    let error = decode(&text).unwrap().unwrap_err();
+    match error {
+        DecodeError::BadValue {
+            key,
+            value,
+            allowed,
+        } => {
+            assert_eq!(key.to_string(), "rules.N01.severity");
+            assert_eq!(value, "fatal");
+            assert_eq!(allowed, ["error", "warning", "hint"]);
+        }
+        other => panic!("expected BadValue, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_value_of_the_wrong_type_fails_with_its_path() {
+    let text = VALID.replace("  parallel: 1\n", "  parallel: many\n");
+    let error = decode(&text).unwrap().unwrap_err();
+    assert!(matches!(error, DecodeError::BadValue { .. }), "{error:?}");
+    assert_eq!(error.key().to_string(), "settings.parallel");
+}

@@ -13,7 +13,7 @@ Engineering rules and skills are global (`~/.claude/`, installed from agent-kit)
 
 ## What this project is
 
-smartsa (Smart Static Analyzer) is a linter that asks an LLM one yes/no question per rule about a small piece of code, to find semantic bugs that rule-based linters cannot see. The LLM is any server with an OpenAI-compatible API: a local one by default, so the code need not leave the machine, or a cloud one the user picks. No code yet; the first change sets up the Cargo workspace.
+smartsa (Smart Static Analyzer) is a linter that asks an LLM one yes/no question per rule about a small piece of code, to find semantic bugs that rule-based linters cannot see. The LLM is any server with an OpenAI-compatible API: a local one by default, so the code need not leave the machine, or a cloud one the user picks. The code lives in the Cargo workspace `smartsa/smartsa/` (the app `apps/smartsa`, one crate per component under `components/`); its E2E tests live in the separate workspace `smartsa/e2e/`; the root `justfile` runs both.
 
 The repository is public open source from the first commit: never commit secrets, personal data or code quoted from private repositories; test fixtures use fake values only.
 
@@ -64,21 +64,32 @@ Every behavior change in stage 5 is test-first (`tdd` skill):
 
 ## Gherkin
 
-Not decided yet: the first code change decides which test levels are written as Gherkin `.feature` scenarios and where they live. Each `.feature` scenario matches a spec scenario by meaning (`~/.claude/rules-custom/gherkin.md`); the design of each change names the test level of every scenario.
+Slice, component and E2E tests are Gherkin `.feature` scenarios, run by cucumber-rs; unit and adapter integration tests are plain Rust tests.
+
+| Level | Form | Where |
+|---|---|---|
+| Unit | plain `#[test]` | a sibling `foo_test.rs` for every `foo.rs` |
+| Adapter integration | plain `#[test]` | `components/<crate>/tests/*_integration_test.rs` |
+| Slice | `.feature` | `components/<crate>/tests/features/slice/<capability>.feature`, run by the target `slice_features` |
+| Component | `.feature` | `components/<crate>/tests/features/component/<capability>.feature`, run by the target `component_features` |
+| E2E | `.feature` | `smartsa/e2e/tests/features/<capability>.feature`, against the built binary named by `SUT_BIN` |
+
+- Each `.feature` scenario matches a spec scenario by meaning (`~/.claude/rules-custom/gherkin.md`); the design of each change names the test level of every scenario.
+- Each `.feature` has one `Rule:` per requirement; scenarios carry the capability tag (`@lint_cli`, `@settings`) and the level tag (`@slice`, `@component`, `@e2e`).
 
 ## How to verify a change
 
 | When | Command |
 |---|---|
-| At TDD Red and Green, on the new test | not set yet: the first code change sets it |
-| Once per change, after the last task group | not set yet (`kit verify` in the background runs the level `kit checks-needed` names) |
-| Before merge | not set yet |
+| At TDD Red and Green, on the new test | `just test <test name>`, `just features "<scenario name>"` or `just e2e "<scenario name>"` |
+| Once per change, after the last task group | `kit verify` (in the background; it runs the level `kit checks-needed` names) |
+| Before merge | `just check` |
 
 No check after an edit or a task group beyond the tests `tdd` writes; the checks run once per change.
 
 ## Release
 
-The version is not set yet: the first code change adds it to `Cargo.toml` (SemVer, `~/.claude/rules-custom/semver.md`).
+The version lives in `smartsa/smartsa/Cargo.toml` (`[workspace.package] version`, SemVer, `~/.claude/rules-custom/semver.md`); it is 0.1.0 now.
 
 - Every change with behavior change states its bump and target version in the proposal and bumps the version in its last task group; `kit version-check <name>` checks both.
 - A change without behavior change states "no release" and leaves the version alone.

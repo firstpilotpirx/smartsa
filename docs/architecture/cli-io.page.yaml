@@ -5,8 +5,8 @@ review: true
 sub: "Command-line options, settings and their overrides, the LLM connection, what the CLI prints"
 blocks:
   - kind: box
-    title: "Settings: three layers, the flag wins"
-    text: "every setting has a built-in default. smartsa.yaml overrides the default, an environment variable overrides smartsa.yaml, and a command-line flag overrides everything. The Config loader merges the layers in this order (Rust: the figment library, proposed). --print-config shows the merged settings and the layer each value came from."
+    title: "Settings: four layers, the flag wins"
+    text: "every setting has a built-in default. smartsa.yaml overrides the default, an environment variable overrides smartsa.yaml, and a command-line flag overrides everything. The Config loader merges the layers in this order with its own merge code over key paths, the owner's choice (YAML read with yaml_serde, the key path of a decode error from serde_path_to_error). --print-config shows the merged settings and the layer each value came from."
     blocks:
       - kind: notation
         notation: pipeline

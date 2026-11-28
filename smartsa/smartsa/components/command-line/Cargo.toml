@@ -1,0 +1,44 @@
+[package]
+name = "command-line"
+description = "The smartsa command line: modes, flags and error output"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+test-bins = []
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+config-loader.workspace = true
+owo-colors.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+cucumber.workspace = true
+futures.workspace = true
+mockall.workspace = true
+tempfile.workspace = true
+
+[[bin]]
+name = "cli_it"
+path = "src/bin/cli_it.rs"
+required-features = ["test-bins"]
+
+[[bin]]
+name = "cli_slice"
+path = "src/bin/cli_slice.rs"
+required-features = ["test-bins"]
+
+[[test]]
+name = "slice_features"
+harness = false
+
+[[test]]
+name = "component_features"
+harness = false

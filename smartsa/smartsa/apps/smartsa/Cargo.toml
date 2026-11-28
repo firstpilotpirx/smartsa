@@ -1,0 +1,15 @@
+[package]
+name = "smartsa"
+description = "Smart Static Analyzer: asks an LLM one yes/no question per rule about changed code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+command-line = { workspace = true }
+config-loader = { workspace = true }
+
+[lints]
+workspace = true

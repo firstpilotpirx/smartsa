@@ -6,7 +6,6 @@
     reason = "test code: a failed step is a panic"
 )]
 
-use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
@@ -74,39 +73,43 @@ fn no_progress_in_a_pipe() {
     );
 }
 
-const CHILD: &str = "REPORT_WRITER_PROGRESS_CHILD";
-
-/// Run by `progress_never_reaches_the_standard_output` in a child process:
-/// drives the real gateway bar as if the error stream were a terminal.
-#[test]
-fn child_drives_the_real_progress_bar() {
-    if std::env::var_os(CHILD).is_none() {
-        return;
-    }
-    let mut progress = ReportGateway::progress(true);
-    progress.start(TOTAL);
-    for _ in 0..TOTAL {
-        progress.step("N01", "src/auth/login.rs");
-    }
-    progress.finish();
-}
-
-/// Progress on a terminal: the standard output holds no progress.
+/// Progress on a terminal: the standard output holds no progress. The real
+/// bar draws to the process error stream, which a test cannot make a
+/// terminal, so this reads the code that picks the stream: the gateway's
+/// `progress` and the indicatif adapter take the error stream and never name
+/// the standard output.
 #[test]
 fn progress_never_reaches_the_standard_output() {
-    let output = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "child_drives_the_real_progress_bar",
-            "--nocapture",
-        ])
-        .env(CHILD, "1")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
-    let stdout = String::from_utf8_lossy(&output.stdout);
+    let root = env!("CARGO_MANIFEST_DIR");
+    let adapter = std::fs::read_to_string(format!(
+        "{root}/src/adapters/secondary/progress/indicatif/indicatif_progress.rs"
+    ))
+    .unwrap();
+    let gateway = std::fs::read_to_string(format!(
+        "{root}/src/adapters/primary/report/gateway/report_gateway.rs"
+    ))
+    .unwrap();
+    let progress_fn = gateway
+        .split("pub fn progress(")
+        .nth(1)
+        .and_then(|rest| rest.split("\n    }").next())
+        .expect("no ReportGateway::progress");
+
     assert!(
-        !stdout.contains("checking") && !stdout.contains("/200"),
-        "progress reached the standard output: {stdout:?}"
+        adapter.contains("ProgressDrawTarget::stderr()"),
+        "the adapter does not draw to the error stream"
     );
+    assert!(
+        progress_fn.contains("IndicatifProgress::stderr("),
+        "the gateway's progress does not use the error-stream adapter"
+    );
+    for (name, code) in [
+        ("adapter", adapter.as_str()),
+        ("gateway progress", progress_fn),
+    ] {
+        assert!(
+            !code.contains("stdout"),
+            "the {name} names the standard output"
+        );
+    }
 }

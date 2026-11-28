@@ -51,7 +51,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 | Colour only on a terminal | A file gets plain text | component |
 | Colour only on a terminal | The no-colour variable wins over a terminal | unit |
 | Colour only on a terminal | Colour can be forced | unit |
-| Progress on the error stream | Progress on a terminal | integration (indicatif adapter, in-memory terminal; a child-process test checks that stdout stays empty) |
+| Progress on the error stream | Progress on a terminal | integration (indicatif adapter, in-memory terminal; a code scan checks that the bar takes stderr and never names stdout) |
 | Progress on the error stream | No progress in a pipe | integration |
 | Quiet and verbose output | Quiet prints the summary only | component |
 | Quiet and verbose output | Verbose lists the calls | component |

@@ -1,0 +1,56 @@
+title: smartsa LLM check messages (mock)
+template: report
+sub: the new lines llm-check adds to the terminal; the report itself is the agreed text-report mock; invented values only
+blocks:
+  - kind: box
+    title: "Colours (only when the error stream is a terminal)"
+    blocks:
+      - kind: table
+        columns: ["Part", "Look"]
+        rows:
+          - ["error:", "red bold (as today)"]
+          - ["hint:", "cyan (as today)"]
+          - ["warning:", "yellow bold"]
+          - ["the address, model or file at fault", "bold"]
+  - kind: box
+    title: "No model server: smartsa --base main"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          error: cannot reach the LLM server at http://localhost:11434/v1
+          hint: start the server, or set settings.llm_url (--llm-url) to its address
+      - kind: alert
+        tone: info
+        text: "Exit code 2. Shown only when at least one pair must be asked; a run that answers everything from the cache needs no server."
+  - kind: box
+    title: "Unknown model: smartsa --model qwen-typo"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          error: the LLM server at http://localhost:11434/v1 has no model qwen-typo
+          hint: pick one of: qwen2.5-coder-14b-instruct-mlx, qwen2.5-7b-instruct-mlx (settings.model, --model)
+      - kind: alert
+        tone: info
+        text: "Exit code 2. The hint lists at most 5 model ids the server reports."
+  - kind: box
+    title: "Broken cache: the run goes on"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          warning: the result cache .smartsa/cache/verdicts.sqlite cannot be used (file is not a database); running without it
+          SmartSA 0.4.0 · main...feat/login · 3 files · 5 pieces · 2 rules · qwen2.5-coder-14b-instruct-mlx
+
+          src/auth/login.rs
+            42:5  [error]  N01  Query method with a side effect
+                  fn is_valid(&mut self)
+                  → the name promises a check, but the method also resets the counter
+
+          ────────────────────────────────────────────────────────────
+          [error] 1 error   [warn] 0 warnings   [hint] 0 hints     1 file · 7 calls · 1 unchecked · 14s
+          exit 1: an error finding (--fail-on error)
+      - kind: alert
+        tone: info
+        text: "The warning goes to the error stream, the report to the standard output. A cache of a newer smartsa gives: warning: the result cache <path> was written by a newer smartsa; running without it."

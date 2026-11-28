@@ -67,7 +67,7 @@ smartsa/smartsa/components/
 | diff file, stdin | the given patch, no git call | working tree; a missing file is an error |
 | every file | `git ls-files -z`, every line changed | working tree |
 
-- Each ref is checked first with `git rev-parse --verify --quiet <ref>^{commit}`, so the error names the ref; a failing `rev-parse --show-toplevel` gives "not a git repository".
+- Each ref is checked first with `git rev-parse --verify --quiet <ref>^{commit}`, so the error names the ref; a failing `rev-parse --show-toplevel` gives "not a git repository"; any other failing git call gives `git <command> failed: <git's reason>` with a hint.
 - A hunk `+c,0` (removal only) marks line `c` (the line above the removal), or line 1 when `c` is 0.
 - Text that is not UTF-8 or holds a NUL byte counts as binary: the file is dropped.
 - `exclude_paths` and `--exclude` are compiled once into a `globset::GlobSet` with `literal_separator(true)` (`*` stays in one folder, `**` crosses folders) and matched against the repository-relative path.

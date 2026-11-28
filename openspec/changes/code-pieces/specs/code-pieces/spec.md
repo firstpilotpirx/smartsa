@@ -216,7 +216,7 @@ The dry run output SHALL be coloured only when the standard output is a terminal
 - **THEN** the output holds colour codes
 
 ### Requirement: A dry run that cannot read the code fails
-A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint line, when a mode that reads git runs outside a git repository, when a ref of the mode is unknown, when a diff cannot be read or names a file missing from the working tree, or when a rule's regex or glob does not compile; the error SHALL name the ref, file, or rule and key at fault.
+A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint line, when a mode that reads git runs outside a git repository, when a ref of the mode is unknown, when a diff cannot be read or names a file missing from the working tree, or when a rule's regex or glob, or a glob of the excluded paths, does not compile; the error SHALL name the ref, file, or rule and key at fault (`settings.exclude_paths[N]` for an excluded-path glob).
 
 #### Scenario: Outside a git repository the dry run fails
 - **GIVEN** a folder with a valid settings file that is not a git repository

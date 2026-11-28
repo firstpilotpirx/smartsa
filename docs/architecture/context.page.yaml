@@ -41,10 +41,9 @@ blocks:
         columns: ["In scope", "Out of scope"]
         rows:
           - ["Diff of a branch against the branch it started from (e.g. main, develop)", "Rules a regex or AST can check: the regular linters do them"]
-          - ["Diff between two commits", "A GUI: SmartSA is a CLI only"]
+          - ["Diff between any two refs: two commits, two branches, a tag and a branch, two tags", "A GUI: SmartSA is a CLI only"]
           - ["All code of the repository (slow, but kept)", "C++"]
-          - ["Uncommitted changes (working tree against HEAD)", ""]
-          - ["Staged changes (for a pre-commit hook)", ""]
+          - ["Uncommitted changes: all (working tree against HEAD), staged only, unstaged only", ""]
           - ["The last commit (HEAD against its parent)", ""]
           - ["A ready diff from a file or stdin, no git needed", ""]
           - ["Pick the rules per piece by regex on its name and text", ""]

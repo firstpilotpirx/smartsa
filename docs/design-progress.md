@@ -29,7 +29,7 @@ Nothing postponed yet.
 2026-11-28 — the design language is Rust, from AGENTS.md (system)
 2026-11-28 — actors: a developer and a CI pipeline, both run the CLI (L1 System Context)
 2026-11-28 — check modes: a branch against its base branch, two commits, all code of the repository (L1 System Context)
-2026-11-28 — more check modes: uncommitted changes, staged changes, the last commit, a diff from a file or stdin (L1 System Context)
+2026-11-28 — more check modes: uncommitted changes (all, staged, unstaged), the last commit, a diff between any two refs (commits, branches, tags), a diff from a file or stdin; more modes later (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
 
 ## Review

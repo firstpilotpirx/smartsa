@@ -1,0 +1,124 @@
+title: smartsa text report (mock)
+template: report
+sub: the report, the progress bar and the exit line of text-report; invented findings only
+blocks:
+  - kind: box
+    title: "Colours (only when the output is a terminal)"
+    blocks:
+      - kind: table
+        columns: ["Part", "Look"]
+        rows:
+          - ["SmartSA and the version", "bold magenta"]
+          - ["the rest of the header line", "dim"]
+          - ["file path", "bold cyan, a blank line before each file"]
+          - ["line:column", "dim, padded to one column per file"]
+          - ["✗ error", "red bold"]
+          - ["⚠ warning", "yellow"]
+          - ["● hint", "blue"]
+          - ["rule id", "bold; the rule name plain"]
+          - ["quote", "the code, underlined"]
+          - ["→ reason", "plain"]
+          - ["separator", "dim"]
+          - ["summary counts", "in their severity colours; files, calls, cache hits, unchecked and time dim"]
+          - ["exit line", "exit 1 red bold, exit 0 green; the reason dim"]
+          - ["✓ no findings", "green"]
+          - ["progress bar (stderr)", "spinner cyan, bar cyan on dim, counts plain, rule and file dim, ETA dim"]
+  - kind: box
+    title: "On a terminal: smartsa --base main"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.2.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder-14b-instruct-mlx
+          ⠋ checking  ██████░░░░  128/200  N01 · src/auth/login.rs  ETA 1m12s
+
+          src/auth/login.rs
+            42:5   ✗ error    N01  Query method with a side effect
+                   fn is_valid(&mut self)
+                   → the name promises a check, but the method also resets the counter
+            87:12  ⚠ warning  C06  Copy-paste with an incomplete replacement
+                   user.email = other.name
+                   → the copied line still uses name where email was meant
+
+          src/billing/invoice.go
+            15:2   ● hint     U02  Mixed units of measurement
+                   timeout := 30 * time.Millisecond + retryDelaySec
+                   → milliseconds and seconds are added together
+
+          ────────────────────────────────────────────────────────────
+          ✗ 1 error   ⚠ 1 warning   ● 1 hint     2 files · 200 calls · 150 cached · 3 unchecked · 2m05s
+          exit 1: an error finding (--fail-on error)
+      - kind: alert
+        tone: info
+        text: "The progress line is on stderr and is cleared when the checks end; the report itself is on stdout."
+  - kind: box
+    title: "To a file or a pipe: smartsa --base main > report.txt"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.2.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder-14b-instruct-mlx
+
+          src/auth/login.rs
+            42:5   [error]  N01  Query method with a side effect
+                   fn is_valid(&mut self)
+                   → the name promises a check, but the method also resets the counter
+            87:12  [warn]   C06  Copy-paste with an incomplete replacement
+                   user.email = other.name
+                   → the copied line still uses name where email was meant
+
+          src/billing/invoice.go
+            15:2   [hint]   U02  Mixed units of measurement
+                   timeout := 30 * time.Millisecond + retryDelaySec
+                   → milliseconds and seconds are added together
+
+          ────────────────────────────────────────────────────────────
+          [error] 1 error   [warn] 1 warning   [hint] 1 hint     2 files · 200 calls · 150 cached · 3 unchecked · 2m05s
+          exit 1: an error finding (--fail-on error)
+  - kind: box
+    title: "No findings"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.2.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder-14b-instruct-mlx
+
+          ✓ no findings in 34 pieces
+
+          ────────────────────────────────────────────────────────────
+          ✗ 0 errors   ⚠ 0 warnings   ● 0 hints     0 files · 200 calls · 1m48s
+          exit 0: no finding at or above error (--fail-on error)
+      - kind: alert
+        tone: info
+        text: "Without colour the mark is [ok] instead of ✓."
+  - kind: box
+    title: "--quiet"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          ✗ 1 error   ⚠ 1 warning   ● 1 hint     2 files · 200 calls · 150 cached · 3 unchecked · 2m05s
+  - kind: box
+    title: "--verbose (the part added before the separator)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          calls
+            N01  src/auth/login.rs:40       1.2s
+            C06  src/auth/login.rs:80       cached
+            U02  src/billing/invoice.go:10  0.9s
+            D01  src/billing/invoice.go:10  unchecked
+      - kind: alert
+        tone: info
+        text: "One line per model call: rule, file and first line of the piece, then its time, cached, or unchecked; dim except the rule id."
+  - kind: box
+    title: "Exit line by --fail-on"
+    blocks:
+      - kind: table
+        columns: ["Findings", "--fail-on", "Exit line"]
+        rows:
+          - ["1 warning", "warning", "exit 1: a warning finding (--fail-on warning)"]
+          - ["1 warning", "error", "exit 0: no finding at or above error (--fail-on error)"]
+          - ["1 hint", "hint", "exit 1: a hint finding (--fail-on hint)"]
+          - ["1 error", "never", "exit 0: --fail-on never"]

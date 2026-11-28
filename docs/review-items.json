@@ -1,7 +1,7 @@
 {
   "pages": {
     "architecture/context.page.yaml": {
-      "source": "8c3a808c6b",
+      "source": "c0848af8c5",
       "items": [
         ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
         ["box-1/n/ci", "9f7f9906e8", "box", "CI pipeline"],
@@ -16,24 +16,23 @@
         ["t/top/tr2", "2c5eaa9a26", "row", "LLM server | OpenAI-compatible HTTP API | SmartSA calls | local (e.g. Ollama) o…"],
         ["t/top/tr3", "eeee4f868e", "row", "CI pipeline | runs the CLI | calls SmartSA | the checked project"],
         ["t/top/tr4", "7bf04bdcb1", "row", "Diff of a branch against the branch it started from (e.g. main, develop) | Rule…"],
-        ["t/top/tr5", "6f86ef9654", "row", "Diff between two commits | A GUI: SmartSA is a CLI only"],
+        ["t/top/tr5", "2a9bae4257", "row", "Diff between any two refs: two commits, two branches, a tag and a branch, two t…"],
         ["t/top/tr6", "d5971a5e60", "row", "All code of the repository (slow, but kept) | C++"],
-        ["t/top/tr7", "f44777b32e", "row", "Uncommitted changes (working tree against HEAD) | "],
-        ["t/top/tr8", "82587ce47a", "row", "Staged changes (for a pre-commit hook) | "],
-        ["t/top/tr9", "86f3a203db", "row", "The last commit (HEAD against its parent) | "],
-        ["t/top/tr10", "8c8e36d3ba", "row", "A ready diff from a file or stdin, no git needed | "],
-        ["t/top/tr11", "c27c356a0b", "row", "Pick the rules per piece by regex on its name and text | "],
-        ["t/top/tr12", "a598636826", "row", "One model call per piece + rule: yes/no, a reason only on a violation | "],
-        ["t/top/tr13", "a078d6657e", "row", "Any LLM server with an OpenAI-compatible API, local or cloud | "],
-        ["t/top/tr14", "9d87271ad2", "row", "Languages of the stack: Java, Go, Rust, Python, TypeScript | "],
-        ["t/top/tr15", "fcefc1ec6e", "row", "Developer | person | check their changes before a commit or a PR"],
-        ["t/top/tr16", "7230685751", "row", "CI pipeline | system | check a PR after the regular linters, through the CLI"],
-        ["t/top/tr17", "38822638e4", "row", "Model size | 7–14 | billion parameters"],
-        ["t/top/tr18", "911e58f5bd", "row", "Piece size (shared limit) | 3–120 | lines"],
-        ["t/top/tr19", "f0cd3c37e9", "row", "Rules in a config | 10–500+ | rules"],
-        ["t/top/tr20", "674b4d710e", "row", "Start rules | 10 | rules"],
-        ["t/top/tr21", "748b4dc6d4", "row", "Model temperature | 0 | "],
-        ["t/top/tr22", "2ad215244d", "row", "Calls for 20 changed methods × 10 rules | up to 200 | model calls"]
+        ["t/top/tr7", "8374dc417c", "row", "Uncommitted changes: all (working tree against HEAD), staged only, unstaged onl…"],
+        ["t/top/tr8", "86f3a203db", "row", "The last commit (HEAD against its parent) | "],
+        ["t/top/tr9", "8c8e36d3ba", "row", "A ready diff from a file or stdin, no git needed | "],
+        ["t/top/tr10", "c27c356a0b", "row", "Pick the rules per piece by regex on its name and text | "],
+        ["t/top/tr11", "a598636826", "row", "One model call per piece + rule: yes/no, a reason only on a violation | "],
+        ["t/top/tr12", "a078d6657e", "row", "Any LLM server with an OpenAI-compatible API, local or cloud | "],
+        ["t/top/tr13", "9d87271ad2", "row", "Languages of the stack: Java, Go, Rust, Python, TypeScript | "],
+        ["t/top/tr14", "fcefc1ec6e", "row", "Developer | person | check their changes before a commit or a PR"],
+        ["t/top/tr15", "7230685751", "row", "CI pipeline | system | check a PR after the regular linters, through the CLI"],
+        ["t/top/tr16", "38822638e4", "row", "Model size | 7–14 | billion parameters"],
+        ["t/top/tr17", "911e58f5bd", "row", "Piece size (shared limit) | 3–120 | lines"],
+        ["t/top/tr18", "f0cd3c37e9", "row", "Rules in a config | 10–500+ | rules"],
+        ["t/top/tr19", "674b4d710e", "row", "Start rules | 10 | rules"],
+        ["t/top/tr20", "748b4dc6d4", "row", "Model temperature | 0 | "],
+        ["t/top/tr21", "2ad215244d", "row", "Calls for 20 changed methods × 10 rules | up to 200 | model calls"]
       ]
     },
     "index.page.yaml": {

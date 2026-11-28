@@ -21,7 +21,10 @@ blocks:
           - title: "L2 Container: the apps and stores SmartSA runs as"
   - kind: box
     title: "Later, not now"
-    text: "Nothing postponed yet."
+    blocks:
+      - kind: list
+        items:
+          - title: "Post findings as review comments on GitHub PRs and GitLab MRs (a later version)"
   - kind: box
     title: "Data"
     blocks:

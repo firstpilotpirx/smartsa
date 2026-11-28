@@ -74,24 +74,21 @@
       ]
     },
     "architecture/overview.page.yaml": {
-      "source": "8eadbe48e4",
+      "source": "feca4aa08e",
       "items": [
         ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
         ["box-1/n/ci", "9f7f9906e8", "box", "CI pipeline"],
-        ["box-1/n/cfg", "f6edc33565", "box", "smartsa.yaml"],
         ["box-1/n/cli", "bde0691a26", "box", "smartsa CLI"],
         ["box-1/n/llm", "4dde4519e6", "box", "LLM server"],
-        ["box-1/n/git", "d6cc05c398", "box", "Git repository"],
+        ["box-1/n/git", "ec36e1eb1c", "box", "Git repository"],
         ["box-1/n/cache", "b461e1cd3d", "box", "Result cache"],
         ["box-1/l/dev>cli", "a742f6bdb0", "arrow", "Developer → smartsa CLI: runs, reads the coloured report [CLI, terminal]"],
         ["box-1/l/ci>cli", "c8ab35cfc2", "arrow", "CI pipeline → smartsa CLI: runs, reads exit code [CLI]"],
-        ["box-1/l/cli>cfg", "d1175afcd5", "arrow", "smartsa CLI → smartsa.yaml: reads rules and settings [file]"],
-        ["box-1/l/cli>git", "9f9d9ac52b", "arrow", "smartsa CLI → Git repository: reads diff and code [git]"],
+        ["box-1/l/cli>git", "32d05bdc8f", "arrow", "smartsa CLI → Git repository: reads diff, code, smartsa.yaml [git, files]"],
         ["box-1/l/cli>cache", "791488097c", "arrow", "smartsa CLI → Result cache: reads and writes verdicts [file]"],
         ["box-1/l/cli>llm", "12edab6e2a", "arrow", "smartsa CLI → LLM server: one yes/no question per piece + rule [HTTP, OpenAI-co…"],
         ["t/top/tr1", "3e2fd4a4ce", "row", "smartsa CLI | app (one binary, runs and exits) | Rust, clap | reads the diff an…"],
-        ["t/top/tr2", "285cd471d6", "row", "Result cache | store, ours | file or SQLite, not decided | skips a piece + rule…"],
-        ["t/top/tr3", "57d9d13a90", "row", "smartsa.yaml | file, the checked project's | YAML | the rules and settings the …"]
+        ["t/top/tr2", "285cd471d6", "row", "Result cache | store, ours | file or SQLite, not decided | skips a piece + rule…"]
       ]
     },
     "index.page.yaml": {

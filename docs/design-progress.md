@@ -40,6 +40,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — every C4 level is drawn, L0 and L2 too, even when it repeats the level above (system)
 2026-11-28 — L2: one smartsa CLI binary plus its own result cache; it reads smartsa.yaml and git from the checked project (L2 Container)
 2026-11-28 — L0: the regular linters run first, then SmartSA; SmartSA uses the LLM server and git; GitHub and GitLab later (L0 System Landscape)
+2026-11-28 — L2 follows the C4 standard: only containers (the CLI, the result cache) inside the boundary; smartsa.yaml stays in the Git repository box (L2 Container)
 
 ## Review
 

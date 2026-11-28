@@ -1,0 +1,4 @@
+depends_on:
+  - change: llm-check
+    why: needs the full run to test end to end
+priority: normal

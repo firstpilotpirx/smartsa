@@ -41,15 +41,15 @@ Needs: 2
 Files: `smartsa/smartsa/components/report-writer/src/core/` (colour decision, glyphs), `src/adapters/secondary/text/ansi/`, `src/adapters/primary/report/gateway/`, `tests/features/component/report.feature`, `tests/steps/`
 Needs: 3
 
-- [ ] 4.1 Red: component scenario "A terminal gets colour and symbols"
-- [ ] 4.2 Green: the owo-colors adapter mapping each role to the agreed mock's colours; glyphs `✗ ⚠ ● ✓` with colour
-- [ ] 4.3 Red: component scenario "A file gets plain text"
-- [ ] 4.4 Green: colour decision from `ColorChoice`, environment and the stdout terminal flag (order of command-line's `use_color`); `[error] [warn] [hint] [ok]` without colour
-- [ ] 4.5 Red: unit test "The no-colour variable wins over a terminal" (also `TERM=dumb` and `FORCE_COLOR=1`)
-- [ ] 4.6 Green: make it pass
-- [ ] 4.7 Red: unit test "Colour can be forced"
-- [ ] 4.8 Green: make it pass
-- [ ] 4.9 Commit the group
+- [x] 4.1 Red: component scenario "A terminal gets colour and symbols"
+- [x] 4.2 Green: the owo-colors adapter mapping each role to the agreed mock's colours; glyphs `✗ ⚠ ● ✓` with colour
+- [x] 4.3 Red: component scenario "A file gets plain text"
+- [x] 4.4 Green: colour decision from `ColorChoice`, environment and the stdout terminal flag (order of command-line's `use_color`); `[error] [warn] [hint] [ok]` without colour
+- [x] 4.5 Red: unit test "The no-colour variable wins over a terminal" (also `TERM=dumb` and `FORCE_COLOR=1`)
+- [x] 4.6 Green: make it pass
+- [x] 4.7 Red: unit test "Colour can be forced"
+- [x] 4.8 Green: make it pass
+- [x] 4.9 Commit the group
 
 ## 5. Progress on the error stream
 

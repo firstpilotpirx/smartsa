@@ -27,3 +27,17 @@ Feature: Report
       When the report is written
       Then the report shows a line saying no findings in 34 pieces
       And the exit line gives exit code 0
+
+  Rule: Colour only on a terminal
+
+    Scenario: A terminal gets colour and symbols
+      Given a finished check with one error, one warning and one hint
+      When the report is written to a terminal
+      Then the report holds colour codes
+      And the severities show as the symbols for error, warning and hint
+
+    Scenario: A file gets plain text
+      Given a finished check with one error, one warning and one hint
+      When the report is written to a file
+      Then the report holds no colour codes
+      And the severities show as [error], [warn] and [hint]

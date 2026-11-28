@@ -1,7 +1,8 @@
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use report_writer::{
-    FailOn, Finding, ReportExit, ReportGateway, ReportRequest, RunCounts, RunFacts, Severity,
+    ColorChoice, FailOn, Finding, ReportExit, ReportGateway, ReportRequest, RunCounts, RunFacts, Severity,
 };
 
 /// Which infra a target runs the scenarios on.
@@ -25,6 +26,9 @@ pub struct ReportWorld {
     pub counts: RunCounts,
     pub duration: Duration,
     pub fail_on: FailOn,
+    pub color: ColorChoice,
+    pub env: BTreeMap<String, String>,
+    pub stdout_is_terminal: bool,
     pub exit: Option<ReportExit>,
     /// The written report text.
     pub output: Option<String>,
@@ -50,6 +54,9 @@ impl ReportWorld {
             },
             duration: Duration::from_secs(108),
             fail_on: FailOn::Error,
+            color: ColorChoice::Auto,
+            env: BTreeMap::new(),
+            stdout_is_terminal: false,
             exit: None,
             output: None,
         }
@@ -98,6 +105,9 @@ impl ReportWorld {
             counts: self.counts,
             duration: self.duration,
             fail_on: self.fail_on,
+            color: self.color,
+            env: self.env.clone(),
+            stdout_is_terminal: self.stdout_is_terminal,
         };
         let mut buffer = Vec::new();
         let exit = ReportGateway::write(&request, &mut buffer).expect("the report was written");

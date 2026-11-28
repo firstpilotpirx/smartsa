@@ -39,6 +39,7 @@ fn text(findings: &[Finding], counts: RunCounts) -> Vec<String> {
         counts,
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
+        color: false,
     };
     layout(&content).lines_text()
 }
@@ -87,6 +88,7 @@ fn a_clean_check_shows_the_no_findings_line() {
         },
         duration: Duration::from_secs(108),
         fail_on: FailOn::Error,
+        color: false,
     };
     let separator = "─".repeat(60);
     assert_eq!(
@@ -115,6 +117,7 @@ fn one_piece_is_singular() {
         counts: counts(0, 0),
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
+        color: false,
     };
     let lines = layout(&content).lines_text();
     assert_eq!(lines[2], "[ok] no findings in 1 piece");
@@ -130,4 +133,39 @@ fn nothing_cached_and_nothing_unchecked_is_left_out() {
     assert!(!summary.contains("cached"), "{summary}");
     assert!(!summary.contains("unchecked"), "{summary}");
     assert!(summary.ends_with("1 file · 5 calls · 48s"), "{summary}");
+}
+
+#[test]
+fn colour_shows_symbols() {
+    let facts = facts();
+    let findings = [
+        finding("a.rs", 7, Severity::Error),
+        finding("a.rs", 8, Severity::Warning),
+    ];
+    let content = ReportContent {
+        facts: &facts,
+        findings: &findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+    };
+    let lines = layout(&content).lines_text();
+    assert_eq!(lines[3], "  7:3  ✗ error    N01  A rule");
+    assert_eq!(lines[6], "  8:3  ⚠ warning  N01  A rule");
+    assert!(lines[11].starts_with("✗ 1 error   ⚠ 1 warning   ● 0 hints     "), "{}", lines[11]);
+}
+
+#[test]
+fn colour_marks_a_clean_check_with_a_tick() {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+    };
+    assert_eq!(layout(&content).lines_text()[2], "✓ no findings in 3 pieces");
 }

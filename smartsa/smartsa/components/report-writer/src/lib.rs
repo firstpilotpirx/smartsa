@@ -11,6 +11,7 @@ pub mod core;
 
 pub use adapters::primary::report::gateway::report_gateway::ReportGateway;
 pub use adapters::primary::report::gateway::report_request::ReportRequest;
+pub use core::domain::color_choice::ColorChoice;
 pub use core::domain::fail_on::FailOn;
 pub use core::domain::finding::Finding;
 pub use core::domain::report_exit::ReportExit;

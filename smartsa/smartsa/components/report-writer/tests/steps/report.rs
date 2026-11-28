@@ -248,3 +248,90 @@ fn exit_line(world: &mut ReportWorld) {
         Some(format!("exit 1: an error finding (--fail-on {level})").as_str())
     );
 }
+
+// ---- Colour ----
+
+/// The severity marks the report shows with colour, in the order error,
+/// warning, hint.
+const SYMBOLS: [&str; 3] = ["✗ error", "⚠ warning", "● hint"];
+const LABELS: [&str; 3] = ["[error]", "[warn]", "[hint]"];
+const ESC: &str = "\x1b[";
+
+/// The report with every colour code taken out.
+fn without_codes(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(ESC) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + ESC.len()..];
+        let end = after.find('m').map_or(after.len(), |i| i + 1);
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Each finding line's mark, after its position, codes taken out.
+fn finding_marks(world: &ReportWorld) -> Vec<String> {
+    let text = without_codes(world.output.as_deref().expect("the report was written"));
+    let mut findings = world.findings.clone();
+    findings.sort_by(|a, b| (&a.path, a.line, a.column).cmp(&(&b.path, b.line, b.column)));
+    let lines: Vec<&str> = text.lines().collect();
+    findings
+        .iter()
+        .map(|finding| {
+            let line = lines[finding_line(&lines, finding)];
+            line[format!("  {}:{}", finding.line, finding.column).len()..]
+                .trim_start()
+                .to_owned()
+        })
+        .collect()
+}
+
+fn assert_marks(world: &ReportWorld, marks: [&str; 3]) {
+    let shown = finding_marks(world);
+    for (rest, mark) in shown.iter().zip(marks) {
+        assert!(rest.starts_with(mark), "{rest:?} does not start with {mark:?}");
+    }
+}
+
+#[given("a finished check with one error, one warning and one hint")]
+fn one_of_each(world: &mut ReportWorld) {
+    world.add_finding(Severity::Error);
+    world.add_finding(Severity::Warning);
+    world.add_finding(Severity::Hint);
+}
+
+#[when("the report is written to a terminal")]
+fn written_to_terminal(world: &mut ReportWorld) {
+    world.stdout_is_terminal = true;
+    world.write();
+}
+
+#[when("the report is written to a file")]
+fn written_to_file(world: &mut ReportWorld) {
+    world.stdout_is_terminal = false;
+    world.write();
+}
+
+#[then("the report holds colour codes")]
+fn holds_codes(world: &mut ReportWorld) {
+    let text = world.output.as_deref().expect("the report was written");
+    assert!(text.contains(ESC), "no colour codes in:\n{text}");
+}
+
+#[then("the report holds no colour codes")]
+fn holds_no_codes(world: &mut ReportWorld) {
+    let text = world.output.as_deref().expect("the report was written");
+    assert!(!text.contains(ESC), "colour codes in:\n{text:?}");
+}
+
+#[then("the severities show as the symbols for error, warning and hint")]
+fn shows_symbols(world: &mut ReportWorld) {
+    assert_marks(world, SYMBOLS);
+}
+
+#[then("the severities show as [error], [warn] and [hint]")]
+fn shows_labels(world: &mut ReportWorld) {
+    assert_marks(world, LABELS);
+}

@@ -1,5 +1,7 @@
+use std::collections::BTreeMap;
 use std::time::Duration;
 
+use crate::core::domain::color_choice::ColorChoice;
 use crate::core::domain::fail_on::FailOn;
 use crate::core::domain::finding::Finding;
 use crate::core::domain::run_counts::RunCounts;
@@ -13,4 +15,9 @@ pub struct ReportRequest {
     pub counts: RunCounts,
     pub duration: Duration,
     pub fail_on: FailOn,
+    /// The merged colour setting (the no-colour option maps to `Never`).
+    pub color: ColorChoice,
+    /// The process environment, for `NO_COLOR`, `FORCE_COLOR` and `TERM`.
+    pub env: BTreeMap<String, String>,
+    pub stdout_is_terminal: bool,
 }

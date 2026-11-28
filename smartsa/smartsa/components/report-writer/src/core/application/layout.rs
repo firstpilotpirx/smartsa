@@ -28,15 +28,35 @@ pub struct ReportContent<'a> {
     pub counts: RunCounts,
     pub duration: Duration,
     pub fail_on: FailOn,
+    /// Whether the writer colours the report: then the marks are symbols.
+    pub color: bool,
 }
 
-/// The severity mark of the plain report.
-fn severity_label(severity: Severity) -> &'static str {
-    match severity {
-        Severity::Error => "[error]",
-        Severity::Warning => "[warn]",
-        Severity::Hint => "[hint]",
+/// The severity mark: a symbol with colour, a bracketed word without.
+fn severity_mark(severity: Severity, color: bool) -> &'static str {
+    match (severity, color) {
+        (Severity::Error, true) => "✗",
+        (Severity::Warning, true) => "⚠",
+        (Severity::Hint, true) => "●",
+        (Severity::Error, false) => "[error]",
+        (Severity::Warning, false) => "[warn]",
+        (Severity::Hint, false) => "[hint]",
     }
+}
+
+/// The severity of a finding line: the symbol and the word with colour,
+/// the bracketed word alone without.
+fn severity_label(severity: Severity, color: bool) -> String {
+    let mark = severity_mark(severity, color);
+    if color {
+        format!("{mark} {}", severity.as_str())
+    } else {
+        mark.to_owned()
+    }
+}
+
+fn ok_mark(color: bool) -> &'static str {
+    if color { "✓" } else { "[ok]" }
 }
 
 fn plural(count: u64, word: &str) -> String {
@@ -80,7 +100,7 @@ struct Widths {
 }
 
 impl Widths {
-    fn of(findings: &[Finding]) -> Self {
+    fn of(findings: &[Finding], color: bool) -> Self {
         let position = findings
             .iter()
             .map(|f| position(f).chars().count())
@@ -88,7 +108,7 @@ impl Widths {
             .unwrap_or(0);
         let severity = SEVERITIES
             .iter()
-            .map(|s| severity_label(*s).chars().count())
+            .map(|s| severity_label(*s, color).chars().count())
             .max()
             .unwrap_or(0);
         Self {
@@ -102,15 +122,16 @@ impl Widths {
     }
 }
 
-fn finding_lines(finding: &Finding, widths: &Widths) -> [Line; 3] {
+fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> [Line; 3] {
+    let label = severity_label(finding.severity, color);
     let indent = widths.detail_indent();
     [
         vec![
             Span::new(INDENT, Role::Plain),
             Span::new(padded(&position(finding), widths.position), Role::Position),
-            Span::new(severity_label(finding.severity), Role::Severity(finding.severity)),
+            Span::new(label.clone(), Role::Severity(finding.severity)),
             Span::new(
-                " ".repeat(widths.severity - severity_label(finding.severity).chars().count()),
+                " ".repeat(widths.severity - label.chars().count()),
                 Role::Plain,
             ),
             Span::new(finding.rule_id.clone(), Role::RuleId),
@@ -154,7 +175,7 @@ fn summary(content: &ReportContent<'_>, files: usize) -> Line {
         line.push(Span::new(
             format!(
                 "{} {}",
-                severity_label(severity),
+                severity_mark(severity, content.color),
                 plural(count as u64, severity.as_str())
             ),
             Role::Severity(severity),
@@ -213,12 +234,12 @@ fn exit_line(content: &ReportContent<'_>) -> Line {
 }
 
 /// The line of a check with no finding: the ok mark and the piece count.
-fn no_findings(facts: &RunFacts) -> Line {
+fn no_findings(facts: &RunFacts, color: bool) -> Line {
     vec![
-        Span::new("[ok]", Role::Ok),
+        Span::new(ok_mark(color), Role::Ok),
         Span::new(
             format!(" no findings in {}", plural(facts.pieces, "piece")),
-            Role::Plain,
+            Role::Ok,
         ),
     ]
 }
@@ -226,18 +247,18 @@ fn no_findings(facts: &RunFacts) -> Line {
 /// Lays out the text report of a finished check.
 #[must_use]
 pub fn layout(content: &ReportContent<'_>) -> Report {
-    let widths = Widths::of(content.findings);
+    let widths = Widths::of(content.findings, content.color);
     let files = by_file(content.findings);
     let mut lines = vec![header(content.facts)];
     if files.is_empty() {
         lines.push(Vec::new());
-        lines.push(no_findings(content.facts));
+        lines.push(no_findings(content.facts, content.color));
     }
     for (path, findings) in &files {
         lines.push(Vec::new());
         lines.push(vec![Span::new(*path, Role::Path)]);
         for finding in findings {
-            lines.extend(finding_lines(finding, &widths));
+            lines.extend(finding_lines(finding, &widths, content.color));
         }
     }
     lines.push(Vec::new());

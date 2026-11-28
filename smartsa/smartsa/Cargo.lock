@@ -961,6 +961,7 @@ version = "0.1.0"
 dependencies = [
  "cucumber",
  "futures",
+ "owo-colors",
 ]
 
 [[package]]

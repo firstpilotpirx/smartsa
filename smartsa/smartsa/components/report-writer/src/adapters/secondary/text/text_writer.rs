@@ -1,5 +1,6 @@
 use std::io::{self, Write};
 
+use super::ansi::ansi_painter::AnsiPainter;
 use super::plain::plain_painter::PlainPainter;
 use super::span_painter::SpanPainter;
 use crate::core::application::report_writer::ReportWriter;
@@ -22,6 +23,12 @@ impl TextWriter {
     #[must_use]
     pub fn plain() -> Self {
         Self::new(Box::new(PlainPainter))
+    }
+
+    /// A writer with terminal colour codes.
+    #[must_use]
+    pub fn ansi() -> Self {
+        Self::new(Box::new(AnsiPainter))
     }
 }
 

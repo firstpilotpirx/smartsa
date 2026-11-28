@@ -1,3 +1,4 @@
+pub mod color_choice;
 pub mod fail_on;
 pub mod finding;
 pub mod report;

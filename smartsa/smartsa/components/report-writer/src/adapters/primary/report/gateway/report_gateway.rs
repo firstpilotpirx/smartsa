@@ -2,6 +2,7 @@ use std::io::{self, Write};
 
 use super::report_request::ReportRequest;
 use crate::adapters::secondary::text::text_writer::TextWriter;
+use crate::core::application::color_decision::use_color;
 use crate::core::application::decide_exit::decide_exit;
 use crate::core::application::layout::{ReportContent, layout};
 use crate::core::application::report_writer::ReportWriter;
@@ -26,14 +27,21 @@ impl ReportGateway {
     /// # Errors
     /// When `out` fails.
     pub fn write(request: &ReportRequest, out: &mut dyn Write) -> io::Result<ReportExit> {
+        let color = use_color(request.color, &request.env, request.stdout_is_terminal);
         let content = ReportContent {
             facts: &request.facts,
             findings: &request.findings,
             counts: request.counts,
             duration: request.duration,
             fail_on: request.fail_on,
+            color,
         };
-        TextWriter::plain().write(&layout(&content), out)?;
+        let writer = if color {
+            TextWriter::ansi()
+        } else {
+            TextWriter::plain()
+        };
+        writer.write(&layout(&content), out)?;
         Ok(Self::exit(&request.findings, request.fail_on))
     }
 }

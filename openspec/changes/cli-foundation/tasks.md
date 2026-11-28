@@ -15,21 +15,21 @@ Needs: none
 Files: smartsa/smartsa/components/config-loader/, smartsa/smartsa/Cargo.lock
 Needs: 1
 
-- [ ] 2.1 Red: unit tests (sibling `*_test.rs` files) for `Origin` (its text: `default`, the file path, `env <VAR>`, `flag <--flag>`), `ConfigError` (each variant's key, origin, text and hint), `FailOn` and `ColorChoice`, `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf), the merge order of layers key by key, and the `ConfigLoader` use case with mocked `ConfigLayer` and `ConfigDecoder` ports (errors mapped to the layer of the key, unknown `--rule` id)
-- [ ] 2.2 Green: domain `Value`, `KeyPath`, `Origin`, `ConfigError`, `FailOn`, `ColorChoice`; application `ConfigLayer` and `ConfigDecoder` ports, `ConfigLoader`, `Loaded`
-- [ ] 2.3 Red: `defaults_integration_test.rs` and `yaml_file_integration_test.rs` (real temp files: valid file, missing file, duplicate rule id, API key in the file)
-- [ ] 2.4 Green: defaults layer and YAML file layer (`yaml_serde`), file path order `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`
-- [ ] 2.5 Red: `serde_decoder_integration_test.rs` (unknown key, missing rule field, bad value with the allowed values, `docs/smartsa.example.yaml` decodes); unit tests for the domain checks (language in two sets, `votes` ≥ 1, `lines.min` ≤ `lines.max`)
-- [ ] 2.6 Green: serde decoder with `deny_unknown_fields` and `serde_path_to_error`; domain `Config`, `Settings`, `Rule`, `LanguageSet` and their checks
-- [ ] 2.7 Red: `env_integration_test.rs` and `flags_integration_test.rs` (`SMARTSA_LLM_URL`, `SMARTSA_LINES__MAX`, `SMARTSA_RULES__N01__ENABLED`, skipped variables, `NO_COLOR`, unknown env key, named flags then `--set` in order, YAML values)
-- [ ] 2.8 Green: env layer and flags layer
-- [ ] 2.9 Red: unit tests for `Secret` (never prints its value) and the merged view printer (the `llm_api_key` line, multi-line as `<N lines>`, quoting, flow lists, column padding, key order)
-- [ ] 2.10 Green: `Secret`, the printer of design § `--print-config` output
-- [ ] 2.11 Red: `settings_gateway_integration_test.rs` for the primary gateway with a mocked `ConfigLoader`
-- [ ] 2.12 Green: the primary `settings/gateway` adapter
-- [ ] 2.13 Red: slice `tests/features/slice/settings.feature` (gateway → loader → decoder, layers over in-memory file text and an env map) and component `tests/features/component/settings.feature` (real layers over a temp folder and an env map), with the Config loader scenarios of design § Tests
-- [ ] 2.14 Green: make them pass
-- [ ] 2.15 Commit the group
+- [x] 2.1 Red: unit tests (sibling `*_test.rs` files) for `Origin` (its text: `default`, the file path, `env <VAR>`, `flag <--flag>`), `ConfigError` (each variant's key, origin, text and hint), `FailOn` and `ColorChoice`, `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf), the merge order of layers key by key, and the `ConfigLoader` use case with mocked `ConfigLayer` and `ConfigDecoder` ports (errors mapped to the layer of the key, unknown `--rule` id)
+- [x] 2.2 Green: domain `Value`, `KeyPath`, `Origin`, `ConfigError`, `FailOn`, `ColorChoice`; application `ConfigLayer` and `ConfigDecoder` ports, `ConfigLoader`, `Loaded`
+- [x] 2.3 Red: `defaults_integration_test.rs` and `yaml_file_integration_test.rs` (real temp files: valid file, missing file, duplicate rule id, API key in the file)
+- [x] 2.4 Green: defaults layer and YAML file layer (`yaml_serde`), file path order `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`
+- [x] 2.5 Red: `serde_decoder_integration_test.rs` (unknown key, missing rule field, bad value with the allowed values, `docs/smartsa.example.yaml` decodes); unit tests for the domain checks (language in two sets, `votes` ≥ 1, `lines.min` ≤ `lines.max`)
+- [x] 2.6 Green: serde decoder with `deny_unknown_fields` and `serde_path_to_error`; domain `Config`, `Settings`, `Rule`, `LanguageSet` and their checks
+- [x] 2.7 Red: `env_integration_test.rs` and `flags_integration_test.rs` (`SMARTSA_LLM_URL`, `SMARTSA_LINES__MAX`, `SMARTSA_RULES__N01__ENABLED`, skipped variables, `NO_COLOR`, unknown env key, named flags then `--set` in order, YAML values)
+- [x] 2.8 Green: env layer and flags layer
+- [x] 2.9 Red: unit tests for `Secret` (never prints its value) and the merged view printer (the `llm_api_key` line, multi-line as `<N lines>`, quoting, flow lists, column padding, key order)
+- [x] 2.10 Green: `Secret`, the printer of design § `--print-config` output
+- [x] 2.11 Red: `settings_gateway_integration_test.rs` for the primary gateway with a mocked `ConfigLoader`
+- [x] 2.12 Green: the primary `settings/gateway` adapter
+- [x] 2.13 Red: slice `tests/features/slice/settings.feature` (gateway → loader → decoder, layers over in-memory file text and an env map) and component `tests/features/component/settings.feature` (real layers over a temp folder and an env map), with the Config loader scenarios of design § Tests
+- [x] 2.14 Green: make them pass
+- [x] 2.15 Commit the group
 
 ## 3. Command line component
 

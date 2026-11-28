@@ -80,10 +80,28 @@ fn asks_for_version(world: &mut E2eWorld) {
     run(world, &["--version"]);
 }
 
-#[then(expr = "the output is the name {word} and the version {word}")]
-fn name_and_version(world: &mut E2eWorld, name: String, version: String) {
+/// The code workspace's manifest, which holds the release version.
+const CODE_MANIFEST: &str = include_str!("../../../smartsa/Cargo.toml");
+
+/// `[workspace.package] version` of the code workspace.
+fn release_version() -> String {
+    let mut in_package = false;
+    for line in CODE_MANIFEST.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_package = line == "[workspace.package]";
+        } else if in_package && let Some(rest) = line.strip_prefix("version") {
+            let value = rest.trim_start().trim_start_matches('=').trim();
+            return value.trim_matches('"').to_owned();
+        }
+    }
+    panic!("no [workspace.package] version in smartsa/smartsa/Cargo.toml");
+}
+
+#[then(expr = "the output is the name {word} and the version of the release")]
+fn name_and_version(world: &mut E2eWorld, name: String) {
     let stdout = &world.output().stdout;
-    assert_eq!(stdout.trim_end(), format!("{name} {version}"));
+    assert_eq!(stdout.trim_end(), format!("{name} {}", release_version()));
 }
 
 #[when("the user passes an option smartsa does not know")]

@@ -85,9 +85,9 @@ Needs: 5
 Files: smartsa/smartsa/Cargo.toml, AGENTS.md, smartsa/smartsa/components/command-line/tests/, smartsa/e2e/tests/
 Needs: 1, 2, 3, 4, 5, 6
 
-- [ ] 7.1 Red: change the "Version is printed" scenario in the command-line slice and E2E features to "the version of the release" with steps that read the version from `smartsa/smartsa/Cargo.toml`; verify they pass on 0.1.0 and fail on a wrong expected value
-- [ ] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.2.0 (0.3.0 when `text-report` merged first) and the version line of `AGENTS.md` § Release; verify `kit version-check code-pieces` passes
-- [ ] 7.3 Commit the group (`kit ship`)
+- [x] 7.1 Red: change the "Version is printed" scenario in the command-line slice and E2E features to "the version of the release" with steps that read the version from `smartsa/smartsa/Cargo.toml`; verify they pass on 0.1.0 and fail on a wrong expected value
+- [x] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.2.0 (0.3.0 when `text-report` merged first) and the version line of `AGENTS.md` § Release; verify `kit version-check code-pieces` passes
+- [x] 7.3 Commit the group (`kit ship`)
 
 ## Manual checks
 

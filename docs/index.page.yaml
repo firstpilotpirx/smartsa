@@ -7,7 +7,7 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "6 to discuss · 0 of 0 accepted"
+      sub: "4 to discuss · 0 of 0 accepted"
   - kind: box
     title: "To discuss"
     blocks:
@@ -17,7 +17,6 @@ blocks:
           - title: "Run time budget: how long one run may take on a typical diff"
           - title: "Scopes in v1: method only, or also class and file"
           - title: "Result cache store: a plain file or SQLite"
-          - title: "L0 System Landscape: SmartSA among the regular linters, CI and the LLM server"
   - kind: box
     title: "Later, not now"
     blocks:

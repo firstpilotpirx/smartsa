@@ -1,7 +1,7 @@
 {
   "pages": {
     "architecture/context.page.yaml": {
-      "source": "47df80eb25",
+      "source": "13ed74e597",
       "items": [
         ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
         ["box-1/n/ci", "9f7f9906e8", "box", "CI pipeline"],

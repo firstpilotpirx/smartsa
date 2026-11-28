@@ -13,7 +13,7 @@ blocks:
         source: |
           title: L0 System Landscape
           level: landscape
-          caption: "Proposal: a developer and a CI pipeline run the regular linters first, then SmartSA. SmartSA leans on the LLM server; GitHub and GitLab come in a later version."
+          caption: "A developer and a CI pipeline run the regular linters first, then SmartSA. SmartSA leans on the LLM server; GitHub and GitLab come in a later version."
           cell: [200, 92]
           gap: [120, 72]
           nodes:

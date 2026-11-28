@@ -1,0 +1,124 @@
+title: smartsa CLI output (mock)
+template: report
+sub: help, merged settings and error output of cli-foundation
+blocks:
+  - kind: box
+    title: "Colours (only on a terminal)"
+    blocks:
+      - kind: table
+        columns: ["Part", "Colour"]
+        rows:
+          - ["error:", "red, bold"]
+          - ["hint:", "cyan"]
+          - ["the key, flag or value at fault", "bold"]
+          - ["# from <layer> in the merged settings", "dim"]
+          - ["help text", "plain (no colour)"]
+  - kind: box
+    title: "smartsa --help"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          Smart Static Analyzer: asks an LLM one yes/no question per rule about changed code
+
+          Usage: smartsa [OPTIONS]
+
+          Mode (one at most; none = the branch against settings.base):
+                --base <REF>          Check the branch against the point where it left <REF>
+                --range <A..B>        Check the diff between two refs
+                --uncommitted         Check staged and unstaged changes against HEAD
+                --staged              Check only staged changes
+                --unstaged            Check only unstaged changes
+                --last-commit         Check HEAD against its parent
+                --diff-file <PATH>    Check a ready unified diff; - reads stdin
+                --all                 Check every file of the repository
+
+          Settings:
+            -c, --config <PATH>       Settings file [default: ./smartsa.yaml] [env: SMARTSA_CONFIG]
+                --set <KEY=VALUE>     Set any key, e.g. rules.N01.enabled=false (repeat)
+                --model <NAME>        LLM model name
+                --temperature <T>     LLM temperature
+                --exclude <GLOB>      Skip files matching the glob (repeat)
+                --only-changed-lines  Report findings on changed lines only
+                --llm-url <URL>       OpenAI-compatible LLM server
+                --llm-timeout <SECS>  Timeout of one LLM call
+                --llm-retries <N>     Retries of a failed LLM call
+            -j, --parallel <N>        LLM calls at once
+                --fail-on <LEVEL>     Exit 1 at this severity [error, warning, hint, never]
+                --color <WHEN>        Colour the output [auto, always, never]
+                --no-color            Same as --color never
+                --no-cache            Do not use the result cache
+                --cache-dir <PATH>    Folder of the result cache
+
+          Rules:
+                --rule <ID>           Run only this rule (repeat)
+                --skip-rule <ID>      Turn this rule off for this run (repeat)
+
+          Output:
+                --print-config        Print the merged settings with the layer of each value
+                --dry-run             List the piece + rule pairs, ask nothing
+            -q, --quiet               Print only the summary line
+            -v, --verbose             Also print call times and cache hits
+                --format <FORMAT>     Report format [text]
+            -h, --help                Print help
+            -V, --version             Print version
+  - kind: box
+    title: "smartsa --print-config --llm-retries 5   (SMARTSA_BASE=develop)"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          mode: branch against develop                           # from env SMARTSA_BASE
+          settings.model: qwen2.5-coder:14b                      # from smartsa.yaml
+          settings.temperature: 0                                # from smartsa.yaml
+          settings.exclude_paths: ["**/generated/**", "**/build/**"]  # from smartsa.yaml
+          settings.lines.min: 3                                  # from smartsa.yaml
+          settings.lines.max: 120                                # from smartsa.yaml
+          settings.only_changed_lines: false                     # from smartsa.yaml
+          settings.llm_url: http://localhost:11434/v1            # from default
+          settings.llm_api_key_env: SMARTSA_LLM_API_KEY          # from default
+          llm_api_key: set                                       # from env SMARTSA_LLM_API_KEY
+          settings.llm_timeout_seconds: 60                       # from default
+          settings.llm_retries: 5                                # from flag --llm-retries
+          settings.parallel: 4                                   # from smartsa.yaml
+          settings.base: develop                                 # from env SMARTSA_BASE
+          settings.fail_on: error                                # from default
+          settings.color: auto                                   # from default
+          settings.cache: true                                   # from default
+          settings.cache_dir: .smartsa/cache                     # from default
+          prompt_template: <28 lines>                            # from smartsa.yaml
+          rules.N01.name: Query method with a side effect        # from smartsa.yaml
+          rules.N01.enabled: false                               # from env SMARTSA_RULES__N01__ENABLED
+          rules.N01.severity: error                              # from smartsa.yaml
+          rules.N01.scope: method                                # from smartsa.yaml
+          rules.N01.lines: null                                  # from smartsa.yaml
+          rules.N01.votes: 1                                     # from smartsa.yaml
+          rules.N01.prompt.question: <2 lines>                   # from smartsa.yaml
+          rules.N01.language_sets[0].languages: [java, typescript]  # from smartsa.yaml
+          rules.N01.language_sets[0].name_regex: ^(get|find|is|has|load|fetch|count)[A-Z]  # from smartsa.yaml
+          ...
+  - kind: box
+    title: "Errors (stderr, exit code 2, stdout empty)"
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          $ smartsa --staged --last-commit
+          error: --staged and --last-commit cannot be used together
+          hint: pick one mode; run smartsa --help to see them
+
+          $ smartsa --fail-on fatal
+          error: bad value fatal for --fail-on
+          hint: use one of: error, warning, hint, never
+
+          $ smartsa
+          error: smartsa.yaml: rules.N01.severity: bad value fatal
+          hint: use one of: error, warning, hint
+
+          $ SMARTSA_MODLE=x smartsa
+          error: unknown setting MODLE (from env SMARTSA_MODLE)
+          hint: check the spelling; smartsa --print-config lists every key
+
+          $ smartsa            (in a folder with no smartsa.yaml)
+          error: no settings file ./smartsa.yaml
+          hint: create smartsa.yaml (see docs/smartsa.example.yaml) or name one with -c

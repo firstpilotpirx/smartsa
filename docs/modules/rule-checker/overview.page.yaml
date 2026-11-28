@@ -7,7 +7,7 @@ sub: "the code elements of the Rule checker component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Rule checker component for one piece + rule pair: looks in the result cache, else builds the prompt, asks the LLM as many times as votes says, takes the majority, parses the JSON answer and drops a finding whose quote fails the check."
+    text: "The Rule checker component: one gateway that checks a list of piece + rule pairs. Core builds each prompt, looks every key up in the result cache, asks the model votes times per missing pair (calls run parallel at a time), takes the majority of the readable answers and checks the quote and the changed lines again on every answer, cached ones too. The gateway owns a tokio runtime; core uses async ports through generics and knows no HTTP, SQL or serde."
     blocks:
       - kind: notation
         notation: class
@@ -15,21 +15,27 @@ blocks:
           title: L4 Code — Rule checker
           caption: "The main types, traits and functions of Rule checker, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: rc, at: [0, 0], name: "RuleChecker", stereotype: "struct", methods: ["+ check(c: &Check): Result<Option<Finding>>"]}
-            - {id: pb, at: [0, 1], name: "PromptBuilder", stereotype: "struct", fields: ["- template: String"], methods: ["+ build(c: &Check): Prompt"]}
-            - {id: qc, at: [0, 2], name: "QuoteCheck", stereotype: "struct", fields: ["- only_changed_lines: bool"], methods: ["+ verify(a: &Answer, c: &Check): bool"]}
-            - {id: llm, at: [1, 0], name: "LlmClient", stereotype: "trait · port", methods: ["+ ask(p: &Prompt): Result<String>"]}
-            - {id: cache, at: [1, 1], name: "VerdictCache", stereotype: "trait · port", methods: ["+ get(key: &CacheKey): Option<Verdict>", "+ put(key: CacheKey, v: Verdict)"]}
-            - {id: ans, at: [1, 2], name: "Answer", stereotype: "struct · serde", fields: ["+ violation: bool", "+ line: Option<u32>", "+ quote: Option<String>", "+ reason: Option<String>"]}
-            - {id: oai, at: [2, 0], name: "OpenAiClient", stereotype: "struct · adapter", fields: ["OpenAI-compatible HTTP"]}
-            - {id: fvc, at: [2, 1], name: "SqliteVerdictCache", stereotype: "struct · adapter", fields: ["SQLite · sqlx"]}
-            - {id: fd, at: [2, 2], name: "Finding", stereotype: "struct", fields: ["+ path: PathBuf", "+ line: u32", "+ rule_id: String", "+ name: String", "+ severity: Severity", "+ quote: String", "+ reason: String"]}
+            - {id: gw, at: [0, 0], name: "CheckGateway", stereotype: "struct · primary gateway", methods: ["+ check(r: &CheckRequest, step: &mut dyn FnMut(&str, &str)): Result<CheckResult, CheckError>"]}
+            - {id: req, at: [1, 0], name: "CheckRequest", stereotype: "struct", fields: ["+ llm: LlmSettings", "+ cache: CacheSettings", "+ template: String", "+ only_changed_lines: bool", "+ pairs: Vec<CheckPair>"]}
+            - {id: res, at: [2, 0], name: "CheckResult", stereotype: "struct", fields: ["+ findings: Vec<Finding>", "+ calls · cache_hits · unchecked: u64", "+ per_pair: Vec<PairCall>", "+ warnings: Vec<String>", "CheckError: text + hint"]}
+            - {id: cp, at: [0, 1], name: "check_pairs", stereotype: "async fn · core", methods: ["+ check_pairs(pairs, s: &CheckSettings, ports: CheckPorts, step): Result<CheckOutcome, CheckFailure>"], fields: ["CheckFailure: Unreachable · UnknownModel"]}
+            - {id: pb, at: [1, 1], name: "PromptBuilder", stereotype: "struct", fields: ["- template: String"], methods: ["+ build(piece: &PieceInput, rule: &RuleInput): Prompt"]}
+            - {id: vf, at: [2, 1], name: "verify", stereotype: "fn · core", methods: ["+ verify(a: &Answer, pair: &CheckPair, only_changed_lines: bool): Option<Finding>"]}
+            - {id: llm, at: [0, 2], name: "LlmClient", stereotype: "trait · port", methods: ["+ ask(p: &Prompt): Result<Answer, CallError>", "+ models(): Result<Option<Vec<String>>, CallError>"], fields: ["CallError: Retryable · Unreadable · Unreachable"]}
+            - {id: cache, at: [1, 2], name: "VerdictCache", stereotype: "trait · port", methods: ["+ get(key: &CacheKey, now: u64): Option<Answer>", "+ put(key: &CacheKey, rule_id: &str, a: &Answer, now: u64)", "+ prune(older_than: u64)"], fields: ["NoCache: keeps nothing", "CacheKey: SHA-256 of prompt + model + temperature + votes"]}
+            - {id: clk, at: [2, 2], name: "Clock", stereotype: "trait · port", methods: ["+ now(): u64", "+ millis(): u64"]}
+            - {id: oai, at: [0, 3], name: "OpenAiClient", stereotype: "struct · adapter · reqwest", fields: ["POST {llm_url}/chat/completions", "GET {llm_url}/models", "reads a fenced JSON answer"]}
+            - {id: sql, at: [1, 3], name: "SqliteVerdictCache", stereotype: "struct · adapter · sqlx", fields: ["<cache_dir>/verdicts.sqlite · WAL", "table verdict"], methods: ["+ open(dir: &Path, model: &str): Result<Self, CacheOpenError>"]}
+            - {id: sc, at: [2, 3], name: "SystemClock", stereotype: "struct · adapter", fields: ["Unix seconds · monotonic millis"]}
           rels:
-            - {from: "rc", to: "pb", type: "depends", text: "builds"}
-            - {from: "rc", to: "llm", type: "depends", text: "asks"}
-            - {from: "rc", to: "cache", type: "depends", text: "looks up"}
-            - {from: "rc", to: "qc", type: "depends", text: "verifies"}
-            - {from: "qc", to: "ans", type: "depends"}
+            - {from: "gw", to: "req", type: "depends"}
+            - {from: "gw", to: "res", type: "depends", text: "returns"}
+            - {from: "gw", to: "cp", type: "depends", text: "block_on"}
+            - {from: "cp", to: "pb", type: "depends", text: "builds"}
+            - {from: "cp", to: "vf", type: "depends", text: "verifies"}
+            - {from: "cp", to: "llm", type: "depends", text: "asks"}
+            - {from: "cp", to: "cache", type: "depends", text: "looks up, keeps"}
+            - {from: "cp", to: "clk", type: "depends"}
             - {from: "oai", to: "llm", type: "realizes"}
-            - {from: "fvc", to: "cache", type: "realizes"}
-            - {from: "rc", to: "fd", type: "depends", text: "returns"}
+            - {from: "sql", to: "cache", type: "realizes"}
+            - {from: "sc", to: "clk", type: "realizes"}

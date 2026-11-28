@@ -110,9 +110,9 @@ Needs: 6
 Files: `AGENTS.md`, `docs/modules/rule-checker/overview.page.yaml`, `docs/architecture/smartsa-cli.page.yaml`, `.gitignore`, `smartsa/smartsa/Cargo.toml`, version scenarios in `smartsa/smartsa/components/command-line/tests/` and `smartsa/e2e/tests/features/lint_cli.feature`
 Needs: 7
 
-- [ ] 8.1 Update the L4 rule-checker page to the real types and ports; mark the run wiring on the container page
-- [ ] 8.2 Add `/.smartsa/` to `.gitignore`
-- [ ] 8.3 Set the workspace version to 0.4.0, move the version scenarios to 0.4.0 and fix the version line in `AGENTS.md` § Release
+- [x] 8.1 Update the L4 rule-checker page to the real types and ports; mark the run wiring on the container page
+- [x] 8.2 Add `/.smartsa/` to `.gitignore`
+- [x] 8.3 Set the workspace version to 0.4.0, move the version scenarios to 0.4.0 and fix the version line in `AGENTS.md` § Release
 - [ ] 8.4 Commit the group
 
 Manual checks the user performs: none (the project lists no area for a manual run).

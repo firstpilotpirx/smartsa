@@ -8,13 +8,18 @@ Board format: 7
 
 Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] … — gate` waiting for acceptance, `- [x]` accepted; its pages follow as links. Nested as the C4 tree.
 
-- [ ] L1 System Context — [context](architecture/context.page.yaml)
+- [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
 - [ ] L2 Container — [overview](architecture/overview.page.yaml)
 
 ## To discuss
 
-1. L1 System Context: who uses SmartSA and which external systems it talks to
-2. L2 Container: the apps and stores SmartSA runs as
+1. LLM runtime: Ollama over HTTP, or llama.cpp inside SmartSA (then it is not an external system)
+2. Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run
+3. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
+4. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
+5. Run time budget: how long one run may take on a typical diff
+6. Scopes in v1: method only, or also class and file
+7. L2 Container: the apps and stores SmartSA runs as
 
 ## Later, not now
 

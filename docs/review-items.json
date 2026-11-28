@@ -1,5 +1,34 @@
 {
   "pages": {
+    "architecture/context.page.yaml": {
+      "source": "96262cccfa",
+      "items": [
+        ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
+        ["box-1/n/ci", "634443b6b8", "box", "CI pipeline"],
+        ["box-1/n/sys", "2eedcf9fdc", "box", "SmartSA"],
+        ["box-1/n/git", "9d9e124ad2", "box", "Git repository"],
+        ["box-1/n/llm", "ba72fef307", "box", "Local LLM runtime"],
+        ["box-1/l/dev>sys", "bca790c4fc", "arrow", "Developer → SmartSA: runs, reads findings [CLI]"],
+        ["box-1/l/ci>sys", "4a0c43d130", "arrow", "CI pipeline → SmartSA: runs, reads exit code [CLI]"],
+        ["box-1/l/sys>git", "304c581e52", "arrow", "SmartSA → Git repository: reads diff and code [git]"],
+        ["box-1/l/sys>llm", "4376427189", "arrow", "SmartSA → Local LLM runtime: asks yes/no per piece + rule [not decided]"],
+        ["t/top/tr1", "8f6cd170c0", "row", "Git repository | git and files | SmartSA reads | the checked project"],
+        ["t/top/tr2", "76182e7521", "row", "Local LLM runtime | not decided: HTTP to Ollama, or llama.cpp inside SmartSA | …"],
+        ["t/top/tr3", "1177dae463", "row", "CI pipeline (later) | runs the CLI | calls SmartSA | the checked project"],
+        ["t/top/tr4", "9afd0588a7", "row", "Check the changed code (a diff) or all code | Rules a regex or AST can check: t…"],
+        ["t/top/tr5", "6a279e83cc", "row", "Pick the rules per piece by regex on its name and text | Sending code to a remo…"],
+        ["t/top/tr6", "97ebbea150", "row", "One model call per piece + rule: yes/no, a reason only on a violation | A GUI: …"],
+        ["t/top/tr7", "a9d346f884", "row", "Languages of the stack: Java, Go, Rust, Python, TypeScript | C++"],
+        ["t/top/tr8", "fcefc1ec6e", "row", "Developer | person | check their changes before a commit or a PR"],
+        ["t/top/tr9", "2b863cb1a2", "row", "CI pipeline (later) | system | check a PR after the regular linters"],
+        ["t/top/tr10", "38822638e4", "row", "Model size | 7–14 | billion parameters"],
+        ["t/top/tr11", "911e58f5bd", "row", "Piece size (shared limit) | 3–120 | lines"],
+        ["t/top/tr12", "f0cd3c37e9", "row", "Rules in a config | 10–500+ | rules"],
+        ["t/top/tr13", "674b4d710e", "row", "Start rules | 10 | rules"],
+        ["t/top/tr14", "748b4dc6d4", "row", "Model temperature | 0 | "],
+        ["t/top/tr15", "2ad215244d", "row", "Calls for 20 changed methods × 10 rules | up to 200 | model calls"]
+      ]
+    },
     "index.page.yaml": {
       "source": "99ec1e3732",
       "items": [

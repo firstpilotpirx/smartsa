@@ -7,13 +7,18 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "2 to discuss · 0 of 0 accepted"
+      sub: "7 to discuss · 0 of 0 accepted"
   - kind: box
     title: "To discuss"
     blocks:
       - kind: list
         items:
-          - title: "L1 System Context: who uses SmartSA and which external systems it talks to"
+          - title: "LLM runtime: Ollama over HTTP, or llama.cpp inside SmartSA (then it is not an external system)"
+          - title: "Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run"
+          - title: "Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript"
+          - title: "Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03"
+          - title: "Run time budget: how long one run may take on a typical diff"
+          - title: "Scopes in v1: method only, or also class and file"
           - title: "L2 Container: the apps and stores SmartSA runs as"
   - kind: box
     title: "Later, not now"

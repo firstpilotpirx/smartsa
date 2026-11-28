@@ -68,13 +68,13 @@ Needs: 3
 Files: `smartsa/smartsa/components/rule-checker/src/adapters/secondary/sqlite/`, `smartsa/smartsa/components/rule-checker/migrations/`, `smartsa/smartsa/components/rule-checker/tests/sqlite_integration_test.rs`, `smartsa/smartsa/Cargo.toml`
 Needs: 3, 4
 
-- [ ] 5.1 Add pinned `sqlx` (sqlite, runtime-tokio, migrate) and `sha2` to the workspace
-- [ ] 5.2 Red: integration test: put then get returns the answer and sets `used_at`; a missing folder is created
-- [ ] 5.3 Green: `SqliteVerdictCache` with the `verdict` migration and WAL
-- [ ] 5.4 Red: integration test for "Old entries are removed" (fixed clock)
-- [ ] 5.5 Green: `prune` deletes rows unused for 30 days
-- [ ] 5.6 Red: integration tests: a file that is not a database and a database with an unknown migration give an open error
-- [ ] 5.7 Green: report both as an open error with its reason
+- [x] 5.1 Add pinned `sqlx` (sqlite, runtime-tokio, migrate) and `sha2` to the workspace
+- [x] 5.2 Red: integration test: put then get returns the answer and sets `used_at`; a missing folder is created
+- [x] 5.3 Green: `SqliteVerdictCache` with the `verdict` migration and WAL
+- [x] 5.4 Red: integration test for "Old entries are removed" (fixed clock)
+- [x] 5.5 Green: `prune` deletes rows unused for 30 days
+- [x] 5.6 Red: integration tests: a file that is not a database and a database with an unknown migration give an open error
+- [x] 5.7 Green: report both as an open error with its reason
 - [ ] 5.8 Commit the group
 
 ## 6. Rule checker gateway and settings views

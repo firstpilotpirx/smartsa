@@ -115,7 +115,7 @@ impl VerdictCache for MemoryCache {
         self.rows.lock().unwrap().get(key.as_str()).cloned()
     }
 
-    async fn put(&self, key: &CacheKey, answer: &Answer, _now: u64) {
+    async fn put(&self, key: &CacheKey, _rule_id: &str, answer: &Answer, _now: u64) {
         self.rows
             .lock()
             .unwrap()

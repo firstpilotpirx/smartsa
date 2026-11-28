@@ -137,7 +137,10 @@ pub async fn check_pairs<L: LlmClient, C: VerdictCache, K: Clock>(
         if settings.cache_enabled
             && let Some(answer) = &asked.answer
         {
-            ports.cache.put(&asks[i].1, answer, now).await;
+            ports
+                .cache
+                .put(&asks[i].1, &pairs[i].rule.id, answer, now)
+                .await;
         }
         slots[i] = Some(Slot::Asked(asked));
     }

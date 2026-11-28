@@ -18,9 +18,11 @@ rustls.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sqlx.workspace = true
 
 [dev-dependencies]
 cucumber.workspace = true
+tempfile.workspace = true
 tokio = { workspace = true, features = ["macros"] }
 wiremock.workspace = true
 

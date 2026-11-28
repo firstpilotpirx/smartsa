@@ -7,8 +7,14 @@ pub trait VerdictCache {
     /// The kept answer of `key`, marking it used at `now`.
     fn get(&self, key: &CacheKey, now: u64) -> impl Future<Output = Option<Answer>>;
 
-    /// Keeps `answer` under `key`, used at `now`.
-    fn put(&self, key: &CacheKey, answer: &Answer, now: u64) -> impl Future<Output = ()>;
+    /// Keeps `answer` of the rule `rule_id` under `key`, used at `now`.
+    fn put(
+        &self,
+        key: &CacheKey,
+        rule_id: &str,
+        answer: &Answer,
+        now: u64,
+    ) -> impl Future<Output = ()>;
 
     /// Removes every entry last used before `older_than`.
     fn prune(&self, older_than: u64) -> impl Future<Output = ()>;
@@ -23,7 +29,13 @@ impl VerdictCache for NoCache {
         std::future::ready(None)
     }
 
-    fn put(&self, _key: &CacheKey, _answer: &Answer, _now: u64) -> impl Future<Output = ()> {
+    fn put(
+        &self,
+        _key: &CacheKey,
+        _rule_id: &str,
+        _answer: &Answer,
+        _now: u64,
+    ) -> impl Future<Output = ()> {
         std::future::ready(())
     }
 

@@ -14,11 +14,11 @@ pub use adapters::primary::settings::gateway::merged_settings::MergedSettings;
 pub use adapters::primary::settings::gateway::rule_view::{
     ExampleView, LanguageSetView, LineLimitView, RulePromptView, RuleView,
 };
-pub use adapters::primary::settings::gateway::settings_views::{CacheView, LlmView};
 pub use adapters::primary::settings::gateway::settings_error::SettingsError;
 pub use adapters::primary::settings::gateway::settings_flag::SettingsFlag;
 pub use adapters::primary::settings::gateway::settings_gateway::SettingsGateway;
 pub use adapters::primary::settings::gateway::settings_request::SettingsRequest;
+pub use adapters::primary::settings::gateway::settings_views::{CacheView, LlmView};
 pub use adapters::secondary::yaml_file::yaml_serde::text_source::TextSource;
 pub use config_loader_config::ConfigLoaderConfig;
 pub use core::domain::color_choice::ColorChoice;

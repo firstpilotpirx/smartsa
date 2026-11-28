@@ -16,8 +16,8 @@ use crate::core::application::settings_source::MockSettingsSource;
 use crate::core::application::settings_view::{MockSettingsView, SettingsView};
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::check_config::CheckConfig;
-use crate::core::domain::finding::Finding;
 use crate::core::domain::exit_code::ExitCode;
+use crate::core::domain::finding::Finding;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
@@ -107,7 +107,10 @@ impl FakeChecking {
     }
 
     fn seen(&self) -> Vec<CheckInput> {
-        self.seen.lock().map(|seen| seen.clone()).unwrap_or_default()
+        self.seen
+            .lock()
+            .map(|seen| seen.clone())
+            .unwrap_or_default()
     }
 }
 

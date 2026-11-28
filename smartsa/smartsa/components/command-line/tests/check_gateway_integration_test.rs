@@ -161,7 +161,10 @@ fn a_closed_port_gives_the_unreachable_failure() {
         .check(&input(&url, &cwd), &mut |_, _| {})
         .expect_err("nothing listens");
 
-    assert_eq!(failure.text, format!("cannot reach the LLM server at {url}"));
+    assert_eq!(
+        failure.text,
+        format!("cannot reach the LLM server at {url}")
+    );
     assert_eq!(
         failure.hint,
         "start the server, or set settings.llm_url (--llm-url) to its address"

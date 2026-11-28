@@ -32,7 +32,11 @@ fn client(url: &str, api_key: Option<&str>, timeout: Duration) -> OpenAiClient {
 }
 
 fn client_for(server: &MockServer) -> OpenAiClient {
-    client(&format!("{}/v1", server.uri()), None, Duration::from_secs(5))
+    client(
+        &format!("{}/v1", server.uri()),
+        None,
+        Duration::from_secs(5),
+    )
 }
 
 fn chat_reply(content: &str) -> ResponseTemplate {
@@ -94,7 +98,10 @@ async fn the_api_key_is_sent_as_the_bearer_token() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/v1/chat/completions"))
-        .and(header("authorization", format!("Bearer {TEST_KEY}").as_str()))
+        .and(header(
+            "authorization",
+            format!("Bearer {TEST_KEY}").as_str(),
+        ))
         .respond_with(chat_reply(r#"{"violation": false}"#))
         .mount(&server)
         .await;
@@ -112,7 +119,10 @@ async fn no_key_sends_no_authorization_header() {
     let server = MockServer::start().await;
     serve_chat(&server, chat_reply(r#"{"violation": false}"#)).await;
 
-    assert_eq!(client_for(&server).ask(&prompt()).await, Ok(Answer::default()));
+    assert_eq!(
+        client_for(&server).ask(&prompt()).await,
+        Ok(Answer::default())
+    );
     let requests = chat_requests(&server).await;
     assert_eq!(requests.len(), 1);
     assert!(!requests[0].headers.contains_key("authorization"));
@@ -132,7 +142,11 @@ const VIOLATION_JSON: &str = r#"{"violation": true, "line": 3, "quote": "count =
 #[tokio::test]
 async fn a_fenced_answer_is_read() {
     let server = MockServer::start().await;
-    serve_chat(&server, chat_reply(&format!("```json\n{VIOLATION_JSON}\n```"))).await;
+    serve_chat(
+        &server,
+        chat_reply(&format!("```json\n{VIOLATION_JSON}\n```")),
+    )
+    .await;
 
     assert_eq!(client_for(&server).ask(&prompt()).await, Ok(violation()));
 }
@@ -142,7 +156,9 @@ async fn text_around_the_object_is_read() {
     let server = MockServer::start().await;
     serve_chat(
         &server,
-        chat_reply(&format!("Here is my answer: {VIOLATION_JSON} Hope it helps.")),
+        chat_reply(&format!(
+            "Here is my answer: {VIOLATION_JSON} Hope it helps."
+        )),
     )
     .await;
 

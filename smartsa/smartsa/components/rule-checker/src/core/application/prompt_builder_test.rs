@@ -57,13 +57,22 @@ fn build(template: &str) -> String {
 fn placeholders_are_filled() {
     let prompt = build(FULL_TEMPLATE);
 
-    assert!(prompt.contains("Rule: Query method with a side effect\n"), "{prompt}");
-    assert!(prompt.contains("Question: Does the method change state?\n"), "{prompt}");
+    assert!(
+        prompt.contains("Rule: Query method with a side effect\n"),
+        "{prompt}"
+    );
+    assert!(
+        prompt.contains("Question: Does the method change state?\n"),
+        "{prompt}"
+    );
     assert!(
         prompt.contains("Violation if:\n- it assigns a field\n- it calls a setter\n"),
         "{prompt}"
     );
-    assert!(prompt.contains("Not a violation:\n- it only reads\n"), "{prompt}");
+    assert!(
+        prompt.contains("Not a violation:\n- it only reads\n"),
+        "{prompt}"
+    );
     assert!(
         prompt.contains("Example (violation):\nboolean isOpen() {\n    opened = true;\n    return opened;\n}\nAnswer: "),
         "{prompt}"
@@ -87,7 +96,9 @@ fn other_braces_stay() {
     let prompt = build(template);
 
     assert!(
-        prompt.starts_with("Answer as {\"violation\": true, \"line\": 1}.\nKeep {unknown} and boolean isValid() {"),
+        prompt.starts_with(
+            "Answer as {\"violation\": true, \"line\": 1}.\nKeep {unknown} and boolean isValid() {"
+        ),
         "{prompt}"
     );
 }
@@ -102,7 +113,10 @@ fn a_value_holding_a_placeholder_is_not_filled_again() {
         .as_str()
         .to_owned();
 
-    assert!(prompt.starts_with("Is {code} pure?|boolean isValid()"), "{prompt}");
+    assert!(
+        prompt.starts_with("Is {code} pure?|boolean isValid()"),
+        "{prompt}"
+    );
 }
 
 #[test]

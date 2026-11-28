@@ -50,7 +50,10 @@ fn a_report_with_one_error_is_written_and_fails_the_run() {
         "report:\n{text}"
     );
     assert!(text.contains("count = 0;"), "report:\n{text}");
-    assert!(text.contains("→ the check resets the counter"), "report:\n{text}");
+    assert!(
+        text.contains("→ the check resets the counter"),
+        "report:\n{text}"
+    );
     assert!(text.contains("[error] 1 error"), "report:\n{text}");
     assert!(text.contains("2 calls"), "report:\n{text}");
     assert!(written.fails);

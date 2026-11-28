@@ -79,7 +79,10 @@ impl StubServer {
     }
 
     fn url(&self) -> String {
-        self.server.as_ref().map(MockServer::uri).unwrap_or_default()
+        self.server
+            .as_ref()
+            .map(MockServer::uri)
+            .unwrap_or_default()
     }
 }
 

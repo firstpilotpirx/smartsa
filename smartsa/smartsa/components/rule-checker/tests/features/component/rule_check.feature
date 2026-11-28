@@ -22,7 +22,7 @@ Feature: Rule check
   Rule: Reading the answer
 
     Scenario: An unreadable answer leaves the pair unchecked
-      Given a model that answers with plain text and no JSON object
+      Given a model that answers with plain text and no readable answer
       When the pair is checked
       Then no finding is reported
       And the summary counts 1 unchecked pair

@@ -73,7 +73,10 @@ fn stub(world: &mut E2eWorld) -> &StubLlm {
 }
 
 fn started_stub(world: &E2eWorld) -> &StubLlm {
-    world.llm.as_ref().expect("the scenario started a stub model server")
+    world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
 }
 
 /// The finding lines of the last report: every indented line before the
@@ -273,7 +276,10 @@ fn names_and_hints(world: &mut E2eWorld, what: String) {
         .lines()
         .find(|line| line.starts_with("error: "))
         .unwrap_or_else(|| panic!("no error line:\n{all}"));
-    assert!(error.contains(&needle), "the error line has no {needle}:\n{all}");
+    assert!(
+        error.contains(&needle),
+        "the error line has no {needle}:\n{all}"
+    );
     assert!(
         stderr.lines().any(|line| line.starts_with("hint: ")),
         "no hint line:\n{all}"
@@ -310,7 +316,10 @@ fn bearer_seen(world: &mut E2eWorld, key: String) {
             .iter()
             .all(|r| r.authorization.as_deref() == Some(bearer.as_str())),
         "authorization headers: {:?}\n{all}",
-        chats.iter().map(|r| r.authorization.clone()).collect::<Vec<_>>()
+        chats
+            .iter()
+            .map(|r| r.authorization.clone())
+            .collect::<Vec<_>>()
     );
 }
 

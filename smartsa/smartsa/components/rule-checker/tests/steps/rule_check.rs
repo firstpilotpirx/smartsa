@@ -25,7 +25,7 @@ fn model_answers(world: &mut CheckWorld, answers: String) {
     script.extend(answers.split(", ").map(reply));
 }
 
-#[given("a model that answers with plain text and no JSON object")]
+#[given("a model that answers with plain text and no readable answer")]
 fn model_answers_plain_text(world: &mut CheckWorld) {
     world.model.default = Reply::Unreadable;
 }
@@ -66,7 +66,11 @@ fn calls_at_once(world: &mut CheckWorld, parallel: usize) {
 async fn pair_checked_once(world: &mut CheckWorld) {
     world.model.default = Reply::Violation;
     world.check().await;
-    assert_eq!(world.model.asked(), 1, "the first check asks the model once");
+    assert_eq!(
+        world.model.asked(),
+        1,
+        "the first check asks the model once"
+    );
 }
 
 #[given("a cached violation whose line is not changed in the new diff")]
@@ -74,7 +78,11 @@ async fn cached_violation_on_unchanged_line(world: &mut CheckWorld) {
     world.model.default = Reply::Violation;
     world.settings.only_changed_lines = true;
     world.check().await;
-    assert_eq!(world.outcome().findings.len(), 1, "the first diff changed it");
+    assert_eq!(
+        world.outcome().findings.len(),
+        1,
+        "the first diff changed it"
+    );
     world.pairs[0].piece.changed_lines = vec![40, 42, 43];
 }
 
@@ -144,7 +152,10 @@ fn check_goes_on(world: &mut CheckWorld) {
 #[then(expr = "{int} calls are open at the same time")]
 fn calls_open(world: &mut CheckWorld, open: usize) {
     assert_eq!(
-        world.model.max_open.load(std::sync::atomic::Ordering::SeqCst),
+        world
+            .model
+            .max_open
+            .load(std::sync::atomic::Ordering::SeqCst),
         open
     );
 }
@@ -152,7 +163,10 @@ fn calls_open(world: &mut CheckWorld, open: usize) {
 #[then("no two calls are open at the same time")]
 fn one_call_open(world: &mut CheckWorld) {
     assert_eq!(
-        world.model.max_open.load(std::sync::atomic::Ordering::SeqCst),
+        world
+            .model
+            .max_open
+            .load(std::sync::atomic::Ordering::SeqCst),
         1
     );
 }

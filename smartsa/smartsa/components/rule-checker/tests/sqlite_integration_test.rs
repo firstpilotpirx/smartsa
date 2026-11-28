@@ -79,13 +79,18 @@ async fn a_missing_folder_is_created() {
 async fn old_entries_are_removed() {
     let dir = tempfile::tempdir().unwrap();
     let cache = SqliteVerdictCache::open(dir.path(), MODEL).await.unwrap();
-    cache.put(&key("old"), "N01", &violation(), NOW - 31 * DAY).await;
+    cache
+        .put(&key("old"), "N01", &violation(), NOW - 31 * DAY)
+        .await;
     cache.put(&key("new"), "N01", &violation(), NOW - DAY).await;
 
     cache.prune(NOW - 30 * DAY).await;
 
     assert_eq!(used_at(dir.path(), &key("old")).await, None);
-    assert_eq!(used_at(dir.path(), &key("new")).await, Some((NOW - DAY) as i64));
+    assert_eq!(
+        used_at(dir.path(), &key("new")).await,
+        Some((NOW - DAY) as i64)
+    );
 }
 
 #[tokio::test]
@@ -97,7 +102,9 @@ async fn a_file_that_is_not_a_database_gives_an_open_error() {
     )
     .unwrap();
 
-    let error = SqliteVerdictCache::open(dir.path(), MODEL).await.unwrap_err();
+    let error = SqliteVerdictCache::open(dir.path(), MODEL)
+        .await
+        .unwrap_err();
 
     match error {
         CacheOpenError::Broken { reason } => {
@@ -123,7 +130,9 @@ async fn a_database_with_an_unknown_migration_gives_an_open_error() {
     .unwrap();
     db.close().await.unwrap();
 
-    let error = SqliteVerdictCache::open(dir.path(), MODEL).await.unwrap_err();
+    let error = SqliteVerdictCache::open(dir.path(), MODEL)
+        .await
+        .unwrap_err();
 
     assert_eq!(error, CacheOpenError::Newer);
 }

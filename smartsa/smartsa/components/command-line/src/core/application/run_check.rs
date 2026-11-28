@@ -80,7 +80,11 @@ impl CheckRun for RunCheck {
 
 impl RunCheck {
     /// Settings → mode → changed code → pieces → pairs.
-    fn select(&self, command: &RunCommand, view: &dyn SettingsView) -> Result<Selected, RunFailure> {
+    fn select(
+        &self,
+        command: &RunCommand,
+        view: &dyn SettingsView,
+    ) -> Result<Selected, RunFailure> {
         let mode = command.mode.as_ref().map_or_else(
             || Mode::Base {
                 base: view.base().0,
@@ -110,7 +114,11 @@ impl RunCheck {
     }
 
     /// The pairs → the checks → the report → the exit code.
-    fn check(&self, command: &RunCommand, view: &dyn SettingsView) -> Result<RunOutcome, RunFailure> {
+    fn check(
+        &self,
+        command: &RunCommand,
+        view: &dyn SettingsView,
+    ) -> Result<RunOutcome, RunFailure> {
         let selected = self.select(command, view)?;
         let config = view.check_config();
         let items = check_items(&selected.pieces, &selected.pairs, &selected.rules);

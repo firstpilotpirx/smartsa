@@ -103,14 +103,10 @@ fn failure_error(failure: &CheckFailure, request: &CheckRequest) -> CheckError {
     match failure {
         CheckFailure::Unreachable => CheckError {
             text: format!("cannot reach the LLM server at {url}"),
-            hint: "start the server, or set settings.llm_url (--llm-url) to its address"
-                .to_owned(),
+            hint: "start the server, or set settings.llm_url (--llm-url) to its address".to_owned(),
         },
         CheckFailure::UnknownModel { available } => CheckError {
-            text: format!(
-                "the LLM server at {url} has no model {}",
-                request.llm.model
-            ),
+            text: format!("the LLM server at {url} has no model {}", request.llm.model),
             hint: format!(
                 "pick one of: {} (settings.model, --model)",
                 available.join(", ")
@@ -122,7 +118,6 @@ fn failure_error(failure: &CheckFailure, request: &CheckRequest) -> CheckError {
 fn setup_error(text: &str) -> CheckError {
     CheckError {
         text: text.to_owned(),
-        hint: "check settings.llm_url, settings.temperature and the machine's TLS setup"
-            .to_owned(),
+        hint: "check settings.llm_url, settings.temperature and the machine's TLS setup".to_owned(),
     }
 }

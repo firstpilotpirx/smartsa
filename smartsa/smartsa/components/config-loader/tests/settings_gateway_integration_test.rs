@@ -9,8 +9,8 @@ use config_loader::core::application::load_request::LoadRequest;
 use config_loader::core::application::loaded::Loaded;
 use config_loader::core::domain::config_error::ConfigError;
 use config_loader::{
-    ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView,
-    SettingsFlag, SettingsGateway, SettingsRequest, TextSource,
+    ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, SettingsFlag,
+    SettingsGateway, SettingsRequest, TextSource,
 };
 
 const VALID: &str = include_str!("fixtures/valid.smartsa.yaml");
@@ -132,11 +132,9 @@ fn the_merged_settings_expose_every_rule_in_file_order() {
             let sets: Vec<_> = rule
                 .language_sets
                 .iter()
-                .map(|set| {
-                    LanguageSetView {
-                        examples: Vec::new(),
-                        ..set.clone()
-                    }
+                .map(|set| LanguageSetView {
+                    examples: Vec::new(),
+                    ..set.clone()
                 })
                 .collect();
             (

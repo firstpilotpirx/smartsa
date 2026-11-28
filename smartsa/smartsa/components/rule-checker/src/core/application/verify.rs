@@ -68,7 +68,8 @@ fn quote_spot(text: &str, quote: &str, model_line: Option<u32>) -> Option<Spot> 
 
 /// Every place in `text` where `quote` starts.
 fn starts<'a>(text: &'a str, quote: &'a str) -> impl Iterator<Item = Spot> + 'a {
-    text.match_indices(quote).map(|(offset, _)| spot_at(text, offset))
+    text.match_indices(quote)
+        .map(|(offset, _)| spot_at(text, offset))
 }
 
 fn spot_at(text: &str, offset: usize) -> Spot {

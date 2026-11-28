@@ -78,7 +78,10 @@ fn a_made_up_quote_is_dropped() {
 
 #[test]
 fn a_missing_quote_is_dropped_when_one_is_required() {
-    assert_eq!(verify(&violation(Some(3), None), &pair(true, all_lines()), false), None);
+    assert_eq!(
+        verify(&violation(Some(3), None), &pair(true, all_lines()), false),
+        None
+    );
 }
 
 #[test]

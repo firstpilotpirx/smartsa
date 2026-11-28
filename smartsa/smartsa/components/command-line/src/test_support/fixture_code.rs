@@ -6,9 +6,9 @@ use crate::core::application::changed_code::ChangedCode;
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
 use crate::core::application::rule_choice::RuleChoice;
-use crate::core::application::run_ports::RunPorts;
 use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
+use crate::core::application::run_ports::RunPorts;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
@@ -68,7 +68,11 @@ impl PairChecking for FixtureCode {
             step(&item.rule.id, &item.piece.path);
         }
         Ok(CheckOutput {
-            calls: input.items.iter().map(|item| u64::from(item.rule.votes)).sum(),
+            calls: input
+                .items
+                .iter()
+                .map(|item| u64::from(item.rule.votes))
+                .sum(),
             ..CheckOutput::default()
         })
     }

@@ -78,7 +78,9 @@ pub struct CheckOutcome {
 pub enum CheckFailure {
     Unreachable,
     /// The server does not serve the model; up to five ids it does serve.
-    UnknownModel { available: Vec<String> },
+    UnknownModel {
+        available: Vec<String>,
+    },
 }
 
 /// Checks every pair. `step` is called once per finished pair with its rule
@@ -221,7 +223,11 @@ fn majority(counted: Vec<Answer>) -> Option<Answer> {
 }
 
 /// Verifies every answer and counts, in pair order.
-fn outcome(pairs: &[CheckPair], slots: Vec<Option<Slot>>, only_changed_lines: bool) -> CheckOutcome {
+fn outcome(
+    pairs: &[CheckPair],
+    slots: Vec<Option<Slot>>,
+    only_changed_lines: bool,
+) -> CheckOutcome {
     let mut result = CheckOutcome::default();
     for (pair, slot) in pairs.iter().zip(slots) {
         let (answer, outcome) = match slot {

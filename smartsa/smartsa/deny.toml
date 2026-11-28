@@ -4,6 +4,11 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+    # humantime is pulled in only by cucumber, a dev-dependency of the test
+    # harness; it never ships in the smartsa binary and has no safe upgrade.
+    { id = "RUSTSEC-2026-0542", reason = "dev-only via cucumber 0.23.0, no fixed version" },
+]
 
 [licenses]
 version = 2

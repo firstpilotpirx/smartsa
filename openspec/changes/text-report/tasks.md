@@ -78,9 +78,9 @@ Needs: 5
 Files: `docs/modules/report-writer/overview.page.yaml`, `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4, 5, 6
 
-- [ ] 7.1 Update the L4 page of the report writer to the built types (`ReportWriter` port and `TextWriter` adapter kept, gateway, spans and roles, `ReportExit`, `Progress`)
-- [ ] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.2.0 (0.3.0 if code-pieces landed 0.2.0 first)
-- [ ] 7.3 Commit the group
+- [x] 7.1 Update the L4 page of the report writer to the built types (`ReportWriter` port and `TextWriter` adapter kept, gateway, spans and roles, `ReportExit`, `Progress`)
+- [x] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.2.0 (0.3.0 if code-pieces landed 0.2.0 first)
+- [x] 7.3 Commit the group
 
 ## Manual checks
 

@@ -7,7 +7,7 @@ sub: "the code elements of the Report writer component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Report writer component one interface for every report format; v1 has one writer, the coloured text report, and a progress bar while the model is asked."
+    text: "The Report writer component: one gateway that writes the report of a finished check through one writer port, decides the exit code by the failure level and drives a progress bar. Core lays the report out as lines of spans with roles; v1 has one writer, the text report, painted with colour or plain."
     blocks:
       - kind: notation
         notation: class
@@ -15,14 +15,24 @@ blocks:
           title: L4 Code — Report writer
           caption: "The main types, traits and functions of Report writer, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: rw, at: [0, 0], name: "ReportWriter", stereotype: "trait · port", methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}
-            - {id: tw, at: [1, 0], name: "TextWriter", stereotype: "struct · adapter · owo-colors", fields: ["- colors: ColorMode"], methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}
-            - {id: pr, at: [0, 1], name: "Progress", stereotype: "trait · port", methods: ["+ step(done: u32, total: u32, now: &Check)", "+ finish()"]}
-            - {id: bar, at: [1, 1], name: "TerminalProgress", stereotype: "struct · adapter", fields: ["spinner · bar · ETA"]}
-            - {id: sum, at: [0, 2], name: "Summary", stereotype: "struct", fields: ["+ errors: u32", "+ warnings: u32", "+ hints: u32", "+ files: u32", "+ calls: u32", "+ duration: Duration", "+ exit: ExitCode"]}
-            - {id: cm, at: [1, 2], name: "ColorMode", stereotype: "enum", fields: ["On", "Off: not a TTY · NO_COLOR · --no-color · TERM=dumb"]}
+            - {id: gw, at: [0, 0], name: "ReportGateway", stereotype: "struct · primary gateway", methods: ["+ write(r: &ReportRequest, out: &mut dyn Write): io::Result<ReportExit>", "+ exit(findings: &[Finding], fail_on: FailOn): ReportExit", "+ progress(stderr_is_terminal: bool): ProgressHandle"]}
+            - {id: req, at: [1, 0], name: "ReportRequest", stereotype: "struct", fields: ["+ facts: RunFacts", "+ findings: Vec<Finding>", "+ counts: RunCounts", "+ calls: Vec<Call>", "+ duration: Duration", "+ fail_on: FailOn", "+ color: ColorChoice", "+ env: BTreeMap<String, String>", "+ stdout_is_terminal: bool", "+ verbosity: Verbosity"]}
+            - {id: ex, at: [2, 0], name: "ReportExit", stereotype: "enum", fields: ["Passed: code 0", "Findings: code 1"]}
+            - {id: rw, at: [0, 1], name: "ReportWriter", stereotype: "trait · port", methods: ["+ write(report: &Report, out: &mut dyn Write): io::Result<()>"]}
+            - {id: tw, at: [1, 1], name: "TextWriter", stereotype: "struct · adapter", fields: ["- painter: Box<dyn SpanPainter>"], methods: ["+ plain(): TextWriter", "+ ansi(): TextWriter"]}
+            - {id: sp, at: [2, 1], name: "SpanPainter", stereotype: "trait", fields: ["PlainPainter: text only", "AnsiPainter: owo-colors by role"], methods: ["+ paint(span: &Span): String"]}
+            - {id: rep, at: [0, 2], name: "Report", stereotype: "struct", fields: ["+ lines: Vec<Vec<Span>>", "Span: text + Role", "Role: header-name · path · position · severity · rule-id · quote · reason · dim · ok · exit-fail · exit-pass"]}
+            - {id: cc, at: [1, 2], name: "ColorChoice", stereotype: "enum", fields: ["Auto: NO_COLOR · FORCE_COLOR · TERM=dumb · stdout a terminal", "Always", "Never"]}
+            - {id: pr, at: [0, 3], name: "Progress", stereotype: "trait · port", methods: ["+ start(total: u64)", "+ step(rule: &str, file: &str)", "+ finish()"]}
+            - {id: bar, at: [1, 3], name: "IndicatifProgress", stereotype: "struct · adapter · indicatif", fields: ["spinner · bar · count · rule and file · ETA", "hidden when stderr is not a terminal"]}
+            - {id: ph, at: [2, 3], name: "ProgressHandle", stereotype: "struct · gateway", methods: ["+ start(total: u64)", "+ step(rule: &str, file: &str)", "+ finish()"]}
           rels:
+            - {from: "gw", to: "req", type: "depends"}
+            - {from: "gw", to: "ex", type: "depends"}
+            - {from: "gw", to: "rw", type: "depends"}
             - {from: "tw", to: "rw", type: "realizes"}
+            - {from: "tw", to: "sp", type: "composes"}
+            - {from: "rw", to: "rep", type: "depends"}
+            - {from: "req", to: "cc", type: "composes"}
             - {from: "bar", to: "pr", type: "realizes"}
-            - {from: "rw", to: "sum", type: "depends"}
-            - {from: "tw", to: "cm", type: "composes"}
+            - {from: "ph", to: "pr", type: "composes"}

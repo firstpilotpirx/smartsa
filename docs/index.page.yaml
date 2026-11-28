@@ -13,7 +13,7 @@ blocks:
     blocks:
       - kind: list
         items:
-          - title: "Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript"
+          - title: "Go and Rust language sets for the 10 start rules: their regexes and examples"
           - title: "Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03"
           - title: "Run time budget: how long one run may take on a typical diff"
           - title: "Scopes in v1: method only, or also class and file"

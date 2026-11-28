@@ -73,7 +73,7 @@ rules:
         - logging and metrics
         - reading from a database, file or network
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: '^(get|find|is|has|load|fetch|count)[A-Z]'
         body_regex: null
@@ -142,7 +142,7 @@ rules:
         - the doc describes the method in general words
         - the difference is only in style or wording
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: null
         body_regex: '/\*\*'
@@ -218,7 +218,7 @@ rules:
         - the message is generic and does not contradict the condition
         - the message states a requirement and the condition checks that it is broken
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '\b(throw|raise)\b'
@@ -267,7 +267,7 @@ rules:
         - the message names a related entity that really takes part in the method
         - the message is generic and names no entity
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '(?i)\blog(ger|ging)?\.\w+\s*\(|\b(throw|raise)\b'
@@ -321,7 +321,7 @@ rules:
         - the signature of the called method is unknown
         - the order is unusual, but argument names and parameter names agree
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '\w+\s*\([^()]*,[^()]*\)'
@@ -374,7 +374,7 @@ rules:
         - the repetition is intentional and explained by a comment
         - the lines are similar, but all names in them are consistent
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: null
@@ -423,7 +423,7 @@ rules:
         - the units cannot be determined from the names
         - a type that carries its own unit is used, for example Duration
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
@@ -469,7 +469,7 @@ rules:
         - the value is explicitly masked before logging
         - only the fact of an event is logged, without values
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: null
         body_regex: '(?i)\blog(ger)?\.(trace|debug|info|warn|error)\s*\(|console\.(log|info|warn|error)\s*\('
@@ -539,7 +539,7 @@ rules:
         - the current user's identifier is part of the storage query
         - a method whose name clearly means an access check is called
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: ["**/*Controller.*", "**/*Resource.*", "**/*Handler.*"]
         name_regex: '^(update|delete|remove|cancel|change|edit|set)[A-Z]'
         body_regex: null
@@ -615,7 +615,7 @@ rules:
         - the test checks that a specific exception is thrown
         - the test verifies calls to dependencies, and that is the expected behavior
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: ["**/src/test/**", "**/*Test.java", "**/*Test.kt", "**/*.test.ts", "**/*.spec.ts"]
         name_regex: null
         body_regex: null

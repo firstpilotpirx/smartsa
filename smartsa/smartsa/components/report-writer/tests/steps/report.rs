@@ -56,7 +56,9 @@ fn finding_line(lines: &[&str], finding: &Finding) -> usize {
 
 // ---- Given ----
 
-#[given(regex = r"^a finished check with one (error|warning|hint) and the failure level (error|warning|hint|never)$")]
+#[given(
+    regex = r"^a finished check with one (error|warning|hint) and the failure level (error|warning|hint|never)$"
+)]
 fn one_finding_and_level(world: &mut ReportWorld, severity: String, level: String) {
     world.add_finding(severity_of(&severity));
     world.fail_on = level_of(&level);
@@ -91,7 +93,9 @@ fn findings_in_two_files(world: &mut ReportWorld) {
     );
 }
 
-#[given(regex = r"^a finished check with one error, two warnings and no hint, (\d+) model calls, (\d+) cache hits and (\d+) unchecked pairs, lasting (\d+) seconds$")]
+#[given(
+    regex = r"^a finished check with one error, two warnings and no hint, (\d+) model calls, (\d+) cache hits and (\d+) unchecked pairs, lasting (\d+) seconds$"
+)]
 fn summary_check(world: &mut ReportWorld, calls: u64, cache_hits: u64, unchecked: u64, secs: u64) {
     findings_in_two_files(world);
     world.findings[0].severity = Severity::Warning;
@@ -127,7 +131,9 @@ fn exit_code_is(world: &mut ReportWorld, code: i32) {
     assert_eq!(exit.code(), code, "the exit was {exit:?}");
 }
 
-#[then("the report starts with a header line naming smartsa, its version, the mode, the file, piece and rule counts and the model")]
+#[then(
+    "the report starts with a header line naming smartsa, its version, the mode, the file, piece and rule counts and the model"
+)]
 fn header_line(world: &mut ReportWorld) {
     let facts = &world.facts;
     let expected = format!(
@@ -149,7 +155,12 @@ fn paths_once_in_line_order(world: &mut ReportWorld) {
     let mut last_path_at = 0;
     for path in paths {
         let at: Vec<usize> = (0..lines.len()).filter(|&i| lines[i] == path).collect();
-        assert_eq!(at.len(), 1, "{path} is not shown once:\n{}", lines.join("\n"));
+        assert_eq!(
+            at.len(),
+            1,
+            "{path} is not shown once:\n{}",
+            lines.join("\n")
+        );
         assert!(at[0] > last_path_at, "{path} is out of path order");
         assert_eq!(lines[at[0] - 1], "", "no blank line before {path}");
         last_path_at = at[0];
@@ -158,15 +169,26 @@ fn paths_once_in_line_order(world: &mut ReportWorld) {
         let mut previous = at[0];
         for finding in own {
             let index = finding_line(&lines, finding);
-            assert!(index > previous, "finding at line {} is out of order", finding.line);
+            assert!(
+                index > previous,
+                "finding at line {} is out of order",
+                finding.line
+            );
             previous = index;
         }
-        let next_blank = (at[0]..lines.len()).find(|&i| lines[i].is_empty()).unwrap_or(lines.len());
-        assert!(previous < next_blank, "a finding of {path} is outside its file block");
+        let next_blank = (at[0]..lines.len())
+            .find(|&i| lines[i].is_empty())
+            .unwrap_or(lines.len());
+        assert!(
+            previous < next_blank,
+            "a finding of {path} is outside its file block"
+        );
     }
 }
 
-#[then("each finding shows its line and column, its severity, its rule id and name, its quote and its reason")]
+#[then(
+    "each finding shows its line and column, its severity, its rule id and name, its quote and its reason"
+)]
 fn finding_parts(world: &mut ReportWorld) {
     let lines = world.lines();
     for finding in &world.findings {
@@ -178,11 +200,16 @@ fn finding_parts(world: &mut ReportWorld) {
         let rule = rest[label.len()..].trim_start();
         assert_eq!(rule, format!("{}  {}", finding.rule_id, finding.rule_name));
         assert_eq!(lines[index + 1].trim_start(), finding.quote);
-        assert_eq!(lines[index + 2].trim_start(), format!("→ {}", finding.reason));
+        assert_eq!(
+            lines[index + 2].trim_start(),
+            format!("→ {}", finding.reason)
+        );
     }
 }
 
-#[then(regex = r"^after a separator line the summary shows (\d+) errors?, (\d+) warnings?, (\d+) hints?, (\d+) calls, (\d+) cache hits, (\d+) unchecked and the time (\S+)$")]
+#[then(
+    regex = r"^after a separator line the summary shows (\d+) errors?, (\d+) warnings?, (\d+) hints?, (\d+) calls, (\d+) cache hits, (\d+) unchecked and the time (\S+)$"
+)]
 #[allow(
     clippy::too_many_arguments,
     reason = "one parameter per count the step names"
@@ -202,7 +229,11 @@ fn summary_shows(
         .iter()
         .position(|l| *l == "─".repeat(60))
         .unwrap_or_else(|| panic!("no separator line in:\n{}", lines.join("\n")));
-    assert_eq!(lines[separator - 1], "", "no blank line before the separator");
+    assert_eq!(
+        lines[separator - 1],
+        "",
+        "no blank line before the separator"
+    );
     let files: BTreeSet<&str> = world.findings.iter().map(|f| f.path.as_str()).collect();
     let expected = format!(
         "[error] {}   [warn] {}   [hint] {}     {} · {} · {cached} cached · {unchecked} unchecked · {time}",
@@ -240,7 +271,12 @@ fn exit_line_code(world: &mut ReportWorld, code: i32) {
 #[then("the last line gives the exit code and the failure level that set it")]
 fn exit_line(world: &mut ReportWorld) {
     let lines = world.lines();
-    let worst = world.findings.iter().map(|f| f.severity).max().expect("a finding");
+    let worst = world
+        .findings
+        .iter()
+        .map(|f| f.severity)
+        .max()
+        .expect("a finding");
     assert_eq!(worst, Severity::Error, "this step expects an error finding");
     let level = world.fail_on.as_str();
     assert_eq!(
@@ -291,7 +327,10 @@ fn finding_marks(world: &ReportWorld) -> Vec<String> {
 fn assert_marks(world: &ReportWorld, marks: [&str; 3]) {
     let shown = finding_marks(world);
     for (rest, mark) in shown.iter().zip(marks) {
-        assert!(rest.starts_with(mark), "{rest:?} does not start with {mark:?}");
+        assert!(
+            rest.starts_with(mark),
+            "{rest:?} does not start with {mark:?}"
+        );
     }
 }
 
@@ -413,7 +452,10 @@ fn lists_both_calls(world: &mut ReportWorld) {
     assert_eq!(lines.len(), world.calls.len(), "calls: {lines:?}");
     for (line, call) in lines.iter().zip(&world.calls) {
         let start = format!("  {}  {}:{} ", call.rule_id, call.path, call.line);
-        assert!(line.starts_with(&start), "{line:?} does not start with {start:?}");
+        assert!(
+            line.starts_with(&start),
+            "{line:?} does not start with {start:?}"
+        );
     }
 }
 

@@ -68,8 +68,18 @@ fn positions_are_aligned() {
         .filter(|l| l.starts_with("  ") && l.contains('['))
         .map(|l| l.find('[').unwrap_or(0))
         .collect();
-    assert_eq!(columns.len(), 2, "two finding lines in:\n{}", lines.join("\n"));
-    assert_eq!(columns[0], columns[1], "severities not aligned:\n{}", lines.join("\n"));
+    assert_eq!(
+        columns.len(),
+        2,
+        "two finding lines in:\n{}",
+        lines.join("\n")
+    );
+    assert_eq!(
+        columns[0],
+        columns[1],
+        "severities not aligned:\n{}",
+        lines.join("\n")
+    );
 }
 
 #[test]
@@ -163,7 +173,11 @@ fn colour_shows_symbols() {
     let lines = layout(&content).lines_text();
     assert_eq!(lines[3], "  7:3  ✗ error    N01  A rule");
     assert_eq!(lines[6], "  8:3  ⚠ warning  N01  A rule");
-    assert!(lines[11].starts_with("✗ 1 error   ⚠ 1 warning   ● 0 hints     "), "{}", lines[11]);
+    assert!(
+        lines[11].starts_with("✗ 1 error   ⚠ 1 warning   ● 0 hints     "),
+        "{}",
+        lines[11]
+    );
 }
 
 #[test]
@@ -179,7 +193,10 @@ fn colour_marks_a_clean_check_with_a_tick() {
         verbosity: Verbosity::Normal,
         calls: &[],
     };
-    assert_eq!(layout(&content).lines_text()[2], "✓ no findings in 3 pieces");
+    assert_eq!(
+        layout(&content).lines_text()[2],
+        "✓ no findings in 3 pieces"
+    );
 }
 
 fn call(rule_id: &str, path: &str, line: u32, outcome: CallOutcome) -> Call {
@@ -208,7 +225,11 @@ fn with_verbosity(findings: &[Finding], verbosity: Verbosity, calls: &[Call]) ->
 
 #[test]
 fn quiet_prints_the_summary_only() {
-    let lines = with_verbosity(&[finding("a.rs", 7, Severity::Error)], Verbosity::Quiet, &[]);
+    let lines = with_verbosity(
+        &[finding("a.rs", 7, Severity::Error)],
+        Verbosity::Quiet,
+        &[],
+    );
     assert_eq!(
         lines,
         vec!["[error] 1 error   [warn] 0 warnings   [hint] 0 hints     1 file · 5 calls · 48s"]
@@ -218,9 +239,19 @@ fn quiet_prints_the_summary_only() {
 #[test]
 fn verbose_lists_the_calls_before_the_separator() {
     let calls = [
-        call("N01", "src/auth/login.rs", 40, CallOutcome::Took(Duration::from_millis(1200))),
+        call(
+            "N01",
+            "src/auth/login.rs",
+            40,
+            CallOutcome::Took(Duration::from_millis(1200)),
+        ),
         call("C06", "src/auth/login.rs", 80, CallOutcome::Cached),
-        call("U02", "src/billing/invoice.go", 10, CallOutcome::Took(Duration::from_millis(900))),
+        call(
+            "U02",
+            "src/billing/invoice.go",
+            10,
+            CallOutcome::Took(Duration::from_millis(900)),
+        ),
         call("D01", "src/billing/invoice.go", 10, CallOutcome::Unchecked),
     ];
     let lines = with_verbosity(&[], Verbosity::Verbose, &calls);

@@ -15,10 +15,13 @@ fn style() -> ProgressStyle {
         .unwrap_or_else(|_| ProgressStyle::default_bar())
         .tick_chars(TICKS)
         .progress_chars(BAR)
-        .with_key("eta", |state: &ProgressState, out: &mut dyn std::fmt::Write| {
-            // A failed write only loses this frame of the bar.
-            let _ = out.write_str(&summary_time(state.eta()));
-        })
+        .with_key(
+            "eta",
+            |state: &ProgressState, out: &mut dyn std::fmt::Write| {
+                // A failed write only loses this frame of the bar.
+                let _ = out.write_str(&summary_time(state.eta()));
+            },
+        )
 }
 
 /// The progress bar drawn by indicatif; drawn nowhere when the stream is

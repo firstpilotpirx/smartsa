@@ -66,5 +66,9 @@ fn no_progress_in_a_pipe() {
     thread::sleep(Duration::from_millis(200));
     progress.step("N01", "src/auth/login.rs");
     progress.finish();
-    assert_eq!(term.contents(), "", "progress reached a non-terminal stream");
+    assert_eq!(
+        term.contents(),
+        "",
+        "progress reached a non-terminal stream"
+    );
 }

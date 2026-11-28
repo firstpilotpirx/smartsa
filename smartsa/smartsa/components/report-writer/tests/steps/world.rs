@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use report_writer::{
-    Call, ColorChoice, FailOn, Finding, ReportExit, ReportGateway, ReportRequest, RunCounts, RunFacts,
-    Severity, Verbosity,
+    Call, ColorChoice, FailOn, Finding, ReportExit, ReportGateway, ReportRequest, RunCounts,
+    RunFacts, Severity, Verbosity,
 };
 
 /// Which infra a target runs the scenarios on.

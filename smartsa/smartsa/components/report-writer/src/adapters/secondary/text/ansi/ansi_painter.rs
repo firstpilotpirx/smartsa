@@ -29,9 +29,7 @@ fn style(role: Role) -> Option<Style> {
 impl SpanPainter for AnsiPainter {
     fn paint(&self, span: &Span) -> String {
         match style(span.role) {
-            Some(style) if !span.text.trim().is_empty() => {
-                span.text.style(style).to_string()
-            }
+            Some(style) if !span.text.trim().is_empty() => span.text.style(style).to_string(),
             _ => span.text.clone(),
         }
     }

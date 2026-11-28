@@ -158,7 +158,10 @@ fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> [Line; 3] {
 fn by_file(findings: &[Finding]) -> BTreeMap<&str, Vec<&Finding>> {
     let mut files: BTreeMap<&str, Vec<&Finding>> = BTreeMap::new();
     for finding in findings {
-        files.entry(finding.path.as_str()).or_default().push(finding);
+        files
+            .entry(finding.path.as_str())
+            .or_default()
+            .push(finding);
     }
     for group in files.values_mut() {
         group.sort_by_key(|f| (f.line, f.column));
@@ -273,7 +276,10 @@ fn calls_block(calls: &[Call]) -> Vec<Line> {
             Span::new(INDENT, Role::Plain),
             Span::new(call.rule_id.clone(), Role::RuleId),
             Span::new(" ".repeat(GAP), Role::Plain),
-            Span::new(format!("{}{outcome}", padded(&call_place(call), width)), Role::Dim),
+            Span::new(
+                format!("{}{outcome}", padded(&call_place(call), width)),
+                Role::Dim,
+            ),
         ]);
     }
     lines

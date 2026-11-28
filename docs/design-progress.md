@@ -20,18 +20,19 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
     - [x] L4 Code — Rule checker — [rule-checker](modules/rule-checker/overview.page.yaml)
     - [x] L4 Code — Report writer — [report-writer](modules/report-writer/overview.page.yaml)
     - [x] Input and output — [cli-io](architecture/cli-io.page.yaml)
+    - [x] Built-in and user rules — [rule-sources](architecture/rule-sources.page.yaml)
   - [x] Result cache — [result-cache](architecture/result-cache.page.yaml)
 
 ## To discuss
 
 1. Go and Rust language sets for each of the 10 start rules (Java, TypeScript and Python sets exist): regexes and examples, so every rule runs on all five languages
-2. Built-in and user rules: how a rule shipped with smartsa and a rule the user writes are found, merged and overridden
 
 ## Later, not now
 
 - Post findings as review comments on GitHub PRs and GitLab MRs (a later version)
 - Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer
 - Run time budget: measured on real runs later
+- Built-in rule catalog and layered rule files (options B and C of the rules page)
 
 ## Decisions
 
@@ -62,6 +63,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — L4 Code of the 7 CLI components accepted (L4 Code)
 2026-11-28 — L1, L2 and L3 accepted
 2026-11-28 — lint-cli-poc gets end-to-end tests per language: sample code in each of the five languages, the start rules run on it (lint-cli-poc)
+2026-11-28 — Rules in v1: every rule lives in the project's smartsa.yaml; a project starts from a copy of docs/smartsa.example.yaml and adds its own; no built-in catalog, no rule layers (Built-in and user rules)
 
 ## Review
 

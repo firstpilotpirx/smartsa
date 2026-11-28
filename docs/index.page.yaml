@@ -7,14 +7,13 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "2 to discuss · 14 of 14 accepted"
+      sub: "1 to discuss · 15 of 15 accepted"
   - kind: box
     title: "To discuss"
     blocks:
       - kind: list
         items:
           - title: "Go and Rust language sets for each of the 10 start rules, so every rule runs on all five languages"
-          - title: "Built-in and user rules: how they are found, merged and overridden"
   - kind: box
     title: "Later, not now"
     blocks:
@@ -23,6 +22,7 @@ blocks:
           - title: "Post findings as review comments on GitHub PRs and GitLab MRs (a later version)"
           - title: "Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer"
           - title: "Run time budget: measured on real runs later"
+          - title: "Built-in rule catalog and layered rule files"
   - kind: box
     title: "Data"
     blocks:

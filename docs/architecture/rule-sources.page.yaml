@@ -2,28 +2,28 @@ title: "Built-in and user rules"
 template: board
 parent: "smartsa-cli.page.yaml"
 review: true
-sub: "Proposal: where rules come from and how a project changes them"
+sub: "v1: every rule lives in the project's smartsa.yaml (A); built-in and layered rules come later"
 blocks:
   - kind: box
     title: "Three ways to do it"
     blocks:
       - kind: table
-        columns: ["Point", "A · Only the project's file", "B · Built-in catalog + the project's file (proposed)", "C · B + a personal file and shared team files"]
+        columns: ["Point", "A · Only the project's file (v1, chosen)", "B · Built-in catalog + the project's file (later)", "C · B + a personal file and shared team files (later)"]
         rows:
-          - ["Where the rules live", "all in smartsa.yaml of the project; smartsa init writes the 10 start rules there", "the catalog is built into the binary; smartsa.yaml only changes it and adds rules", "as B, plus ~/.config/smartsa/smartsa.yaml and extends: [path] to a shared file"]
+          - ["Where the rules live", "all in smartsa.yaml of the project; a project starts from a copy of docs/smartsa.example.yaml and adds its own rules", "the catalog is built into the binary; smartsa.yaml only changes it and adds rules", "as B, plus ~/.config/smartsa/smartsa.yaml and extends: [path] to a shared file"]
           - ["A new smartsa version improves a rule", "the project does not get it: its copy stays old", "every project gets it at once", "as B"]
           - ["Size of smartsa.yaml", "large: every rule with its examples", "small: only changes and own rules", "small"]
           - ["Merging", "none", "one step: by rule id", "three steps, harder to tell where a value came from"]
           - ["Cost", "lowest", "low: the same layers as the settings", "more code and more cases to test"]
   - kind: box
-    title: "B in detail"
-    text: "Proposal: the built-in catalog is the Default layer of the settings we already accepted. The project's smartsa.yaml sits above it, then the environment, then the flags."
+    title: "B in detail (later, not in v1)"
+    text: "the built-in catalog is the Default layer of the settings we already accepted. The project's smartsa.yaml sits above it, then the environment, then the flags."
     blocks:
       - kind: notation
         notation: pipeline
         source: |
           title: Rule layers, lowest to highest
-          caption: "Proposal: a rule is matched by its id in every layer."
+          caption: "a rule is matched by its id in every layer."
           steps:
             - {name: "1 · Built-in", text: "catalog and prompt template in the binary", kind: lowest}
             - {name: "2 · smartsa.yaml", text: "changes rules by id, adds own rules", kind: file}

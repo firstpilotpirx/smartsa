@@ -1,0 +1,33 @@
+// A shop.
+export class Shop {
+  // The total.
+  @logged
+  total(a: number): number {
+    const inner = (b: number) => b + 1;
+    return inner(a);
+  }
+}
+
+function* ids() {
+  yield 1;
+}
+
+export const refund = (a: number): number => {
+  return a - 1;
+};
+
+const twice = function (a: number) {
+  return a * 2;
+};
+
+abstract class Base {}
+
+interface Priced {
+  price(): number;
+}
+
+enum Color {
+  Red,
+}
+
+function plain() {}

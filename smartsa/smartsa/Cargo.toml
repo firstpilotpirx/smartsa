@@ -22,6 +22,13 @@ cucumber = "=0.23.0"
 futures = "=0.3.34"
 regex = "=1.13.2"
 globset = "=0.4.22"
+tree-sitter = "=0.27.2"
+tree-sitter-java = "=0.23.5"
+tree-sitter-go = "=0.25.0"
+tree-sitter-rust = "=0.24.2"
+tree-sitter-python = "=0.25.0"
+tree-sitter-typescript = "=0.23.2"
+code-cutter = { path = "components/code-cutter" }
 command-line = { path = "components/command-line" }
 config-loader = { path = "components/config-loader" }
 rule-selector = { path = "components/rule-selector" }

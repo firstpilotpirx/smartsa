@@ -19,15 +19,15 @@ Needs: none
 Files: smartsa/smartsa/components/code-cutter/, smartsa/smartsa/Cargo.toml
 Needs: 1
 
-- [ ] 2.1 Scaffold the crate `components/code-cutter` (core/, adapters/primary/cut/gateway/, adapters/secondary/parser/tree_sitter/, `code_cutter_config.rs`, `arch_test.rs`, `component_features.rs`); pin `tree-sitter` and the five grammar crates to versions that build together; verify `just test arch` passes
-- [ ] 2.2 Red: unit tests for `Language::from_path` (the extensions of the spec, unknown ones) and piece picking in `CutPieces` (outermost method and class, file piece, runs of changed lines, whole-file without diff pieces) over a mocked `UnitParser`; verify they fail
-- [ ] 2.3 Green: implement `Language`, `Scope`, `CodeUnit`, `Piece` and `CutPieces`; verify the unit tests pass
-- [ ] 2.4 Red: `tests/tree_sitter_integration_test.rs` — one invented fixture per language holding every node kind of the design table, a nested function and comments, annotations, attributes or decorators above units; assert each unit's kind, name, start and end line; verify it fails
-- [ ] 2.5 Green: implement `TreeSitterParser` per language with the start-line rule; verify the test passes
-- [ ] 2.6 Red: component scenarios "A file of another language is dropped", "A changed method is cut whole in each language", "A changed class and file are pieces", "Adjacent changed lines make one diff piece", "A nested function belongs to its method", "An annotation starts the piece", "Every-file mode makes no diff pieces" in `tests/features/component/code_pieces.feature`; verify they fail with `just features`
-- [ ] 2.7 Green: implement `CutGateway::cut` and its view types; verify the seven scenarios pass
-- [ ] 2.8 Update `docs/modules/code-cutter/overview.page.yaml` (no `SourceReader`; the cutter gets text with each file) and run `kit page check` on it
-- [ ] 2.9 Commit the group (`kit ship`)
+- [x] 2.1 Scaffold the crate `components/code-cutter` (core/, adapters/primary/cut/gateway/, adapters/secondary/parser/tree_sitter/, `code_cutter_config.rs`, `arch_test.rs`, `component_features.rs`); pin `tree-sitter` and the five grammar crates to versions that build together; verify `just test arch` passes
+- [x] 2.2 Red: unit tests for `Language::from_path` (the extensions of the spec, unknown ones) and piece picking in `CutPieces` (outermost method and class, file piece, runs of changed lines, whole-file without diff pieces) over a mocked `UnitParser`; verify they fail
+- [x] 2.3 Green: implement `Language`, `Scope`, `CodeUnit`, `Piece` and `CutPieces`; verify the unit tests pass
+- [x] 2.4 Red: `tests/tree_sitter_integration_test.rs` — one invented fixture per language holding every node kind of the design table, a nested function and comments, annotations, attributes or decorators above units; assert each unit's kind, name, start and end line; verify it fails
+- [x] 2.5 Green: implement `TreeSitterParser` per language with the start-line rule; verify the test passes
+- [x] 2.6 Red: component scenarios "A file of another language is dropped", "A changed method is cut whole in each language", "A changed class and file are pieces", "Adjacent changed lines make one diff piece", "A nested function belongs to its method", "An annotation starts the piece", "Every-file mode makes no diff pieces" in `tests/features/component/code_pieces.feature`; verify they fail with `just features`
+- [x] 2.7 Green: implement `CutGateway::cut` and its view types; verify the seven scenarios pass
+- [x] 2.8 Update `docs/modules/code-cutter/overview.page.yaml` (no `SourceReader`; the cutter gets text with each file) and run `kit page check` on it
+- [x] 2.9 Commit the group (`kit ship`)
 
 ## 3. Diff reader crate
 

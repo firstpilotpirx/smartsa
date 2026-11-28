@@ -1,0 +1,15 @@
+# A shop.
+@dataclass
+class Shop:
+    items: int
+
+    # The total.
+    @staticmethod
+    def total(a):
+        def helper(b):
+            return b + 1
+        return helper(a)
+
+
+def refund(a):
+    return a - 1

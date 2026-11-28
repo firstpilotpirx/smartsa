@@ -1,5 +1,6 @@
 crate	unsafe_uses
 smartsa	0
+code-cutter	0
 command-line	0
 config-loader	0
 rule-selector	0

@@ -1,0 +1,28 @@
+/// A shop.
+#[derive(Debug)]
+pub struct Shop {
+    items: u32,
+}
+
+impl Shop {
+    /// The total.
+    #[must_use]
+    pub fn total(&self, a: u32) -> u32 {
+        fn helper(b: u32) -> u32 {
+            b + 1
+        }
+        helper(a)
+    }
+}
+
+enum Color {
+    Red,
+}
+
+union Bits {
+    a: u32,
+}
+
+trait Priced {
+    fn price(&self) -> u32;
+}

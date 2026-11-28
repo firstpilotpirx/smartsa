@@ -19,7 +19,7 @@ blocks:
           nodes:
             - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it before a commit or a PR"}
             - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs the CLI on a PR"}
-            - {id: cli, at: [1, 1], name: smartsa CLI, tech: "Rust · clap", text: "one binary: picks rules, asks the LLM, prints the report"}
+            - {id: cli, at: [1, 1], name: smartsa CLI, tech: "Rust · clap", text: "one binary: picks rules, asks the LLM, prints the report", href: smartsa-cli.page.yaml}
             - {id: llm, at: [1, 2], type: external, name: LLM server, text: "local or cloud"}
             - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
             - {id: cache, at: [2, 1], type: cylinder, name: Result cache, tech: "file or SQLite, not decided", text: "key: hash of piece + rule + model; value: the verdict"}

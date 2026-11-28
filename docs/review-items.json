@@ -91,6 +91,43 @@
         ["t/top/tr2", "285cd471d6", "row", "Result cache | store, ours | file or SQLite, not decided | skips a piece + rule…"]
       ]
     },
+    "architecture/smartsa-cli.page.yaml": {
+      "source": "377635e958",
+      "items": [
+        ["box-1/n/dev", "6450af0631", "box", "Developer"],
+        ["box-1/n/ci", "9c04cf99fe", "box", "CI pipeline"],
+        ["box-1/n/cmd", "9b77a3cfc1", "box", "Command line"],
+        ["box-1/n/diff", "3335e46281", "box", "Diff reader"],
+        ["box-1/n/cut", "f3547a2be6", "box", "Code cutter"],
+        ["box-1/n/sel", "170cdfc410", "box", "Rule selector"],
+        ["box-1/n/cfg", "b283f66654", "box", "Config loader"],
+        ["box-1/n/rep", "f9352eeaa0", "box", "Report writer"],
+        ["box-1/n/chk", "3526bcdde6", "box", "Rule checker"],
+        ["box-1/n/llm", "4dde4519e6", "box", "LLM server"],
+        ["box-1/n/git", "ec36e1eb1c", "box", "Git repository"],
+        ["box-1/n/cache", "ba533b8444", "box", "Result cache"],
+        ["box-1/l/dev>cmd", "3be42fda03", "arrow", "Developer → Command line: runs [CLI]"],
+        ["box-1/l/ci>cmd", "a31317f426", "arrow", "CI pipeline → Command line: runs [CLI]"],
+        ["box-1/l/cmd>cfg", "398ff9fa56", "arrow", "Command line → Config loader: settings and rules"],
+        ["box-1/l/cmd>diff", "6502050d6f", "arrow", "Command line → Diff reader: mode"],
+        ["box-1/l/diff>cut", "da7984ae52", "arrow", "Diff reader → Code cutter: changed lines"],
+        ["box-1/l/cut>sel", "70f209ac03", "arrow", "Code cutter → Rule selector: pieces"],
+        ["box-1/l/sel>chk", "033f42aab2", "arrow", "Rule selector → Rule checker: piece + rule pairs"],
+        ["box-1/l/chk>rep", "bee2700b2c", "arrow", "Rule checker → Report writer: findings"],
+        ["box-1/l/cfg>git", "17bcc88469", "arrow", "Config loader → Git repository: reads smartsa.yaml [file]"],
+        ["box-1/l/diff>git", "5e0096cc0d", "arrow", "Diff reader → Git repository: reads the diff [git]"],
+        ["box-1/l/cut>git", "9ee13dca9f", "arrow", "Code cutter → Git repository: reads file text [git, files]"],
+        ["box-1/l/chk>llm", "356901f99b", "arrow", "Rule checker → LLM server: one question per pair [HTTP, OpenAI-compatible API]"],
+        ["box-1/l/chk>cache", "91e9a6db36", "arrow", "Rule checker → Result cache: reads, writes verdicts [file]"],
+        ["t/top/tr1", "a19c429d5f", "row", "Command line | parses the mode (branch, refs, uncommitted, staged, unstaged, la…"],
+        ["t/top/tr2", "af64b81785", "row", "Config loader | reads smartsa.yaml and checks its fields | —"],
+        ["t/top/tr3", "5c9567cd7d", "row", "Diff reader | gets the changed files and lines for the chosen mode; drops exclu…"],
+        ["t/top/tr4", "215f07e759", "row", "Code cutter | finds each file's language; cuts the changed methods out whole | …"],
+        ["t/top/tr5", "78635632dd", "row", "Rule selector | picks the rules for each piece: enabled, scope, language set, p…"],
+        ["t/top/tr6", "49f39b9f3a", "row", "Rule checker | builds the prompt from the template; asks the LLM as many times …"],
+        ["t/top/tr7", "803d0d0018", "row", "Report writer | one interface for every format; v1 writes the coloured text rep…"]
+      ]
+    },
     "index.page.yaml": {
       "source": "99ec1e3732",
       "items": [

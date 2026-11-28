@@ -11,6 +11,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 - [x] L0 System Landscape — [landscape](architecture/landscape.page.yaml)
 - [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
 - [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
+  - [ ] L3 Component — smartsa CLI — dialogue — [smartsa-cli](architecture/smartsa-cli.page.yaml)
 
 ## To discuss
 

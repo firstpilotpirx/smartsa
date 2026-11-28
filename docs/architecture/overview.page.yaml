@@ -13,23 +13,29 @@ blocks:
         source: |
           title: L2 Container
           level: container
-          caption: "Proposal: SmartSA is one process, the smartsa CLI binary. It has no server, database or queue of its own: it reads git and smartsa.yaml, asks the LLM server, and prints the report."
+          caption: "Proposal: SmartSA is one process, the smartsa CLI binary, plus its own result cache on disk. It reads smartsa.yaml and git from the checked project, asks the LLM server, and prints the report to the terminal."
           cell: [210, 96]
           gap: [96, 64]
           nodes:
             - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it before a commit or a PR"}
             - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs the CLI on a PR"}
+            - {id: cfg, at: [1, 0], type: cylinder, name: smartsa.yaml, tech: "YAML file", text: "settings, prompt template, rules; in the checked project"}
             - {id: cli, at: [1, 1], name: smartsa CLI, tech: "Rust · clap", text: "one binary: picks rules, asks the LLM, prints the report"}
-            - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
-            - {id: llm, at: [2, 2], type: external, name: LLM server, text: "local or cloud"}
+            - {id: llm, at: [1, 2], type: external, name: LLM server, text: "local or cloud"}
+            - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files"}
+            - {id: cache, at: [2, 1], type: cylinder, name: Result cache, tech: "file or SQLite, not decided", text: "key: hash of piece + rule + model; value: the verdict"}
           groups:
-            - {title: SmartSA, members: [cli]}
+            - {title: SmartSA, members: [cli, cache]}
           links:
             - {from: dev, to: cli, text: "runs, reads the coloured report", tech: "CLI, terminal"}
             - {from: ci, to: cli, text: "runs, reads exit code", tech: CLI}
-            - {from: cli, to: git, text: "reads diff, code, smartsa.yaml", tech: "git, files"}
+            - {from: cli, to: cfg, text: "reads rules and settings", tech: file}
+            - {from: cli, to: git, text: "reads diff and code", tech: git}
+            - {from: cli, to: cache, text: "reads and writes verdicts", tech: file}
             - {from: cli, to: llm, text: "one yes/no question per piece + rule", tech: "HTTP, OpenAI-compatible API"}
       - kind: table
         columns: ["Container", "Kind", "Tech", "Does"]
         rows:
           - ["smartsa CLI", "app (one binary, runs and exits)", "Rust, clap", "reads the diff and code, cuts pieces, picks rules, asks the LLM, checks quotes, prints the report, sets the exit code"]
+          - ["Result cache", "store, ours", "file or SQLite, not decided", "skips a piece + rule pair already checked with the same model, so an unchanged method is not asked again"]
+          - ["smartsa.yaml", "file, the checked project's", "YAML", "the rules and settings the CLI reads at start"]

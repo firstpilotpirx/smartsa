@@ -1,0 +1,4 @@
+depends_on:
+  - change: cli-foundation
+    why: builds on the command line, the settings and the exit codes
+priority: normal

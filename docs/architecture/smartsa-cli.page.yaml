@@ -13,7 +13,7 @@ blocks:
         source: |
           title: L3 Component
           level: component
-          caption: "Proposal: the run goes left to right, then down: read the diff, cut whole methods, pick rules, ask the LLM, write the report. The config loader feeds the command line; the rule checker keeps verdicts in the result cache."
+          caption: "The run goes left to right, then down: read the diff, cut whole methods, pick rules, ask the LLM, write the report. The config loader feeds the command line; the rule checker keeps verdicts in the result cache."
           cell: [200, 92]
           gap: [72, 64]
           nodes:

@@ -1,0 +1,38 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Kit and agent working folders
+/.worktrees/
+.claude/settings.local.json
+.claude/worktrees/
+
+# Secrets and local environment (only *.example files are tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local models: large and under their own licenses
+*.gguf
+*.ggml
+*.safetensors
+/models/
+
+# LLM runs: prompts and answers quote the scanned code
+*.log
+/logs/
+/runs/
+
+# Labeled results from private repositories: never public
+/labels/
+/private/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

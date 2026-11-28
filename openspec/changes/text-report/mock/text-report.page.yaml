@@ -11,7 +11,7 @@ blocks:
           - ["SmartSA and the version", "bold magenta"]
           - ["the rest of the header line", "dim"]
           - ["file path", "bold cyan, a blank line before each file"]
-          - ["line:column", "dim, padded to one column per file"]
+          - ["line:column", "dim, aligned in one column for the whole report"]
           - ["✗ error", "red bold"]
           - ["⚠ warning", "yellow"]
           - ["● hint", "blue"]

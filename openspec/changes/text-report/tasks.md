@@ -14,13 +14,13 @@ Needs: none
 
 ## 2. Findings grouped by file, summary and exit line
 
-Files: `smartsa/smartsa/components/report-writer/src/core/` (layout, spans, run facts, summary, durations), `src/adapters/secondary/text/plain/`, `src/adapters/primary/report/gateway/`, `tests/features/component/report.feature`, `tests/steps/`
+Files: `smartsa/smartsa/components/report-writer/src/core/` (report_writer port, layout, spans, run facts, summary, durations), `src/adapters/secondary/text/`, `src/adapters/primary/report/gateway/`, `tests/features/component/report.feature`, `tests/steps/`
 Needs: 1
 
 - [ ] 2.1 Red: component scenario "Findings in two files" through `ReportGateway::write` into a byte buffer, plain output
-- [ ] 2.2 Green: core layout as lines of spans with roles (header, file block, finding lines, quote, reason), `RunFacts`, the plain adapter; files in path order, findings in line and column order
-- [ ] 2.3 Red: unit test "Positions are aligned" (line:column padded per file)
-- [ ] 2.4 Green: pad positions to the widest one in each file
+- [ ] 2.2 Green: port trait `ReportWriter` in core and its adapter `TextWriter`, which the gateway writes through; core layout as lines of spans with roles (header, file block, finding lines, quote, reason), `RunFacts`, the plain adapter; files in path order, findings in line and column order
+- [ ] 2.3 Red: unit test "Positions are aligned" (two files, line:column aligned across the whole report)
+- [ ] 2.4 Green: pad positions to the widest one in the whole report
 - [ ] 2.5 Red: component scenario "Summary counts every kind" (separator, counts with plurals, calls, cache hits, unchecked, 2m05s, exit line)
 - [ ] 2.6 Green: summary and exit line layout; duration format (`48s`, `1.2s`, `2m05s`)
 - [ ] 2.7 Red: unit test "Nothing cached and nothing unchecked"
@@ -78,7 +78,7 @@ Needs: 5
 Files: `docs/modules/report-writer/overview.page.yaml`, `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4, 5, 6
 
-- [ ] 7.1 Update the L4 page of the report writer to the built types (gateway, spans and roles, `ReportExit`, `Progress`)
+- [ ] 7.1 Update the L4 page of the report writer to the built types (`ReportWriter` port and `TextWriter` adapter kept, gateway, spans and roles, `ReportExit`, `Progress`)
 - [ ] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.2.0 (0.3.0 if code-pieces landed 0.2.0 first)
 - [ ] 7.3 Commit the group
 

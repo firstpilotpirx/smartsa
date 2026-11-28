@@ -17,7 +17,7 @@ The text report SHALL start with a header line: the name and version, the check 
 - **AND** each finding shows its line and column, its severity, its rule id and name, its quote and its reason
 
 #### Scenario: Positions are aligned
-- **GIVEN** a finished check with findings at line 7 and at line 142 of one file
+- **GIVEN** a finished check with a finding at line 7 of one file and a finding at line 142 of another file
 - **WHEN** the report is written
 - **THEN** the severities of both findings start in the same column
 

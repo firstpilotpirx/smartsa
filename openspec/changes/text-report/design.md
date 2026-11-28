@@ -8,7 +8,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 
 **Goals:**
 - A new crate `components/report-writer` with a primary gateway that takes finished-check facts and writes the text report, decides the exit code by the failure level, and drives a progress bar.
-- Text report, colour rules, symbol fallback, quiet and verbose output and exit codes as the `report` spec says, proved by tests that feed ready findings.
+- The `ReportWriter` port with `TextWriter` as its only adapter; text report, colour rules, symbol fallback, quiet and verbose output and exit codes as the `report` spec says, proved by tests that feed ready findings.
 
 **Non-Goals:**
 - Calling the gateway from a real `smartsa` run (`llm-check` does it).
@@ -20,6 +20,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 |---|---|---|---|
 | Where the code lives | new crate `components/report-writer` | cli-foundation's rule: each component is its own crate | a module of `command-line` |
 | Plug into the run now | no; `llm-check` calls the gateway | decided at explore; code-pieces edits the run at the same time | a run that prints a header with no counts |
+| One interface for every format | port trait `ReportWriter { write(&Report, &mut dyn Write) -> io::Result<()> }` in core; `TextWriter` is its only v1 adapter and the gateway writes through it; JSON, SARIF, YAML come later as new writers | L1 page and the L4 page (`ReportWriter` port, `TextWriter` adapter) | the gateway calling the text layout directly |
 | How core stays free of owo-colors | core builds the report as lines of spans, each span text plus a role (header-name, path, position, severity(error/warning/hint), rule-id, quote, reason, dim, ok, exit-fail, exit-pass); the secondary adapter `ansi` maps roles to owo-colors styles, the adapter `plain` drops them | the arch test bans colour crates in core; layout is unit-testable as plain data | owo-colors calls in core |
 | Symbol fallback | core picks the glyph from the colour mode: `✗ ⚠ ● ✓` with colour, `[error] [warn] [hint] [ok]` without; `→` and `─` stay | `terminal-output.md`: symbols fall back when colour is off; the arrow and the line read fine in a log | swapping every non-ASCII char |
 | Who decides colour for stdout | the gateway, from the colour choice (auto, always, never; the no-colour option already maps to never in the settings), the environment (`NO_COLOR`, `FORCE_COLOR`, `TERM`) and whether stdout is a terminal, in the order of command-line's `use_color` | the report is written after settings load, so the merged `color` value is the source; same order as the error output | sharing command-line's `use_color` (it reads raw args before settings and crates talk only through gateways); deciding in the caller |
@@ -30,7 +31,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 | Progress bar | indicatif `=0.18.6`, drawn to stderr only when stderr is a terminal (`std::io::IsTerminal`), hidden draw target otherwise; template `{spinner} checking {bar:10} {pos}/{len} {msg} ETA {eta}`; cleared at the end | the standard Rust progress crate, with ETA built in | own drawing code |
 | Progress port | core trait `Progress { start(total), step(rule, file), finish() }`; gateway returns a handle wrapping the indicatif adapter | `llm-check` drives it per pair without knowing indicatif | the report writer drawing progress itself |
 | Time format | under 60 s: `1.2s` in verbose, `48s` in the summary; else `2m05s` | the mock | `Duration`'s Debug |
-| Alignment | `line:column` padded to the widest one in the file | spec "Positions are aligned" | one column for the whole report |
+| Alignment | `line:column` padded to the widest one in the whole report, so severities line up across files | L1 page: "aligned in one column", and its mock | padding per file |
 | Plural | `1 error`, `2 errors`; zeros shown for the three severities | the mock | hiding zero counts |
 | Cache hits and unchecked | shown only when above 0 | spec | always shown |
 | Header facts | gateway input `RunFacts { version, mode, files, pieces, rules, model }`; `files` in the summary is the count of files with findings | the L1 mock | |

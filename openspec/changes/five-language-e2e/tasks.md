@@ -22,9 +22,9 @@ Needs: 1
 Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/fixtures/start-rules/rust/` (new), `docs/smartsa.example.yaml`
 Needs: 2
 
-- [ ] 3.1 Red: add the `rust` Examples row to both outlines; it fails: no Rust samples
-- [ ] 3.2 Green: Rust samples with `expected.tsv`; fix the Rust language sets where needed
-- [ ] 3.3 Commit the group
+- [x] 3.1 Red: add the `rust` Examples row to both outlines; it fails: no Rust samples
+- [x] 3.2 Green: Rust samples with `expected.tsv`; fix the Rust language sets where needed
+- [x] 3.3 Commit the group
 
 ## 4. Python samples
 

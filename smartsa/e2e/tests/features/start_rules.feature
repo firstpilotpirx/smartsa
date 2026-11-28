@@ -19,6 +19,7 @@ Feature: Start rules
         | language |
         | java     |
         | go       |
+        | rust     |
 
   Rule: Each rule reaches its pieces
 
@@ -33,3 +34,4 @@ Feature: Start rules
         | language |
         | java     |
         | go       |
+        | rust     |

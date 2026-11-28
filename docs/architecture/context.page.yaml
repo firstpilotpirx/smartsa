@@ -12,43 +12,46 @@ blocks:
         notation: c4
         source: |
           title: L1 System Context
-          caption: "Proposal: a developer (later a CI pipeline) runs SmartSA; it reads the code from git and asks a local LLM one question per piece and rule."
+          caption: "A developer or a CI pipeline runs SmartSA; it reads a diff or all code from git and asks an LLM (local or cloud) one question per piece and rule."
           level: context
           cell: [210, 96]
           gap: [96, 64]
           nodes:
             - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it before a commit or a PR"}
-            - {id: ci, at: [0, 2], type: external, name: CI pipeline, tech: later, text: "runs it on a PR"}
+            - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs the CLI on a PR"}
             - {id: sys, at: [1, 1], type: system, name: SmartSA, tech: "CLI · Rust", text: "checks code against free-English rules", href: overview.page.yaml}
-            - {id: git, at: [2, 0], type: external, name: Git repository, text: "diff, source files, smartsa.yaml"}
-            - {id: llm, at: [2, 2], type: external, name: Local LLM runtime, text: "a 7–14B model, e.g. qwen2.5-coder:14b"}
+            - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
+            - {id: llm, at: [2, 2], type: external, name: LLM server, text: "local or cloud, e.g. qwen2.5-coder:14b"}
           links:
             - {from: dev, to: sys, text: "runs, reads findings", tech: CLI}
             - {from: ci, to: sys, text: "runs, reads exit code", tech: CLI}
             - {from: sys, to: git, text: "reads diff and code", tech: git}
-            - {from: sys, to: llm, text: "asks yes/no per piece + rule", tech: "not decided"}
+            - {from: sys, to: llm, text: "asks yes/no per piece + rule", tech: "OpenAI-compatible API"}
       - kind: table
         columns: ["External system", "Protocol", "Direction", "Owner"]
         rows:
           - ["Git repository", "git and files", "SmartSA reads", "the checked project"]
-          - ["Local LLM runtime", "not decided: HTTP to Ollama, or llama.cpp inside SmartSA", "SmartSA calls", "the developer's machine"]
-          - ["CI pipeline (later)", "runs the CLI", "calls SmartSA", "the checked project"]
+          - ["LLM server", "OpenAI-compatible HTTP API", "SmartSA calls", "local (e.g. Ollama) or a cloud provider"]
+          - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
   - kind: box
     title: "About the system"
-    text: "SmartSA is a console linter that checks code against rules written in free English: good practices no algorithm or regex can check. Heuristics pick which rules fit each piece of code; a local LLM gives a yes/no verdict per rule, with a short reason only for a violation. It runs after the regular linters — locally now, later in CI."
+    text: "SmartSA is a console linter that checks code against rules written in free English: good practices no algorithm or regex can check. Heuristics pick which rules fit each piece of code; an LLM (local or cloud) gives a yes/no verdict per rule, with a short reason only for a violation. It runs after the regular linters, locally and in CI. It checks a diff, not the whole repository, unless asked."
     blocks:
       - kind: table
         columns: ["In scope", "Out of scope"]
         rows:
-          - ["Check the changed code (a diff) or all code", "Rules a regex or AST can check: the regular linters do them"]
-          - ["Pick the rules per piece by regex on its name and text", "Sending code to a remote service"]
-          - ["One model call per piece + rule: yes/no, a reason only on a violation", "A GUI: SmartSA is a CLI only"]
-          - ["Languages of the stack: Java, Go, Rust, Python, TypeScript", "C++"]
+          - ["Diff of a branch against the branch it started from (e.g. main, develop)", "Rules a regex or AST can check: the regular linters do them"]
+          - ["Diff between two commits", "A GUI: SmartSA is a CLI only"]
+          - ["All code of the repository (slow, but kept)", "C++"]
+          - ["Pick the rules per piece by regex on its name and text", ""]
+          - ["One model call per piece + rule: yes/no, a reason only on a violation", ""]
+          - ["Any LLM server with an OpenAI-compatible API, local or cloud", ""]
+          - ["Languages of the stack: Java, Go, Rust, Python, TypeScript", ""]
       - kind: table
         columns: ["Actor", "Kind (person / system)", "Uses the service to"]
         rows:
           - ["Developer", "person", "check their changes before a commit or a PR"]
-          - ["CI pipeline (later)", "system", "check a PR after the regular linters"]
+          - ["CI pipeline", "system", "check a PR after the regular linters, through the CLI"]
       - kind: table
         columns: ["Number", "Value", "Unit"]
         rows:

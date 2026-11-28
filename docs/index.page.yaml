@@ -13,7 +13,7 @@ blocks:
     blocks:
       - kind: list
         items:
-          - title: "Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run"
+          - title: "Exit code and --fail-on: 0 passed, 1 findings, 2 the run failed; error fails the run by default"
           - title: "Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript"
           - title: "Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03"
           - title: "Run time budget: how long one run may take on a typical diff"
@@ -25,6 +25,7 @@ blocks:
       - kind: list
         items:
           - title: "Post findings as review comments on GitHub PRs and GitLab MRs (a later version)"
+          - title: "Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer"
   - kind: box
     title: "Data"
     blocks:

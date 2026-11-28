@@ -35,15 +35,15 @@ blocks:
           - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
   - kind: box
     title: "Report and exit code"
-    text: "Proposal: plain text for people and JSON for scripts in v1, SARIF later with the PR and MR comments. The exit code tells CI whether to fail; the level that fails is a flag, error by default. Moves to the CLI container page once L2 is agreed."
+    text: "v1 prints plain text to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. Proposal: the exit codes and --fail-on below. Moves to the CLI container page once L2 is agreed."
     blocks:
       - kind: table
-        columns: ["Format", "Flag", "For whom", "Shape"]
+        columns: ["Format", "Version", "For whom", "Shape"]
         rows:
-          - ["Text (default)", "--format text", "a developer at the terminal", "one line per finding: path:line  id  severity  name — reason; a summary line at the end"]
-          - ["JSON", "--format json", "scripts and CI steps", "a list of findings: file, line, id, name, severity, reason, quote"]
-          - ["YAML (option)", "--format yaml", "people who read a saved report", "the same list as JSON; no tool needs it"]
-          - ["SARIF 2.1.0 (later)", "--format sarif", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results (OASIS standard), used by ESLint, Semgrep, CodeQL"]
+          - ["Text", "v1, the only one", "a developer at the terminal, a CI log", "one line per finding: path:line  id  severity  name — reason; a summary line at the end"]
+          - ["JSON", "later", "scripts and CI steps", "a list of findings: file, line, id, name, severity, reason, quote"]
+          - ["SARIF 2.1.0", "later", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results, used by ESLint, Semgrep, CodeQL"]
+          - ["YAML", "later", "people who read a saved report", "the same list as JSON"]
       - kind: table
         columns: ["Exit code", "Meaning", "When"]
         rows:

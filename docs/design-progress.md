@@ -13,7 +13,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 
 ## To discuss
 
-1. Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run
+1. Exit code and --fail-on: 0 passed, 1 findings, 2 the run failed; error fails the run by default
 2. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
 3. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
 4. Run time budget: how long one run may take on a typical diff
@@ -23,6 +23,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 ## Later, not now
 
 - Post findings as review comments on GitHub PRs and GitLab MRs (a later version)
+- Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer
 
 ## Decisions
 
@@ -31,6 +32,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — check modes: a branch against its base branch, two commits, all code of the repository (L1 System Context)
 2026-11-28 — more check modes: uncommitted changes (all, staged, unstaged), the last commit, a diff between any two refs (commits, branches, tags), a diff from a file or stdin; more modes later (L1 System Context)
 2026-11-28 — GitHub PR and GitLab MR comments are for a later version (L1 System Context)
+2026-11-28 — v1 reports plain text only, through one report-writer interface; JSON, SARIF, YAML come later as new writers (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
 
 ## Review

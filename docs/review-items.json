@@ -1,7 +1,7 @@
 {
   "pages": {
     "architecture/context.page.yaml": {
-      "source": "e1e1530c81",
+      "source": "47df80eb25",
       "items": [
         ["box-1/n/dev", "a54e4038d6", "box", "Developer"],
         ["box-1/n/ci", "9f7f9906e8", "box", "CI pipeline"],
@@ -15,7 +15,7 @@
         ["t/top/tr1", "8f6cd170c0", "row", "Git repository | git and files | SmartSA reads | the checked project"],
         ["t/top/tr2", "2c5eaa9a26", "row", "LLM server | OpenAI-compatible HTTP API | SmartSA calls | local (e.g. Ollama) o…"],
         ["t/top/tr3", "eeee4f868e", "row", "CI pipeline | runs the CLI | calls SmartSA | the checked project"],
-        ["t/top/tr4", "22870770dd", "row", "Text | v1, the only one | a developer at the terminal, a CI log | one line per …"],
+        ["t/top/tr4", "bd68d99491", "row", "Text | v1, the only one | a developer at the terminal, a CI log | coloured, gro…"],
         ["t/top/tr5", "95af0235e6", "row", "JSON | later | scripts and CI steps | a list of findings: file, line, id, name,…"],
         ["t/top/tr6", "3bdccccd22", "row", "SARIF 2.1.0 | later | GitHub, GitLab and IDEs: they show findings as notes on t…"],
         ["t/top/tr7", "6cc9699827", "row", "YAML | later | people who read a saved report | the same list as JSON"],

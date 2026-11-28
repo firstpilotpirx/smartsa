@@ -13,12 +13,11 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 
 ## To discuss
 
-1. Exit code and --fail-on: 0 passed, 1 findings, 2 the run failed; error fails the run by default
-2. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
-3. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
-4. Run time budget: how long one run may take on a typical diff
-5. Scopes in v1: method only, or also class and file
-6. L2 Container: the apps and stores SmartSA runs as
+1. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
+2. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
+3. Run time budget: how long one run may take on a typical diff
+4. Scopes in v1: method only, or also class and file
+5. L2 Container: the apps and stores SmartSA runs as
 
 ## Later, not now
 
@@ -33,6 +32,8 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — more check modes: uncommitted changes (all, staged, unstaged), the last commit, a diff between any two refs (commits, branches, tags), a diff from a file or stdin; more modes later (L1 System Context)
 2026-11-28 — GitHub PR and GitLab MR comments are for a later version (L1 System Context)
 2026-11-28 — v1 reports plain text only, through one report-writer interface; JSON, SARIF, YAML come later as new writers (L1 System Context)
+2026-11-28 — the v1 text report: coloured, grouped by file, with a progress bar and a summary; colour off when not a terminal or NO_COLOR (L1 System Context)
+2026-11-28 — exit codes: 0 passed, 1 findings at or above --fail-on (default error), 2 the run failed (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
 
 ## Review

@@ -35,7 +35,7 @@ blocks:
           - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
   - kind: box
     title: "Report and exit code"
-    text: "v1 prints a coloured, formatted text report to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. Proposal: the exit codes and --fail-on below. Moves to the CLI container page once L2 is agreed."
+    text: "v1 prints a coloured, formatted text report to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. The exit code and --fail-on tell CI whether to fail. Moves to the CLI container page once L2 is agreed."
     blocks:
       - kind: table
         columns: ["Format", "Version", "For whom", "Shape"]
@@ -45,7 +45,7 @@ blocks:
           - ["SARIF 2.1.0", "later", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results, used by ESLint, Semgrep, CodeQL"]
           - ["YAML", "later", "people who read a saved report", "the same list as JSON"]
       - kind: box
-        title: "Proposal: the v1 text report in the terminal"
+        title: "The v1 text report in the terminal"
         text: "Colour and symbols follow the kit's terminal palette, through one colour library (owo-colors). Colour turns off by itself when the output is not a terminal (a pipe, a file, a CI log without colour), when NO_COLOR is set, or with --no-color; then the symbols become [error] [warn] [hint]. A progress bar runs while the model is asked."
         blocks:
           - kind: code-block

@@ -10,7 +10,7 @@ Needs: none
 - [x] 1.5 Green: replace only the seven known placeholders
 - [x] 1.6 Red: unit test for "Examples carry sample answers"
 - [x] 1.7 Green: write each example's sample answer
-- [ ] 1.8 Commit the group
+- [x] 1.8 Commit the group
 
 ## 2. Line, quote and changed-line check
 
@@ -27,7 +27,7 @@ Needs: 1
 - [x] 2.8 Green: keep only changed lines with `only_changed_lines`
 - [x] 2.9 Red: unit test for "A quote is not checked when the rule does not require one"
 - [x] 2.10 Green: no quote check without `quote_required`; column 1, line clamped to the piece
-- [ ] 2.11 Commit the group
+- [x] 2.11 Commit the group
 
 ## 3. Checking pairs: votes, retries, calls at once, cache rules
 
@@ -45,7 +45,7 @@ Needs: 2
 - [x] 3.9 Green: `buffer_unordered(parallel)` over pairs; findings sorted back into pair order
 - [x] 3.10 Red: component scenarios "A changed rule is asked again", "A cached answer is checked again" and "The cache can be turned off"
 - [x] 3.11 Green: look up every key first, verify cached answers again, write only checked pairs, no cache when turned off, prune at the end; preflight `models` only when a pair misses the cache
-- [ ] 3.12 Commit the group
+- [x] 3.12 Commit the group
 
 ## 4. OpenAI-compatible client
 
@@ -61,7 +61,7 @@ Needs: 3
 - [x] 4.7 Green: strip the fence, take the first object, decode the answer
 - [x] 4.8 Red: integration tests: 5xx and a timeout give retryable, other 4xx unreadable, a closed port unreachable, `models` lists ids and a 404 on it gives no list
 - [x] 4.9 Green: map the errors and implement `models`
-- [ ] 4.10 Commit the group
+- [x] 4.10 Commit the group
 
 ## 5. SQLite result cache
 
@@ -75,7 +75,7 @@ Needs: 3, 4
 - [x] 5.5 Green: `prune` deletes rows unused for 30 days
 - [x] 5.6 Red: integration tests: a file that is not a database and a database with an unknown migration give an open error
 - [x] 5.7 Green: report both as an open error with its reason
-- [ ] 5.8 Commit the group
+- [x] 5.8 Commit the group
 
 ## 6. Rule checker gateway and settings views
 
@@ -86,7 +86,7 @@ Needs: 4, 5
 - [x] 6.2 Green: add the views
 - [x] 6.3 Red: component scenario: the gateway with a broken cache file returns findings and one warning
 - [x] 6.4 Green: `CheckGateway::check` builds the runtime, the adapters and the system clock, falls back to a no-op cache with a warning, maps unreachable and unknown model to `CheckError` with the hints of the mock
-- [ ] 6.5 Commit the group
+- [x] 6.5 Commit the group
 
 ## 7. The full run
 
@@ -103,7 +103,7 @@ Needs: 6
 - [x] 7.8 Red: E2E "The API key is sent from the environment" (the key is in neither output)
 - [x] 7.9 Green: read the key from the variable the settings name and pass it only to the checker
 - [x] 7.10 Integration tests for the command-line adapters `GatewayPairChecking` (against the rule-checker gateway and a wiremock server) and `GatewayReporting` (writes a report to a buffer)
-- [ ] 7.11 Commit the group
+- [x] 7.11 Commit the group
 
 ## 8. Docs and version
 
@@ -113,6 +113,6 @@ Needs: 7
 - [x] 8.1 Update the L4 rule-checker page to the real types and ports; mark the run wiring on the container page
 - [x] 8.2 Add `/.smartsa/` to `.gitignore`
 - [x] 8.3 Set the workspace version to 0.4.0, move the version scenarios to 0.4.0 and fix the version line in `AGENTS.md` § Release
-- [ ] 8.4 Commit the group
+- [x] 8.4 Commit the group
 
 Manual checks the user performs: none (the project lists no area for a manual run).

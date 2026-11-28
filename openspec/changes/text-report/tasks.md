@@ -32,9 +32,9 @@ Needs: 1
 Files: `smartsa/smartsa/components/report-writer/src/core/`, `tests/features/component/report.feature`, `tests/steps/`
 Needs: 2
 
-- [ ] 3.1 Red: component scenario "A clean check"
-- [ ] 3.2 Green: the `✓ no findings in N pieces` line (`[ok]` without colour) and exit 0 line
-- [ ] 3.3 Commit the group
+- [x] 3.1 Red: component scenario "A clean check"
+- [x] 3.2 Green: the `✓ no findings in N pieces` line (`[ok]` without colour) and exit 0 line
+- [x] 3.3 Commit the group
 
 ## 4. Colour only on a terminal
 

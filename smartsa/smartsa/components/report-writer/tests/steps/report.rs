@@ -101,6 +101,12 @@ fn summary_check(world: &mut ReportWorld, calls: u64, cache_hits: u64, unchecked
     world.duration = Duration::from_secs(secs);
 }
 
+#[given(regex = r"^a finished check of (\d+) pieces with no finding$")]
+fn clean_check(world: &mut ReportWorld, pieces: u64) {
+    world.facts.pieces = pieces;
+    world.findings.clear();
+}
+
 // ---- When ----
 
 #[when("the exit code is decided")]
@@ -207,6 +213,28 @@ fn summary_shows(
         plural(calls, "call"),
     );
     assert_eq!(lines[separator + 1], expected);
+}
+
+#[then(regex = r"^the report shows a line saying no findings in (\d+) pieces$")]
+fn no_findings_line(world: &mut ReportWorld, pieces: u64) {
+    let lines = world.lines();
+    let expected = format!("[ok] no findings in {}", plural(pieces, "piece"));
+    assert!(
+        lines.contains(&expected.as_str()),
+        "no line {expected:?} in:\n{}",
+        lines.join("\n")
+    );
+}
+
+#[then(regex = r"^the exit line gives exit code (\d+)$")]
+fn exit_line_code(world: &mut ReportWorld, code: i32) {
+    let lines = world.lines();
+    let last = lines.last().copied().unwrap_or_default();
+    assert!(
+        last.starts_with(&format!("exit {code}: ")),
+        "the last line is {last:?}"
+    );
+    assert_eq!(world.exit.expect("the report was written").code(), code);
 }
 
 #[then("the last line gives the exit code and the failure level that set it")]

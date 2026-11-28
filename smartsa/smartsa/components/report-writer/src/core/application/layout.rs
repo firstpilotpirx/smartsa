@@ -212,12 +212,27 @@ fn exit_line(content: &ReportContent<'_>) -> Line {
     }
 }
 
+/// The line of a check with no finding: the ok mark and the piece count.
+fn no_findings(facts: &RunFacts) -> Line {
+    vec![
+        Span::new("[ok]", Role::Ok),
+        Span::new(
+            format!(" no findings in {}", plural(facts.pieces, "piece")),
+            Role::Plain,
+        ),
+    ]
+}
+
 /// Lays out the text report of a finished check.
 #[must_use]
 pub fn layout(content: &ReportContent<'_>) -> Report {
     let widths = Widths::of(content.findings);
     let files = by_file(content.findings);
     let mut lines = vec![header(content.facts)];
+    if files.is_empty() {
+        lines.push(Vec::new());
+        lines.push(no_findings(content.facts));
+    }
     for (path, findings) in &files {
         lines.push(Vec::new());
         lines.push(vec![Span::new(*path, Role::Path)]);

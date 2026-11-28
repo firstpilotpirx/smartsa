@@ -68,6 +68,59 @@ fn positions_are_aligned() {
 }
 
 #[test]
+fn a_clean_check_shows_the_no_findings_line() {
+    let facts = RunFacts {
+        version: "0.2.0".into(),
+        mode: "main...feat/login".into(),
+        files: 12,
+        pieces: 34,
+        rules: 10,
+        model: "qwen2.5-coder-14b-instruct-mlx".into(),
+    };
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: RunCounts {
+            calls: 200,
+            cache_hits: 0,
+            unchecked: 0,
+        },
+        duration: Duration::from_secs(108),
+        fail_on: FailOn::Error,
+    };
+    let separator = "─".repeat(60);
+    assert_eq!(
+        layout(&content).lines_text(),
+        vec![
+            "SmartSA 0.2.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder-14b-instruct-mlx",
+            "",
+            "[ok] no findings in 34 pieces",
+            "",
+            separator.as_str(),
+            "[error] 0 errors   [warn] 0 warnings   [hint] 0 hints     0 files · 200 calls · 1m48s",
+            "exit 0: no finding at or above error (--fail-on error)",
+        ]
+    );
+}
+
+#[test]
+fn one_piece_is_singular() {
+    let facts = RunFacts {
+        pieces: 1,
+        ..facts()
+    };
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+    };
+    let lines = layout(&content).lines_text();
+    assert_eq!(lines[2], "[ok] no findings in 1 piece");
+}
+
+#[test]
 fn nothing_cached_and_nothing_unchecked_is_left_out() {
     let lines = text(&[finding("a.rs", 7, Severity::Error)], counts(0, 0));
     let summary = lines

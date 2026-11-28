@@ -19,3 +19,11 @@ Feature: Report
       When the report is written
       Then after a separator line the summary shows 1 error, 2 warnings, 0 hints, 40 calls, 12 cache hits, 3 unchecked and the time 2m05s
       And the last line gives the exit code and the failure level that set it
+
+  Rule: Report with no findings
+
+    Scenario: A clean check
+      Given a finished check of 34 pieces with no finding
+      When the report is written
+      Then the report shows a line saying no findings in 34 pieces
+      And the exit line gives exit code 0

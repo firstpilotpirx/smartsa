@@ -39,6 +39,8 @@ impl ReportGateway {
             duration: request.duration,
             fail_on: request.fail_on,
             color,
+            verbosity: request.verbosity,
+            calls: &request.calls,
         };
         let writer = if color {
             TextWriter::ansi()

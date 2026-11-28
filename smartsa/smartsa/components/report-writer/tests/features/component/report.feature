@@ -41,3 +41,16 @@ Feature: Report
       When the report is written to a file
       Then the report holds no colour codes
       And the severities show as [error], [warn] and [hint]
+
+  Rule: Quiet and verbose output
+
+    Scenario: Quiet prints the summary only
+      Given a finished check with two findings
+      When the report is written in quiet mode
+      Then the report is one line: the summary
+
+    Scenario: Verbose lists the calls
+      Given a finished check with one model call of 1.2 seconds and one cache hit
+      When the report is written in verbose mode
+      Then before the separator the report lists both calls with their rule, file and line
+      And the first shows 1.2s and the second shows that it came from the cache

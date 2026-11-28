@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use super::decide_exit::decide_exit;
-use super::durations::summary_time;
+use super::durations::{call_time, summary_time};
+use crate::core::domain::call::{Call, CallOutcome};
 use crate::core::domain::fail_on::FailOn;
 use crate::core::domain::finding::Finding;
 use crate::core::domain::report::{Line, Report};
@@ -14,6 +15,7 @@ use crate::core::domain::run_counts::RunCounts;
 use crate::core::domain::run_facts::RunFacts;
 use crate::core::domain::severity::Severity;
 use crate::core::domain::span::{Role, Span};
+use crate::core::domain::verbosity::Verbosity;
 
 const INDENT: &str = "  ";
 const GAP: usize = 2;
@@ -30,6 +32,9 @@ pub struct ReportContent<'a> {
     pub fail_on: FailOn,
     /// Whether the writer colours the report: then the marks are symbols.
     pub color: bool,
+    pub verbosity: Verbosity,
+    /// Every model call, listed in verbose mode.
+    pub calls: &'a [Call],
 }
 
 /// The severity mark: a symbol with colour, a bracketed word without.
@@ -244,11 +249,46 @@ fn no_findings(facts: &RunFacts, color: bool) -> Line {
     ]
 }
 
+fn call_place(call: &Call) -> String {
+    format!("{}:{}", call.path, call.line)
+}
+
+/// The verbose `calls` block: one line per model call with its rule, the
+/// piece's `file:line`, then its time, `cached` or `unchecked`.
+fn calls_block(calls: &[Call]) -> Vec<Line> {
+    let width = calls
+        .iter()
+        .map(|c| call_place(c).chars().count())
+        .max()
+        .unwrap_or(0)
+        + GAP;
+    let mut lines = vec![vec![Span::new("calls", Role::Dim)]];
+    for call in calls {
+        let outcome = match call.outcome {
+            CallOutcome::Took(duration) => call_time(duration),
+            CallOutcome::Cached => "cached".to_owned(),
+            CallOutcome::Unchecked => "unchecked".to_owned(),
+        };
+        lines.push(vec![
+            Span::new(INDENT, Role::Plain),
+            Span::new(call.rule_id.clone(), Role::RuleId),
+            Span::new(" ".repeat(GAP), Role::Plain),
+            Span::new(format!("{}{outcome}", padded(&call_place(call), width)), Role::Dim),
+        ]);
+    }
+    lines
+}
+
 /// Lays out the text report of a finished check.
 #[must_use]
 pub fn layout(content: &ReportContent<'_>) -> Report {
     let widths = Widths::of(content.findings, content.color);
     let files = by_file(content.findings);
+    if content.verbosity == Verbosity::Quiet {
+        return Report {
+            lines: vec![summary(content, files.len())],
+        };
+    }
     let mut lines = vec![header(content.facts)];
     if files.is_empty() {
         lines.push(Vec::new());
@@ -260,6 +300,10 @@ pub fn layout(content: &ReportContent<'_>) -> Report {
         for finding in findings {
             lines.extend(finding_lines(finding, &widths, content.color));
         }
+    }
+    if content.verbosity == Verbosity::Verbose {
+        lines.push(Vec::new());
+        lines.extend(calls_block(content.calls));
     }
     lines.push(Vec::new());
     lines.push(vec![Span::new("─".repeat(SEPARATOR_WIDTH), Role::Dim)]);

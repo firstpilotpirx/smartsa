@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use cucumber::{given, then, when};
-use report_writer::{FailOn, Finding, ReportGateway, Severity};
+use report_writer::{Call, CallOutcome, FailOn, Finding, ReportGateway, Severity, Verbosity};
 
 use super::world::ReportWorld;
 
@@ -334,4 +334,92 @@ fn shows_symbols(world: &mut ReportWorld) {
 #[then("the severities show as [error], [warn] and [hint]")]
 fn shows_labels(world: &mut ReportWorld) {
     assert_marks(world, LABELS);
+}
+
+// ---- Quiet and verbose ----
+
+#[given("a finished check with two findings")]
+fn two_findings(world: &mut ReportWorld) {
+    world.add_finding(Severity::Error);
+    world.add_finding(Severity::Warning);
+}
+
+#[given("a finished check with one model call of 1.2 seconds and one cache hit")]
+fn one_call_and_one_hit(world: &mut ReportWorld) {
+    world.add_finding(Severity::Error);
+    world.calls = vec![
+        Call {
+            rule_id: "N01".to_owned(),
+            path: "src/auth/login.rs".to_owned(),
+            line: 40,
+            outcome: CallOutcome::Took(Duration::from_millis(1200)),
+        },
+        Call {
+            rule_id: "C06".to_owned(),
+            path: "src/billing/invoice.go".to_owned(),
+            line: 10,
+            outcome: CallOutcome::Cached,
+        },
+    ];
+    world.counts.calls = 1;
+    world.counts.cache_hits = 1;
+}
+
+#[when("the report is written in quiet mode")]
+fn written_quiet(world: &mut ReportWorld) {
+    world.verbosity = Verbosity::Quiet;
+    world.write();
+}
+
+#[when("the report is written in verbose mode")]
+fn written_verbose(world: &mut ReportWorld) {
+    world.verbosity = Verbosity::Verbose;
+    world.write();
+}
+
+#[then("the report is one line: the summary")]
+fn only_the_summary(world: &mut ReportWorld) {
+    let lines = world.lines();
+    assert_eq!(lines.len(), 1, "more than one line:\n{}", lines.join("\n"));
+    assert!(
+        lines[0].starts_with("[error] 1 error   [warn] 1 warning   [hint] 0 hints     "),
+        "not the summary: {:?}",
+        lines[0]
+    );
+}
+
+/// The call lines between the `calls` title and the separator.
+fn call_lines(world: &ReportWorld) -> Vec<String> {
+    let lines = world.lines();
+    let title = lines
+        .iter()
+        .position(|l| *l == "calls")
+        .unwrap_or_else(|| panic!("no calls block in:\n{}", lines.join("\n")));
+    let separator = lines
+        .iter()
+        .position(|l| *l == "─".repeat(60))
+        .unwrap_or_else(|| panic!("no separator in:\n{}", lines.join("\n")));
+    assert!(title < separator, "the calls block is after the separator");
+    lines[title + 1..separator]
+        .iter()
+        .take_while(|l| !l.is_empty())
+        .map(|l| (*l).to_owned())
+        .collect()
+}
+
+#[then("before the separator the report lists both calls with their rule, file and line")]
+fn lists_both_calls(world: &mut ReportWorld) {
+    let lines = call_lines(world);
+    assert_eq!(lines.len(), world.calls.len(), "calls: {lines:?}");
+    for (line, call) in lines.iter().zip(&world.calls) {
+        let start = format!("  {}  {}:{} ", call.rule_id, call.path, call.line);
+        assert!(line.starts_with(&start), "{line:?} does not start with {start:?}");
+    }
+}
+
+#[then("the first shows 1.2s and the second shows that it came from the cache")]
+fn first_time_second_cached(world: &mut ReportWorld) {
+    let lines = call_lines(world);
+    assert!(lines[0].ends_with(" 1.2s"), "{:?}", lines[0]);
+    assert!(lines[1].ends_with(" cached"), "{:?}", lines[1]);
 }

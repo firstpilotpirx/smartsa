@@ -67,11 +67,11 @@ Needs: 4
 Files: `smartsa/smartsa/components/report-writer/src/core/`, `tests/features/component/report.feature`, `tests/steps/`
 Needs: 5
 
-- [ ] 6.1 Red: component scenario "Quiet prints the summary only"
-- [ ] 6.2 Green: `Verbosity::Quiet` prints the summary line only
-- [ ] 6.3 Red: component scenario "Verbose lists the calls"
-- [ ] 6.4 Green: the `calls` block before the separator (rule, file:line, time, `cached` or `unchecked`)
-- [ ] 6.5 Commit the group
+- [x] 6.1 Red: component scenario "Quiet prints the summary only"
+- [x] 6.2 Green: `Verbosity::Quiet` prints the summary line only
+- [x] 6.3 Red: component scenario "Verbose lists the calls"
+- [x] 6.4 Green: the `calls` block before the separator (rule, file:line, time, `cached` or `unchecked`)
+- [x] 6.5 Commit the group
 
 ## 7. Docs and release
 

@@ -1,11 +1,13 @@
 use std::time::Duration;
 
 use super::{ReportContent, layout};
+use crate::core::domain::call::{Call, CallOutcome};
 use crate::core::domain::fail_on::FailOn;
 use crate::core::domain::finding::Finding;
 use crate::core::domain::run_counts::RunCounts;
 use crate::core::domain::run_facts::RunFacts;
 use crate::core::domain::severity::Severity;
+use crate::core::domain::verbosity::Verbosity;
 
 fn facts() -> RunFacts {
     RunFacts {
@@ -40,6 +42,8 @@ fn text(findings: &[Finding], counts: RunCounts) -> Vec<String> {
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
         color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
     };
     layout(&content).lines_text()
 }
@@ -89,6 +93,8 @@ fn a_clean_check_shows_the_no_findings_line() {
         duration: Duration::from_secs(108),
         fail_on: FailOn::Error,
         color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
     };
     let separator = "─".repeat(60);
     assert_eq!(
@@ -118,6 +124,8 @@ fn one_piece_is_singular() {
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
         color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
     };
     let lines = layout(&content).lines_text();
     assert_eq!(lines[2], "[ok] no findings in 1 piece");
@@ -149,6 +157,8 @@ fn colour_shows_symbols() {
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
         color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
     };
     let lines = layout(&content).lines_text();
     assert_eq!(lines[3], "  7:3  ✗ error    N01  A rule");
@@ -166,6 +176,73 @@ fn colour_marks_a_clean_check_with_a_tick() {
         duration: Duration::from_secs(48),
         fail_on: FailOn::Error,
         color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
     };
     assert_eq!(layout(&content).lines_text()[2], "✓ no findings in 3 pieces");
+}
+
+fn call(rule_id: &str, path: &str, line: u32, outcome: CallOutcome) -> Call {
+    Call {
+        rule_id: rule_id.into(),
+        path: path.into(),
+        line,
+        outcome,
+    }
+}
+
+fn with_verbosity(findings: &[Finding], verbosity: Verbosity, calls: &[Call]) -> Vec<String> {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: false,
+        verbosity,
+        calls,
+    };
+    layout(&content).lines_text()
+}
+
+#[test]
+fn quiet_prints_the_summary_only() {
+    let lines = with_verbosity(&[finding("a.rs", 7, Severity::Error)], Verbosity::Quiet, &[]);
+    assert_eq!(
+        lines,
+        vec!["[error] 1 error   [warn] 0 warnings   [hint] 0 hints     1 file · 5 calls · 48s"]
+    );
+}
+
+#[test]
+fn verbose_lists_the_calls_before_the_separator() {
+    let calls = [
+        call("N01", "src/auth/login.rs", 40, CallOutcome::Took(Duration::from_millis(1200))),
+        call("C06", "src/auth/login.rs", 80, CallOutcome::Cached),
+        call("U02", "src/billing/invoice.go", 10, CallOutcome::Took(Duration::from_millis(900))),
+        call("D01", "src/billing/invoice.go", 10, CallOutcome::Unchecked),
+    ];
+    let lines = with_verbosity(&[], Verbosity::Verbose, &calls);
+    let separator = "─".repeat(60);
+    assert_eq!(
+        lines[3..10],
+        [
+            "",
+            "calls",
+            "  N01  src/auth/login.rs:40       1.2s",
+            "  C06  src/auth/login.rs:80       cached",
+            "  U02  src/billing/invoice.go:10  0.9s",
+            "  D01  src/billing/invoice.go:10  unchecked",
+            "",
+        ]
+    );
+    assert_eq!(lines[10], separator);
+}
+
+#[test]
+fn normal_mode_lists_no_calls() {
+    let calls = [call("N01", "a.rs", 1, CallOutcome::Cached)];
+    let lines = with_verbosity(&[], Verbosity::Normal, &calls);
+    assert!(!lines.iter().any(|l| l == "calls"), "{}", lines.join("\n"));
 }

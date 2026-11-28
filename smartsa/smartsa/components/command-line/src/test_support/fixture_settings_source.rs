@@ -2,6 +2,8 @@ use crate::core::application::run_command::RunCommand;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::application::settings_source::SettingsSource;
 use crate::core::application::settings_view::SettingsView;
+use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::rule_filter::RuleFilter;
 
 /// A fake settings source fed from a small fixture text, one `key: value`
 /// per line:
@@ -10,18 +12,21 @@ use crate::core::application::settings_view::SettingsView;
 /// base: develop
 /// base_origin: smartsa.yaml
 /// rules: N01, D01
+/// rule: N01 | method | 1 | Query method with a side effect
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
 /// ```
 ///
-/// With `error`, every load fails with it. Without, an unknown id in the
-/// rule options fails as the real loader does; else the view prints the
-/// mode line and the base.
+/// A `rule` line is one enabled rule: id, scope, votes, name; its id joins
+/// the known ids. With `error`, every load fails with it. Without, an
+/// unknown id in the rule options fails as the real loader does; else the
+/// view prints the mode line and the base.
 #[derive(Debug, Clone, Default)]
 pub struct FixtureSettingsSource {
     base: String,
     base_origin: String,
     rules: Vec<String>,
+    filters: Vec<RuleFilter>,
     failure: Option<RunFailure>,
 }
 
@@ -60,7 +65,13 @@ impl FixtureSettingsSource {
                 "base" => source.base = value,
                 "base_origin" => source.base_origin = value,
                 "rules" => {
-                    source.rules = value.split(", ").map(str::to_owned).collect();
+                    source.rules.extend(value.split(", ").map(str::to_owned));
+                }
+                "rule" => {
+                    if let Some(filter) = rule_filter(&value) {
+                        source.rules.push(filter.id.clone());
+                        source.filters.push(filter);
+                    }
                 }
                 "error" => error = Some(value),
                 "hint" => hint = value,
@@ -84,6 +95,23 @@ impl FixtureSettingsSource {
     }
 }
 
+/// `N01 | method | 1 | Query method with a side effect`.
+fn rule_filter(value: &str) -> Option<RuleFilter> {
+    let parts: Vec<&str> = value.split(" | ").map(str::trim).collect();
+    let [id, scope, votes, name] = parts.as_slice() else {
+        return None;
+    };
+    Some(RuleFilter {
+        id: (*id).to_owned(),
+        name: (*name).to_owned(),
+        enabled: true,
+        scope: (*scope).to_owned(),
+        lines: None,
+        votes: votes.parse().ok()?,
+        language_sets: Vec::new(),
+    })
+}
+
 impl SettingsSource for FixtureSettingsSource {
     fn load(&self, command: &RunCommand) -> Result<Box<dyn SettingsView>, RunFailure> {
         if let Some(failure) = self.failure.clone().or_else(|| self.unknown_rule(command)) {
@@ -94,23 +122,25 @@ impl SettingsSource for FixtureSettingsSource {
             .iter()
             .rev()
             .find(|setting| setting.key == "settings.base");
-        let view = match flag {
-            Some(setting) => FixtureView {
-                base: setting.value.trim_matches('"').to_owned(),
-                base_origin: format!("flag {}", setting.flag),
-            },
-            None => FixtureView {
-                base: self.base.clone(),
-                base_origin: self.base_origin.clone(),
-            },
+        let (base, base_origin) = match flag {
+            Some(setting) => (
+                setting.value.trim_matches('"').to_owned(),
+                format!("flag {}", setting.flag),
+            ),
+            None => (self.base.clone(), self.base_origin.clone()),
         };
-        Ok(Box::new(view))
+        Ok(Box::new(FixtureView {
+            base,
+            base_origin,
+            filters: self.filters.clone(),
+        }))
     }
 }
 
 struct FixtureView {
     base: String,
     base_origin: String,
+    filters: Vec<RuleFilter>,
 }
 
 impl SettingsView for FixtureView {
@@ -123,5 +153,17 @@ impl SettingsView for FixtureView {
             "mode: {mode_line}  # from {mode_origin}\nsettings.base: {}  # from {}\n",
             self.base, self.base_origin
         )
+    }
+
+    fn exclude_paths(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn lines(&self) -> LineLimit {
+        LineLimit { min: 1, max: 1000 }
+    }
+
+    fn rules(&self) -> Vec<RuleFilter> {
+        self.filters.clone()
     }
 }

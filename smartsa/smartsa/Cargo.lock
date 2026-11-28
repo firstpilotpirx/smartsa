@@ -189,11 +189,14 @@ version = "0.1.0"
 dependencies = [
  "assert_cmd",
  "clap",
+ "code-cutter",
  "config-loader",
  "cucumber",
+ "diff-reader",
  "futures",
  "mockall",
  "owo-colors",
+ "rule-selector",
  "tempfile",
 ]
 
@@ -1162,8 +1165,10 @@ dependencies = [
 name = "smartsa"
 version = "0.1.0"
 dependencies = [
+ "code-cutter",
  "command-line",
  "config-loader",
+ "diff-reader",
 ]
 
 [[package]]

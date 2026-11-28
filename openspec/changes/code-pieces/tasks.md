@@ -60,16 +60,16 @@ Needs: none
 Files: smartsa/smartsa/components/command-line/, smartsa/smartsa/apps/smartsa/src/main.rs
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 Red: unit tests for `DryRunListing` (order: path, first line, scope order diff-method-class-file, rule order; counts with votes; a one-line piece shows one number) and for `RunCheck` with `dry_run` over mocked `ChangedCode`, `CodeCutting` and `RuleSelection` ports (mode from the command, else the base; errors become a failed run); verify they fail
-- [ ] 5.2 Green: implement the domain types, the ports and the dry run in `RunCheck`; verify the unit tests pass
-- [ ] 5.3 Red: `tests/{diff,cut,select}_gateway_integration_test.rs` — each secondary gateway adapter against the real component gateway; verify they fail
-- [ ] 5.4 Green: implement the three secondary gateway adapters and their mappers; extend `SettingsView` with exclude paths, lines and rules; verify the tests pass
-- [ ] 5.5 Red: slice scenarios "The pairs and the call count are listed" and "Nothing changed" in `tests/features/slice/code_pieces.feature` with `cli_slice` and fake gateways; verify they fail
-- [ ] 5.6 Green: implement `dry_run_output.rs` (the agreed mock's layout) and read stdin in the stdin mode; verify both pass
-- [ ] 5.7 Red: slice scenarios "Piped dry run output has no colour" and "Dry run colour can be forced"; verify they fail
-- [ ] 5.8 Green: add `stdout_is_terminal` to `CliIo`, apply the colour policy to stdout and the mock's colours; verify both pass
-- [ ] 5.9 Wire the three component configs into `apps/smartsa/src/main.rs`; verify `cargo build` of the app passes
-- [ ] 5.10 Commit the group (`kit ship`)
+- [x] 5.1 Red: unit tests for `DryRunListing` (order: path, first line, scope order diff-method-class-file, rule order; counts with votes; a one-line piece shows one number) and for `RunCheck` with `dry_run` over mocked `ChangedCode`, `CodeCutting` and `RuleSelection` ports (mode from the command, else the base; errors become a failed run); verify they fail
+- [x] 5.2 Green: implement the domain types, the ports and the dry run in `RunCheck`; verify the unit tests pass
+- [x] 5.3 Red: `tests/{diff,cut,select}_gateway_integration_test.rs` — each secondary gateway adapter against the real component gateway; verify they fail
+- [x] 5.4 Green: implement the three secondary gateway adapters and their mappers; extend `SettingsView` with exclude paths, lines and rules; verify the tests pass
+- [x] 5.5 Red: slice scenarios "The pairs and the call count are listed" and "Nothing changed" in `tests/features/slice/code_pieces.feature` with `cli_slice` and fake gateways; verify they fail
+- [x] 5.6 Green: implement `dry_run_output.rs` (the agreed mock's layout) and read stdin in the stdin mode; verify both pass
+- [x] 5.7 Red: slice scenarios "Piped dry run output has no colour" and "Dry run colour can be forced"; verify they fail
+- [x] 5.8 Green: add `stdout_is_terminal` to `CliIo`, apply the colour policy to stdout and the mock's colours; verify both pass
+- [x] 5.9 Wire the three component configs into `apps/smartsa/src/main.rs`; verify `cargo build` of the app passes
+- [x] 5.10 Commit the group (`kit ship`)
 
 ## 6. End-to-end
 

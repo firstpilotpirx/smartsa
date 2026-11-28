@@ -9,6 +9,9 @@ use command_line::core::application::named_setting::NamedSetting;
 use command_line::core::application::run_command::RunCommand;
 use command_line::core::application::run_failure::RunFailure;
 use command_line::core::application::settings_source::SettingsSource;
+use command_line::core::domain::language_filter::LanguageFilter;
+use command_line::core::domain::line_limit::LineLimit;
+use command_line::core::domain::rule_filter::RuleFilter;
 use config_loader::ConfigLoaderConfig;
 use tempfile::TempDir;
 
@@ -134,4 +137,33 @@ fn an_unknown_rule_id_is_a_failure_listing_the_known_ids() {
     let failure = failure(source().load(&command));
     assert!(failure.text.contains("X99"), "{}", failure.text);
     assert!(failure.hint.contains("N01, D01"), "{}", failure.hint);
+}
+
+#[test]
+fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
+    let dir = project(Some(VALID)).unwrap();
+    let view = source().load(&command_in(dir.path())).unwrap();
+    assert_eq!(view.exclude_paths(), ["**/generated/**", "**/build/**"]);
+    assert_eq!(view.lines(), LineLimit { min: 3, max: 120 });
+    let rules = view.rules();
+    let ids: Vec<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
+    assert_eq!(ids, ["N01", "D01"]);
+    assert_eq!(
+        rules[0],
+        RuleFilter {
+            id: "N01".into(),
+            name: "Query method with a side effect".into(),
+            enabled: true,
+            scope: "method".into(),
+            lines: None,
+            votes: 1,
+            language_sets: vec![LanguageFilter {
+                languages: vec!["java".into(), "typescript".into()],
+                paths: None,
+                name_regex: Some("^(get|find|is|has)[A-Z]".into()),
+                body_regex: None,
+                skip_if_regex: None,
+            }],
+        }
+    );
 }

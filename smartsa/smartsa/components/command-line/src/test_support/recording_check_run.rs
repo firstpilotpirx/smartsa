@@ -20,6 +20,7 @@ impl CheckRun for RecordingCheckRun {
             return RunOutcome {
                 exit: ExitCode::Failed,
                 stdout: String::new(),
+                listing: None,
                 failure: Some(RunFailure {
                     text: "canned failure".into(),
                     hint: "canned hint".into(),
@@ -29,6 +30,7 @@ impl CheckRun for RecordingCheckRun {
         RunOutcome {
             exit: ExitCode::Passed,
             stdout: record(command),
+            listing: None,
             failure: None,
         }
     }

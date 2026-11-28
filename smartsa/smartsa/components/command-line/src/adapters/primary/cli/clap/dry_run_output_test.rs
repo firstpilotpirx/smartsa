@@ -1,0 +1,130 @@
+use super::dry_run_text;
+use crate::core::domain::dry_run_listing::{DryRunListing, ListedFile, ListedPair, ListingCounts};
+use crate::core::domain::scope::Scope;
+
+fn pair(range: &str, scope: Scope, name: &str, rule_id: &str, rule_name: &str) -> ListedPair {
+    ListedPair {
+        range: range.to_owned(),
+        scope,
+        name: name.to_owned(),
+        rule_id: rule_id.to_owned(),
+        rule_name: rule_name.to_owned(),
+    }
+}
+
+#[test]
+fn the_listing_pads_columns_across_files_and_counts_in_plural() {
+    let listing = DryRunListing {
+        mode: "the last commit".to_owned(),
+        files: vec![
+            ListedFile {
+                path: "src/billing/invoice.go".to_owned(),
+                pairs: vec![pair("12-30", Scope::Method, "TotalFor", "N01", "Query")],
+            },
+            ListedFile {
+                path: "web/cart.ts".to_owned(),
+                pairs: vec![pair("40", Scope::Diff, "addItem", "L01", "Log message")],
+            },
+        ],
+        counts: ListingCounts {
+            pairs: 2,
+            model_calls: 4,
+            pieces: 9,
+            files: 2,
+        },
+    };
+    let expected = "dry run: the last commit\n\
+                    \n\
+                    src/billing/invoice.go\n   \
+                    12-30  method  TotalFor  N01  Query\n\
+                    web/cart.ts\n      \
+                    40  diff    addItem   L01  Log message\n\
+                    \n\
+                    2 pairs · 4 model calls · 9 pieces · 2 files\n";
+    assert_eq!(dry_run_text(&listing, false), expected);
+}
+
+#[test]
+fn an_empty_listing_is_the_header_and_the_summary_in_plural() {
+    let listing = DryRunListing {
+        mode: "uncommitted changes".to_owned(),
+        files: Vec::new(),
+        counts: ListingCounts::default(),
+    };
+    assert_eq!(
+        dry_run_text(&listing, false),
+        "dry run: uncommitted changes\n\n0 pairs · 0 model calls · 0 pieces · 0 files\n"
+    );
+}
+
+fn one_pair_listing() -> DryRunListing {
+    DryRunListing {
+        mode: "the last commit".to_owned(),
+        files: vec![ListedFile {
+            path: "src/billing/invoice.go".to_owned(),
+            pairs: vec![pair("12-30", Scope::Method, "TotalFor", "N01", "Query")],
+        }],
+        counts: ListingCounts {
+            pairs: 1,
+            model_calls: 3,
+            pieces: 2,
+            files: 1,
+        },
+    }
+}
+
+#[test]
+fn without_colour_the_listing_holds_no_escape_codes() {
+    assert!(!dry_run_text(&one_pair_listing(), false).contains('\u{1b}'));
+}
+
+#[test]
+fn with_colour_each_part_has_the_mock_colour() {
+    let text = dry_run_text(&one_pair_listing(), true);
+    let expected = [
+        "\u{1b}[35;1mdry run: the last commit\u{1b}[0m",
+        "\u{1b}[36;1msrc/billing/invoice.go\u{1b}[0m",
+        "\u{1b}[2m12-30\u{1b}[0m",
+        "\u{1b}[2mmethod\u{1b}[0m",
+        "\u{1b}[1mTotalFor\u{1b}[0m",
+        "\u{1b}[35mN01\u{1b}[0m  Query\n",
+        "\u{1b}[1m3\u{1b}[0m\u{1b}[2m model calls\u{1b}[0m",
+        "\u{1b}[2m · \u{1b}[0m",
+    ];
+    for part in expected {
+        assert!(text.contains(part), "no {part:?} in {text:?}");
+    }
+}
+
+#[test]
+fn colour_keeps_the_plain_text_and_padding() {
+    let coloured = dry_run_text(&one_pair_listing(), true);
+    let mut plain = String::new();
+    let mut in_escape = false;
+    for c in coloured.chars() {
+        match c {
+            '\u{1b}' => in_escape = true,
+            'm' if in_escape => in_escape = false,
+            _ if in_escape => {}
+            _ => plain.push(c),
+        }
+    }
+    assert_eq!(plain, dry_run_text(&one_pair_listing(), false));
+}
+
+#[test]
+fn a_count_of_one_is_singular() {
+    let listing = DryRunListing {
+        mode: "every file".to_owned(),
+        files: Vec::new(),
+        counts: ListingCounts {
+            pairs: 1,
+            model_calls: 1,
+            pieces: 1,
+            files: 1,
+        },
+    };
+    assert!(
+        dry_run_text(&listing, false).ends_with("1 pair · 1 model call · 1 piece · 1 file\n")
+    );
+}

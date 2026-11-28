@@ -29,4 +29,6 @@ pub struct RunCommand {
     pub cwd: PathBuf,
     /// The environment of the run.
     pub env: BTreeMap<String, String>,
+    /// The diff text read from standard input, in the stdin mode only.
+    pub stdin: String,
 }

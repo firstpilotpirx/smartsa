@@ -1,0 +1,94 @@
+use rule_selector::{
+    LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSpec, SelectGateway, SelectRequest,
+};
+
+use crate::core::application::rule_choice::RuleChoice;
+use crate::core::application::rule_selection::RuleSelection;
+use crate::core::application::run_failure::RunFailure;
+use crate::core::domain::language_filter::LanguageFilter;
+use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::pair::Pair;
+use crate::core::domain::piece::Piece;
+use crate::core::domain::rule_filter::RuleFilter;
+
+/// Rule selection that calls Rule selector's primary select gateway; the
+/// gateway compiles the rules' patterns once per run.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GatewayRuleSelection;
+
+impl GatewayRuleSelection {
+    #[must_use]
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl RuleSelection for GatewayRuleSelection {
+    fn select(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Pair>, RunFailure> {
+        let gateway = SelectGateway::new(&request(choice)).map_err(|error| RunFailure {
+            text: error.text().to_owned(),
+            hint: error.hint().to_owned(),
+        })?;
+        let specs: Vec<PieceSpec> = pieces.iter().map(piece_spec).collect();
+        Ok(gateway.select(&specs).into_iter().map(pair).collect())
+    }
+}
+
+fn request(choice: &RuleChoice) -> SelectRequest {
+    SelectRequest {
+        rules: choice.rules.iter().map(rule_spec).collect(),
+        lines: limit(choice.lines),
+        only_rules: choice.only_rules.clone(),
+        skip_rules: choice.skip_rules.clone(),
+    }
+}
+
+fn limit(lines: LineLimit) -> LineLimitSpec {
+    LineLimitSpec {
+        min: lines.min,
+        max: lines.max,
+    }
+}
+
+fn rule_spec(rule: &RuleFilter) -> RuleSpec {
+    RuleSpec {
+        id: rule.id.clone(),
+        name: rule.name.clone(),
+        enabled: rule.enabled,
+        scope: rule.scope.clone(),
+        lines: rule.lines.map(limit),
+        votes: rule.votes,
+        language_sets: rule.language_sets.iter().map(language_set).collect(),
+    }
+}
+
+fn language_set(set: &LanguageFilter) -> LanguageSetSpec {
+    LanguageSetSpec {
+        languages: set.languages.clone(),
+        paths: set.paths.clone(),
+        name_regex: set.name_regex.clone(),
+        body_regex: set.body_regex.clone(),
+        skip_if_regex: set.skip_if_regex.clone(),
+    }
+}
+
+fn piece_spec(piece: &Piece) -> PieceSpec {
+    PieceSpec {
+        path: piece.path.clone(),
+        language: piece.language.clone(),
+        scope: piece.scope.as_str().to_owned(),
+        name: piece.name.clone(),
+        text: piece.text.clone(),
+        first_line: piece.first_line,
+        last_line: piece.last_line,
+    }
+}
+
+fn pair(view: PairView) -> Pair {
+    Pair {
+        piece: view.piece,
+        rule_id: view.rule_id,
+        rule_name: view.rule_name,
+        votes: view.votes,
+    }
+}

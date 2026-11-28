@@ -1,0 +1,329 @@
+use std::time::Duration;
+
+use super::{ReportContent, layout};
+use crate::core::domain::{
+    call::{Call, CallOutcome},
+    fail_on::FailOn,
+    finding::Finding,
+    run_counts::RunCounts,
+    run_facts::RunFacts,
+    severity::Severity,
+    verbosity::Verbosity,
+};
+
+fn facts() -> RunFacts {
+    RunFacts {
+        version: "0.2.0".into(),
+        mode: "main...feat/login".into(),
+        files: 2,
+        pieces: 3,
+        rules: 1,
+        model: "m".into(),
+    }
+}
+
+fn finding(path: &str, line: u32, severity: Severity) -> Finding {
+    Finding {
+        path: path.into(),
+        line,
+        column: 3,
+        severity,
+        rule_id: "N01".into(),
+        rule_name: "A rule".into(),
+        quote: "code".into(),
+        reason: "why".into(),
+    }
+}
+
+fn text(findings: &[Finding], counts: RunCounts) -> Vec<String> {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts,
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    layout(&content).lines_text()
+}
+
+fn counts(cache_hits: u64, unchecked: u64) -> RunCounts {
+    RunCounts {
+        calls: 5,
+        cache_hits,
+        unchecked,
+    }
+}
+
+#[test]
+fn positions_are_aligned() {
+    let findings = [
+        finding("a.rs", 7, Severity::Error),
+        finding("b.rs", 142, Severity::Hint),
+    ];
+    let lines = text(&findings, counts(0, 0));
+    let columns: Vec<usize> = lines
+        .iter()
+        .filter(|l| l.starts_with("  ") && l.contains('['))
+        .map(|l| l.find('[').unwrap_or(0))
+        .collect();
+    assert_eq!(
+        columns.len(),
+        2,
+        "two finding lines in:\n{}",
+        lines.join("\n")
+    );
+    assert_eq!(
+        columns[0],
+        columns[1],
+        "severities not aligned:\n{}",
+        lines.join("\n")
+    );
+}
+
+#[test]
+fn a_clean_check_shows_the_no_findings_line() {
+    let facts = RunFacts {
+        version: "0.2.0".into(),
+        mode: "main...feat/login".into(),
+        files: 12,
+        pieces: 34,
+        rules: 10,
+        model: "qwen2.5-coder-14b-instruct-mlx".into(),
+    };
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: RunCounts {
+            calls: 200,
+            cache_hits: 0,
+            unchecked: 0,
+        },
+        duration: Duration::from_secs(108),
+        fail_on: FailOn::Error,
+        color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    let separator = "─".repeat(60);
+    assert_eq!(
+        layout(&content).lines_text(),
+        vec![
+            "SmartSA 0.2.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder-14b-instruct-mlx",
+            "",
+            "[ok] no findings in 34 pieces",
+            "",
+            separator.as_str(),
+            "[error] 0 errors   [warn] 0 warnings   [hint] 0 hints     0 files · 200 calls · 1m48s",
+            "exit 0: no finding at or above error (--fail-on error)",
+        ]
+    );
+}
+
+#[test]
+fn one_piece_is_singular() {
+    let facts = RunFacts {
+        pieces: 1,
+        ..facts()
+    };
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    let lines = layout(&content).lines_text();
+    assert_eq!(lines[2], "[ok] no findings in 1 piece");
+}
+
+#[test]
+fn nothing_cached_and_nothing_unchecked_is_left_out() {
+    let lines = text(&[finding("a.rs", 7, Severity::Error)], counts(0, 0));
+    let summary = lines
+        .iter()
+        .find(|l| l.contains(" calls"))
+        .unwrap_or_else(|| panic!("no summary in:\n{}", lines.join("\n")));
+    assert!(!summary.contains("cached"), "{summary}");
+    assert!(!summary.contains("unchecked"), "{summary}");
+    assert!(summary.ends_with("1 file · 5 calls · 48s"), "{summary}");
+}
+
+#[test]
+fn colour_shows_symbols() {
+    let facts = facts();
+    let findings = [
+        finding("a.rs", 7, Severity::Error),
+        finding("a.rs", 8, Severity::Warning),
+    ];
+    let content = ReportContent {
+        facts: &facts,
+        findings: &findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    let lines = layout(&content).lines_text();
+    assert_eq!(lines[3], "  7:3  ✗ error    N01  A rule");
+    assert_eq!(lines[6], "  8:3  ⚠ warning  N01  A rule");
+    assert!(
+        lines[11].starts_with("✗ 1 error   ⚠ 1 warning   ● 0 hints     "),
+        "{}",
+        lines[11]
+    );
+}
+
+#[test]
+fn colour_marks_a_clean_check_with_a_tick() {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings: &[],
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    assert_eq!(
+        layout(&content).lines_text()[2],
+        "✓ no findings in 3 pieces"
+    );
+}
+
+fn call(rule_id: &str, path: &str, line: u32, outcome: CallOutcome) -> Call {
+    Call {
+        rule_id: rule_id.into(),
+        path: path.into(),
+        line,
+        outcome,
+    }
+}
+
+fn with_verbosity(findings: &[Finding], verbosity: Verbosity, calls: &[Call]) -> Vec<String> {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: false,
+        verbosity,
+        calls,
+    };
+    layout(&content).lines_text()
+}
+
+#[test]
+fn quiet_prints_the_summary_only() {
+    let lines = with_verbosity(
+        &[finding("a.rs", 7, Severity::Error)],
+        Verbosity::Quiet,
+        &[],
+    );
+    assert_eq!(
+        lines,
+        vec!["[error] 1 error   [warn] 0 warnings   [hint] 0 hints     1 file · 5 calls · 48s"]
+    );
+}
+
+#[test]
+fn verbose_lists_the_calls_before_the_separator() {
+    let calls = [
+        call(
+            "N01",
+            "src/auth/login.rs",
+            40,
+            CallOutcome::Took(Duration::from_millis(1200)),
+        ),
+        call("C06", "src/auth/login.rs", 80, CallOutcome::Cached),
+        call(
+            "U02",
+            "src/billing/invoice.go",
+            10,
+            CallOutcome::Took(Duration::from_millis(900)),
+        ),
+        call("D01", "src/billing/invoice.go", 10, CallOutcome::Unchecked),
+    ];
+    let lines = with_verbosity(&[], Verbosity::Verbose, &calls);
+    let separator = "─".repeat(60);
+    assert_eq!(
+        lines[3..10],
+        [
+            "",
+            "calls",
+            "  N01  src/auth/login.rs:40       1.2s",
+            "  C06  src/auth/login.rs:80       cached",
+            "  U02  src/billing/invoice.go:10  0.9s",
+            "  D01  src/billing/invoice.go:10  unchecked",
+            "",
+        ]
+    );
+    assert_eq!(lines[10], separator);
+}
+
+#[test]
+fn normal_mode_lists_no_calls() {
+    let calls = [call("N01", "a.rs", 1, CallOutcome::Cached)];
+    let lines = with_verbosity(&[], Verbosity::Normal, &calls);
+    assert!(!lines.iter().any(|l| l == "calls"), "{}", lines.join("\n"));
+}
+
+fn exit_line(findings: &[Finding], fail_on: FailOn) -> String {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(1),
+        fail_on,
+        color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    layout(&content).lines_text().pop().unwrap_or_default()
+}
+
+#[test]
+fn exit_lines_follow_the_mock_table() {
+    let warning = [finding("a.rs", 1, Severity::Warning)];
+    let hint = [finding("a.rs", 1, Severity::Hint)];
+    let error = [finding("a.rs", 1, Severity::Error)];
+    let rows = [
+        (
+            &warning[..],
+            FailOn::Warning,
+            "exit 1: a warning finding (--fail-on warning)",
+        ),
+        (
+            &warning[..],
+            FailOn::Error,
+            "exit 0: no finding at or above error (--fail-on error)",
+        ),
+        (
+            &hint[..],
+            FailOn::Hint,
+            "exit 1: a hint finding (--fail-on hint)",
+        ),
+        (&error[..], FailOn::Never, "exit 0: --fail-on never"),
+        (
+            &error[..],
+            FailOn::Error,
+            "exit 1: an error finding (--fail-on error)",
+        ),
+    ];
+    for (findings, fail_on, want) in rows {
+        assert_eq!(exit_line(findings, fail_on), want);
+    }
+}

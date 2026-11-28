@@ -30,10 +30,10 @@ Interface: CLI.
 
 ## Open points
 
-- The target version depends on which of `code-pieces` and `text-report` lands first: 0.2.0 here; the one landing second takes the next MINOR.
+- The target version depends on which of `code-pieces` and `text-report` lands first: 0.3.0 here, since code-pieces took 0.2.0; the one landing second takes the next MINOR.
 - Plugging the report into the run: decided at explore, left to `llm-check`.
 
 ## Release
 
 SemVer: MINOR — a new feature: the text report.
-Target version: 0.2.0.
+Target version: 0.3.0 (code-pieces landed 0.2.0 first).

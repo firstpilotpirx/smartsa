@@ -1,10 +1,9 @@
-# Spec Delta
+# report Specification
 
 ## Purpose
-
 How smartsa shows the result of a check: the text report a developer reads in the terminal or a CI log, the progress shown while the model is asked, and the exit code CI reads to pass or fail the run.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Findings grouped by file
 The text report SHALL start with a header line: the name and version, the check mode, and the counts of files, pieces and rules, and the model. It SHALL then list the findings grouped by file, files in path order, each file after a blank line; within a file, findings in line and column order. Each finding SHALL show its line:column, its severity, the rule id and name, the quoted code and the reason.
@@ -17,7 +16,7 @@ The text report SHALL start with a header line: the name and version, the check 
 - **AND** each finding shows its line and column, its severity, its rule id and name, its quote and its reason
 
 #### Scenario: Positions are aligned
-- **GIVEN** a finished check with findings at line 7 and at line 142 of one file
+- **GIVEN** a finished check with a finding at line 7 of one file and a finding at line 142 of another file
 - **WHEN** the report is written
 - **THEN** the severities of both findings start in the same column
 

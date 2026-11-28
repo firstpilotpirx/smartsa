@@ -23,6 +23,11 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.9
+# The Mozilla root certificates that rustls checks TLS servers against ship
+# under this permissive data license; allow it for that crate only.
+exceptions = [
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+]
 
 [bans]
 multiple-versions = "warn"

@@ -158,6 +158,30 @@
         ["t/top/tr2", "285cd471d6", "row", "Result cache | store, ours | file or SQLite, not decided | skips a piece + rule…"]
       ]
     },
+    "architecture/result-cache.page.yaml": {
+      "source": "f316fd8387",
+      "items": [
+        ["t/top/tr1", "cea4398c18", "row", "Look up one key | an index, fast at any size | read the whole file at start"],
+        ["t/top/tr2", "787c127a82", "row", "Write while calls run in parallel | safe (WAL) | needs its own lock"],
+        ["t/top/tr3", "a97fa91e1e", "row", "A run killed in the middle | the file stays whole | the last line may break"],
+        ["t/top/tr4", "84a8e608bc", "row", "Delete old rows | one DELETE | rewrite the file"],
+        ["t/top/tr5", "695434766d", "row", "Extra dependency | sqlx with SQLite, built into the binary | none"],
+        ["box-2/n/verdict", "3f4956040a", "box", "verdict"],
+        ["t/top/tr6", "620de52324", "row", "key | SHA-256 of the full prompt sent to the model (rule, examples, template, l…"],
+        ["t/top/tr7", "e1183edb37", "row", "rule_id, model | for --verbose and for a person who opens the file; not part of…"],
+        ["t/top/tr8", "f6af1ab35f", "row", "violation, line, quote, reason | the answer after the votes; line counts from t…"],
+        ["t/top/tr9", "1e2c39f581", "row", "created_at, used_at | Unix seconds; used_at is set on every hit"],
+        ["t/top/tr10", "8fa58a3d66", "row", "The rule's text, examples or the template change | the prompt changes, so the k…"],
+        ["t/top/tr11", "6edd9df508", "row", "The method moves in the file but its code is the same | same key: a hit, the li…"],
+        ["t/top/tr12", "47f580378a", "row", "Another model or temperature | another key"],
+        ["t/top/tr13", "174cc814ef", "row", "only_changed_lines changes | still a hit: the quote check runs after the cache"],
+        ["t/top/tr14", "c6a34a5330", "row", "A pair left unchecked (timeout, bad JSON) | not written, asked again next run"],
+        ["t/top/tr15", "1388048fc5", "row", "Rows not used for 30 days | deleted at the end of a run"],
+        ["t/top/tr16", "0a1c5b708a", "row", "--no-cache | neither read nor written"],
+        ["t/top/tr17", "424d42bd6f", "row", "The file is broken or of a newer schema | a warning, the run goes on without th…"],
+        ["t/top/tr18", "6cfb90a19b", "row", "Privacy | the file holds quotes of the checked code: it stays on the machine; .…"]
+      ]
+    },
     "architecture/smartsa-cli.page.yaml": {
       "source": "377635e958",
       "items": [

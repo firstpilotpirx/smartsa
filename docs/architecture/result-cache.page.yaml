@@ -1,0 +1,62 @@
+title: "Result cache — store and schema"
+template: board
+parent: "overview.page.yaml"
+review: true
+sub: "Proposal: where the verdicts are kept, the table, the key"
+blocks:
+  - kind: box
+    title: "Store"
+    text: "Proposal: SQLite, one file at <cache_dir>/verdicts.sqlite, opened through sqlx; the schema is created by sqlx migrate on the first run. This is the kit's pick for an embedded store in Rust. WAL mode lets several parallel calls write at once."
+    blocks:
+      - kind: table
+        columns: ["Need", "SQLite (proposed)", "A plain file (JSON lines)"]
+        rows:
+          - ["Look up one key", "an index, fast at any size", "read the whole file at start"]
+          - ["Write while calls run in parallel", "safe (WAL)", "needs its own lock"]
+          - ["A run killed in the middle", "the file stays whole", "the last line may break"]
+          - ["Delete old rows", "one DELETE", "rewrite the file"]
+          - ["Extra dependency", "sqlx with SQLite, built into the binary", "none"]
+  - kind: box
+    title: "Schema"
+    blocks:
+      - kind: notation
+        notation: er
+        source: |
+          title: Result cache schema
+          caption: "Proposal: one table; the row keeps the model's parsed answer, not the finding, so the quote check runs again on every hit."
+          entities:
+            - id: verdict
+              at: [0, 0]
+              name: verdict
+              fields:
+                - "PK key text"
+                - "rule_id text"
+                - "model text"
+                - "violation integer"
+                - "line integer null"
+                - "quote text null"
+                - "reason text null"
+                - "created_at integer"
+                - "IX used_at integer"
+      - kind: table
+        columns: ["Column", "Holds"]
+        rows:
+          - ["key", "SHA-256 of the full prompt sent to the model (rule, examples, template, language, the piece's code) + model + temperature + votes"]
+          - ["rule_id, model", "for --verbose and for a person who opens the file; not part of the lookup"]
+          - ["violation, line, quote, reason", "the answer after the votes; line counts from the first line of the piece"]
+          - ["created_at, used_at", "Unix seconds; used_at is set on every hit"]
+  - kind: box
+    title: "Rules of the cache"
+    blocks:
+      - kind: table
+        columns: ["Case", "What happens"]
+        rows:
+          - ["The rule's text, examples or the template change", "the prompt changes, so the key changes: the pair is asked again"]
+          - ["The method moves in the file but its code is the same", "same key: a hit, the line is still right because it counts from the piece"]
+          - ["Another model or temperature", "another key"]
+          - ["only_changed_lines changes", "still a hit: the quote check runs after the cache"]
+          - ["A pair left unchecked (timeout, bad JSON)", "not written, asked again next run"]
+          - ["Rows not used for 30 days", "deleted at the end of a run"]
+          - ["--no-cache", "neither read nor written"]
+          - ["The file is broken or of a newer schema", "a warning, the run goes on without the cache"]
+          - ["Privacy", "the file holds quotes of the checked code: it stays on the machine; .smartsa/ goes into the project's .gitignore"]

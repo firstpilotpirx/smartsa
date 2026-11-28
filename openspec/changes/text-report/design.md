@@ -27,8 +27,8 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 | Own domain types | `Severity`, `FailOn`, `ColorChoice` defined in report-writer core; the caller maps config-loader's types | no crate dependency between components except through gateways | depending on `config-loader` |
 | Exit code type | `ReportExit::{Passed, Findings}` with `code()` 0 and 1; failed runs (2) stay with command-line | the report only knows findings; a failed run never reaches it | reusing command-line's `ExitCode` |
 | Exit rule | worst finding severity ≥ the level → `Findings`; `never` → `Passed`; order hint < warning < error | the L1 table | |
-| Exit line wording | `exit 1: an <worst> finding (--fail-on <level>)`, `exit 0: no finding at or above <level> (--fail-on <level>)`, `exit 0: --fail-on never` | names the cause in one line | a bare code |
-| Progress bar | indicatif `=0.18.6`, drawn to stderr only when stderr is a terminal (`std::io::IsTerminal`), hidden draw target otherwise; template `{spinner} checking {bar:10} {pos}/{len} {msg} ETA {eta}`; cleared at the end | the standard Rust progress crate, with ETA built in | own drawing code |
+| Exit line wording | `exit 1: a/an <worst> finding (--fail-on <level>)` ("an error", "a warning", "a hint"), `exit 0: no finding at or above <level> (--fail-on <level>)`, `exit 0: --fail-on never` | names the cause in one line | a bare code |
+| Progress bar | indicatif `=0.18.6`, drawn to stderr only when stderr is a terminal (`std::io::IsTerminal`), hidden draw target otherwise; template `{spinner} checking  {bar:10}  {pos}/{len}  {msg}  ETA {eta}` with the mock's styles; cleared at the end | the standard Rust progress crate, with ETA built in | own drawing code |
 | Progress port | core trait `Progress { start(total), step(rule, file), finish() }`; gateway returns a handle wrapping the indicatif adapter | `llm-check` drives it per pair without knowing indicatif | the report writer drawing progress itself |
 | Time format | under 60 s: `1.2s` in verbose, `48s` in the summary; else `2m05s` | the mock | `Duration`'s Debug |
 | Alignment | `line:column` padded to the widest one in the whole report, so severities line up across files | L1 page: "aligned in one column", and its mock | padding per file |
@@ -36,7 +36,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 | Cache hits and unchecked | shown only when above 0 | spec | always shown |
 | Header facts | gateway input `RunFacts { version, mode, files, pieces, rules, model }`; `files` in the summary is the count of files with findings | the L1 mock | |
 | Verbose call lines | `calls` block before the separator: rule id, `file:line` of the piece, then its time, `cached` or `unchecked` | spec; one line per call | a log on stderr |
-| Gateway API | `ReportGateway::write(&ReportRequest, &mut dyn Write) -> io::Result<ReportExit>`, `ReportGateway::exit(&[Finding], FailOn) -> ReportExit`, `ReportGateway::progress(stderr, is_terminal) -> ProgressHandle`; `ReportRequest { facts, findings, calls, summary_counts, duration, fail_on, color: ColorChoice, env, stdout_is_terminal, verbosity: Quiet/Normal/Verbose }` | everything the spec needs comes in as data; writing to `dyn Write` makes the component testable without a terminal | a writer that reads the process env itself |
+| Gateway API | `ReportGateway::write(&ReportRequest, &mut dyn Write) -> io::Result<ReportExit>`, `ReportGateway::exit(&[Finding], FailOn) -> ReportExit`, `ReportGateway::progress(stderr_is_terminal) -> ProgressHandle` (draws to the process stderr; a hidden test seam `progress_on(term, is_terminal)` takes an in-memory terminal); `ReportRequest { facts, findings, calls, summary_counts, duration, fail_on, color: ColorChoice, env, stdout_is_terminal, verbosity: Quiet/Normal/Verbose }` | everything the spec needs comes in as data; writing to `dyn Write` makes the component testable without a terminal | a writer that reads the process env itself |
 
 ### Test level per scenario
 
@@ -51,7 +51,7 @@ cli-foundation built the Cargo workspace `smartsa/smartsa/` with one crate per c
 | Colour only on a terminal | A file gets plain text | component |
 | Colour only on a terminal | The no-colour variable wins over a terminal | unit |
 | Colour only on a terminal | Colour can be forced | unit |
-| Progress on the error stream | Progress on a terminal | integration (indicatif adapter, in-memory terminal) |
+| Progress on the error stream | Progress on a terminal | integration (indicatif adapter, in-memory terminal; a child-process test checks that stdout stays empty) |
 | Progress on the error stream | No progress in a pipe | integration |
 | Quiet and verbose output | Quiet prints the summary only | component |
 | Quiet and verbose output | Verbose lists the calls | component |

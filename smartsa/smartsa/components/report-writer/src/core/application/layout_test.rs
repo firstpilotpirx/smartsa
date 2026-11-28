@@ -1,13 +1,15 @@
 use std::time::Duration;
 
 use super::{ReportContent, layout};
-use crate::core::domain::call::{Call, CallOutcome};
-use crate::core::domain::fail_on::FailOn;
-use crate::core::domain::finding::Finding;
-use crate::core::domain::run_counts::RunCounts;
-use crate::core::domain::run_facts::RunFacts;
-use crate::core::domain::severity::Severity;
-use crate::core::domain::verbosity::Verbosity;
+use crate::core::domain::{
+    call::{Call, CallOutcome},
+    fail_on::FailOn,
+    finding::Finding,
+    run_counts::RunCounts,
+    run_facts::RunFacts,
+    severity::Severity,
+    verbosity::Verbosity,
+};
 
 fn facts() -> RunFacts {
     RunFacts {
@@ -276,4 +278,52 @@ fn normal_mode_lists_no_calls() {
     let calls = [call("N01", "a.rs", 1, CallOutcome::Cached)];
     let lines = with_verbosity(&[], Verbosity::Normal, &calls);
     assert!(!lines.iter().any(|l| l == "calls"), "{}", lines.join("\n"));
+}
+
+fn exit_line(findings: &[Finding], fail_on: FailOn) -> String {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(1),
+        fail_on,
+        color: false,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    layout(&content).lines_text().pop().unwrap_or_default()
+}
+
+#[test]
+fn exit_lines_follow_the_mock_table() {
+    let warning = [finding("a.rs", 1, Severity::Warning)];
+    let hint = [finding("a.rs", 1, Severity::Hint)];
+    let error = [finding("a.rs", 1, Severity::Error)];
+    let rows = [
+        (
+            &warning[..],
+            FailOn::Warning,
+            "exit 1: a warning finding (--fail-on warning)",
+        ),
+        (
+            &warning[..],
+            FailOn::Error,
+            "exit 0: no finding at or above error (--fail-on error)",
+        ),
+        (
+            &hint[..],
+            FailOn::Hint,
+            "exit 1: a hint finding (--fail-on hint)",
+        ),
+        (&error[..], FailOn::Never, "exit 0: --fail-on never"),
+        (
+            &error[..],
+            FailOn::Error,
+            "exit 1: an error finding (--fail-on error)",
+        ),
+    ];
+    for (findings, fail_on, want) in rows {
+        assert_eq!(exit_line(findings, fail_on), want);
+    }
 }

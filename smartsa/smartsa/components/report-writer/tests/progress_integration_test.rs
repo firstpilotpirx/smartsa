@@ -6,6 +6,7 @@
     reason = "test code: a failed step is a panic"
 )]
 
+use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
@@ -70,5 +71,42 @@ fn no_progress_in_a_pipe() {
         term.contents(),
         "",
         "progress reached a non-terminal stream"
+    );
+}
+
+const CHILD: &str = "REPORT_WRITER_PROGRESS_CHILD";
+
+/// Run by `progress_never_reaches_the_standard_output` in a child process:
+/// drives the real gateway bar as if the error stream were a terminal.
+#[test]
+fn child_drives_the_real_progress_bar() {
+    if std::env::var_os(CHILD).is_none() {
+        return;
+    }
+    let mut progress = ReportGateway::progress(true);
+    progress.start(TOTAL);
+    for _ in 0..TOTAL {
+        progress.step("N01", "src/auth/login.rs");
+    }
+    progress.finish();
+}
+
+/// Progress on a terminal: the standard output holds no progress.
+#[test]
+fn progress_never_reaches_the_standard_output() {
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "child_drives_the_real_progress_bar",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        !stdout.contains("checking") && !stdout.contains("/200"),
+        "progress reached the standard output: {stdout:?}"
     );
 }

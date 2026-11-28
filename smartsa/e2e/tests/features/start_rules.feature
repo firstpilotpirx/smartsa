@@ -16,11 +16,12 @@ Feature: Start rules
       And the run exits with code 1
 
       Examples:
-        | language |
-        | java     |
-        | go       |
-        | rust     |
-        | python   |
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
 
   Rule: Each rule reaches its pieces
 
@@ -32,8 +33,9 @@ Feature: Start rules
       Then the model server was asked about each planted piece and each near miss with its rule and its language
 
       Examples:
-        | language |
-        | java     |
-        | go       |
-        | rust     |
-        | python   |
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |

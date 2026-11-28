@@ -40,9 +40,9 @@ Needs: 3
 Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/fixtures/start-rules/typescript/` (new), `docs/smartsa.example.yaml`
 Needs: 4
 
-- [ ] 5.1 Red: add the `typescript` Examples row to both outlines; it fails: no TypeScript samples
-- [ ] 5.2 Green: TypeScript samples with `expected.tsv`; fix the TypeScript language sets where needed
-- [ ] 5.3 Commit the group
+- [x] 5.1 Red: add the `typescript` Examples row to both outlines; it fails: no TypeScript samples
+- [x] 5.2 Green: TypeScript samples with `expected.tsv`; fix the TypeScript language sets where needed
+- [x] 5.3 Commit the group
 
 ## 6. Manual run and release
 

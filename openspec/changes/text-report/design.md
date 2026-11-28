@@ -63,7 +63,7 @@ No E2E scenario: the binary does not call the component until `llm-check`, which
 
 ## Interface mock
 
-[Text report mock](mock/text-report.page.yaml) — the report on a terminal and in a file, no findings, quiet, verbose and the exit lines, with their colours.
+[Text report mock](mock/text-report.page.yaml) — the report on a terminal and in a file, no findings, quiet, verbose and the exit lines, with their colours; agreed by the owner on 2026-11-28.
 
 ## Risks / Trade-offs
 

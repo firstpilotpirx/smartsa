@@ -6,7 +6,11 @@ use rule_checker::core::domain::piece_input::PieceInput;
 use rule_checker::core::domain::rule_input::RuleInput;
 use rule_checker::core::domain::severity::Severity;
 
+use rule_checker::{CheckError, CheckResult};
+use tempfile::TempDir;
+
 use super::fakes::{FakeModel, FixedClock, MODEL, MemoryCache};
+use super::gateway::StubServer;
 
 const TEMPLATE: &str = "Rule: {name}\nQuestion: {question}\nLanguage: {language}\nCode:\n{code}\n";
 
@@ -48,6 +52,12 @@ pub struct CheckWorld {
     pub result: Option<Result<CheckOutcome, CheckFailure>>,
     /// Model calls before the last check.
     pub asked_before: usize,
+    /// The stub model server of a gateway scenario.
+    pub server: Option<StubServer>,
+    /// The cache folder of a gateway scenario.
+    pub cache_dir: Option<TempDir>,
+    /// The result of the last check through the gateway.
+    pub gateway_result: Option<Result<CheckResult, CheckError>>,
 }
 
 impl CheckWorld {
@@ -71,6 +81,9 @@ impl CheckWorld {
             clock: FixedClock,
             result: None,
             asked_before: 0,
+            server: None,
+            cache_dir: None,
+            gateway_result: None,
         }
     }
 

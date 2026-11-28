@@ -78,3 +78,10 @@ Feature: Rule check
       Given a pair checked once and kept in the cache
       When the pair is checked again with the cache turned off
       Then the model is asked again
+
+    Scenario: A broken cache is skipped
+      Given a model server that reports a violation for every pair
+      And a cache file that holds no valid cache
+      When the pair is checked through the gateway
+      Then the error stream holds a warning about the cache
+      And the gateway reports one finding

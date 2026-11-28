@@ -8,3 +8,17 @@
 pub mod adapters;
 #[doc(hidden)]
 pub mod core;
+
+pub use adapters::primary::check::gateway::check_error::CheckError;
+pub use adapters::primary::check::gateway::check_gateway::CheckGateway;
+pub use adapters::primary::check::gateway::check_request::{
+    CacheSettings, CheckRequest, LlmSettings,
+};
+pub use adapters::primary::check::gateway::check_result::CheckResult;
+pub use core::application::check_pairs::{CallOutcome, PairCall};
+pub use core::domain::check_pair::CheckPair;
+pub use core::domain::example::{Example, Verdict};
+pub use core::domain::finding::Finding;
+pub use core::domain::piece_input::PieceInput;
+pub use core::domain::rule_input::RuleInput;
+pub use core::domain::severity::Severity;

@@ -1,4 +1,5 @@
 use super::rule_view::{LineLimitView, RuleView};
+use super::settings_views::{CacheView, LlmView};
 use crate::core::application::loaded::Loaded;
 use crate::core::domain::color_choice::ColorChoice;
 use crate::core::domain::fail_on::FailOn;
@@ -76,4 +77,51 @@ impl MergedSettings {
             .map(RuleView::from)
             .collect()
     }
+
+    /// The model server settings.
+    #[must_use]
+    pub fn llm(&self) -> LlmView {
+        let settings = &self.loaded.config.settings;
+        LlmView {
+            url: settings.llm_url.clone(),
+            model: settings.model.clone(),
+            temperature: settings.temperature.clone(),
+            api_key_env: settings.llm_api_key_env.clone(),
+            timeout_seconds: settings.llm_timeout_seconds,
+            retries: settings.llm_retries,
+            parallel: settings.parallel,
+        }
+    }
+
+    /// The result cache settings.
+    #[must_use]
+    pub fn cache(&self) -> CacheView {
+        let settings = &self.loaded.config.settings;
+        CacheView {
+            enabled: settings.cache,
+            dir: settings.cache_dir.clone(),
+        }
+    }
+
+    /// The shared prompt template.
+    #[must_use]
+    pub fn prompt_template(&self) -> String {
+        self.loaded.config.prompt_template.clone()
+    }
+
+    /// `settings.only_changed_lines`.
+    #[must_use]
+    pub fn only_changed_lines(&self) -> bool {
+        self.loaded.config.settings.only_changed_lines
+    }
+
+    /// `settings.model`.
+    #[must_use]
+    pub fn model(&self) -> String {
+        self.loaded.config.settings.model.clone()
+    }
 }
+
+#[cfg(test)]
+#[path = "merged_settings_test.rs"]
+mod merged_settings_test;

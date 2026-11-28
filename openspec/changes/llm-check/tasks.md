@@ -82,10 +82,10 @@ Needs: 3, 4
 Files: `smartsa/smartsa/components/rule-checker/src/adapters/primary/`, `smartsa/smartsa/components/config-loader/src/adapters/primary/settings/gateway/`
 Needs: 4, 5
 
-- [ ] 6.1 Red: unit tests for the new config-loader views: `llm()`, `cache()`, `prompt_template()`, `only_changed_lines()`, `model()`, and `RuleView` severity, quote_required, prompt and examples
-- [ ] 6.2 Green: add the views
-- [ ] 6.3 Red: component scenario: the gateway with a broken cache file returns findings and one warning
-- [ ] 6.4 Green: `CheckGateway::check` builds the runtime, the adapters and the system clock, falls back to a no-op cache with a warning, maps unreachable and unknown model to `CheckError` with the hints of the mock
+- [x] 6.1 Red: unit tests for the new config-loader views: `llm()`, `cache()`, `prompt_template()`, `only_changed_lines()`, `model()`, and `RuleView` severity, quote_required, prompt and examples
+- [x] 6.2 Green: add the views
+- [x] 6.3 Red: component scenario: the gateway with a broken cache file returns findings and one warning
+- [x] 6.4 Green: `CheckGateway::check` builds the runtime, the adapters and the system clock, falls back to a no-op cache with a warning, maps unreachable and unknown model to `CheckError` with the hints of the mock
 - [ ] 6.5 Commit the group
 
 ## 7. The full run

@@ -12,8 +12,9 @@ pub mod core;
 
 pub use adapters::primary::settings::gateway::merged_settings::MergedSettings;
 pub use adapters::primary::settings::gateway::rule_view::{
-    LanguageSetView, LineLimitView, RuleView,
+    ExampleView, LanguageSetView, LineLimitView, RulePromptView, RuleView,
 };
+pub use adapters::primary::settings::gateway::settings_views::{CacheView, LlmView};
 pub use adapters::primary::settings::gateway::settings_error::SettingsError;
 pub use adapters::primary::settings::gateway::settings_flag::SettingsFlag;
 pub use adapters::primary::settings::gateway::settings_gateway::SettingsGateway;

@@ -37,6 +37,11 @@ fn stderr_to_file(world: &mut E2eWorld) {
     world.send_stderr_to_file();
 }
 
+#[when("the user starts a run")]
+fn starts_run(world: &mut E2eWorld) {
+    world.run(&[]);
+}
+
 #[when(expr = "the user runs smartsa with {string}")]
 fn run_with(world: &mut E2eWorld, args: String) {
     let args: Vec<String> = args.split_whitespace().map(str::to_owned).collect();

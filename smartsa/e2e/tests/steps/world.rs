@@ -49,8 +49,25 @@ impl E2eWorld {
 
     /// Copies the fixture `fixture` to `name` inside the scenario folder.
     pub fn copy_fixture(&self, fixture: &str, name: &str) {
-        let text = fs::read_to_string(Path::new(FIXTURES).join(fixture)).expect("read the fixture");
-        self.write_file(name, &text);
+        self.write_file(name, &fixture_text(fixture));
+    }
+
+    /// Writes the fixture `fixture` to `name` with the line `from` replaced by `to`.
+    pub fn write_fixture_with(&self, fixture: &str, name: &str, from: &str, to: &str) {
+        let text = fixture_text(fixture);
+        assert!(text.contains(from), "fixture {fixture} has no {from:?}");
+        self.write_file(name, &text.replacen(from, to, 1));
+    }
+
+    /// The stdout line of the last run that starts with `<key>: `.
+    pub fn stdout_line(&self, key: &str) -> String {
+        let prefix = format!("{key}: ");
+        let out = self.output();
+        out.stdout
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap_or_else(|| panic!("stdout has no line {prefix:?}:\n{}", out.stdout))
+            .to_owned()
     }
 
     /// Copies a file of the repository (path from the repository root) into the scenario folder.
@@ -66,8 +83,7 @@ impl E2eWorld {
 
     /// Feeds the fixture `fixture` to the next run's standard input.
     pub fn set_stdin_fixture(&mut self, fixture: &str) {
-        let text = fs::read_to_string(Path::new(FIXTURES).join(fixture)).expect("read the fixture");
-        self.stdin = Some(text);
+        self.stdin = Some(fixture_text(fixture));
     }
 
     pub fn send_stderr_to_file(&mut self) {
@@ -118,6 +134,10 @@ impl E2eWorld {
     pub fn output(&self) -> &RunOutput {
         self.last.as_ref().expect("a run happened in this scenario")
     }
+}
+
+fn fixture_text(fixture: &str) -> String {
+    fs::read_to_string(Path::new(FIXTURES).join(fixture)).expect("read the fixture")
 }
 
 fn read_lossy(path: &Path) -> String {

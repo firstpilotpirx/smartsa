@@ -5,16 +5,7 @@ settings:
   exclude_paths: ["**/generated/**", "**/build/**"]
   lines: {min: 3, max: 120}
   only_changed_lines: false
-  llm_url: http://localhost:11434/v1
-  llm_api_key_env: SMARTSA_LLM_API_KEY
-  llm_timeout_seconds: 60
-  llm_retries: 2
   parallel: 1
-  base: main
-  fail_on: error
-  color: auto
-  cache: true
-  cache_dir: .smartsa/cache
 
 prompt_template: |
   RULE: {name}

@@ -53,9 +53,9 @@ Needs: 2
 Files: smartsa/smartsa/apps/smartsa/, smartsa/smartsa/Cargo.lock, smartsa/e2e/
 Needs: 3
 
-- [ ] 4.1 Red: E2E scenarios of design § Tests in `smartsa/e2e/tests/features/lint_cli.feature` and `settings.feature`, except "Version is printed"
-- [ ] 4.2 Green: `main.rs` wiring the clap adapter, `RunCheck`, the two gateways and the real env, files, stdin, stdout and stderr
-- [ ] 4.3 Commit the group
+- [x] 4.1 Red: E2E scenarios of design § Tests in `smartsa/e2e/tests/features/lint_cli.feature` and `settings.feature`, except "Version is printed"
+- [x] 4.2 Green: `main.rs` wiring the clap adapter, `RunCheck`, the two gateways and the real env, files, stdin, stdout and stderr
+- [x] 4.3 Commit the group
 
 ## 5. Version, project values and docs
 

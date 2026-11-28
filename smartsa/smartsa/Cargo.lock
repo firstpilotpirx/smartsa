@@ -1095,6 +1095,10 @@ dependencies = [
 [[package]]
 name = "smartsa"
 version = "0.0.0"
+dependencies = [
+ "command-line",
+ "config-loader",
+]
 
 [[package]]
 name = "smawk"

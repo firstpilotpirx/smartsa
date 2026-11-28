@@ -27,7 +27,7 @@ smartsa/                             # namespace folder, not a workspace
     clippy.toml, deny.toml
     apps/smartsa/                    # bin crate: main.rs is the composition root
     components/command-line/         # L3 Command line, lib crate
-      src/core/domain/               #   Mode, FailOn, ExitCode
+      src/core/domain/               #   Mode, ExitCode
       src/core/application/          #   RunCheck use case, SettingsSource port
       src/adapters/primary/cli/clap/ #   Cli parser, run(cli) -> ExitCode, error output, colour choice
       src/adapters/secondary/settings/gateway/  # SettingsSource: calls config-loader's primary gateway
@@ -80,8 +80,9 @@ justfile                             # at the repo root, runs both workspaces
 - clap derive with `default-features = false` and `std, derive, help, usage, error-context, suggestions`: no clap colour, so owo-colors stays the one colour library (`terminal-output.md`); no clap `env` feature — `SMARTSA_CONFIG` is read by the file layer, and the help line names it in its text.
 - The mode flags form one clap `ArgGroup` with `multiple(false)`; `--range` parses `<a>..<b>` with a value parser whose error says how a range is written; `--diff-file -` becomes `Mode::Stdin`. No mode flag → `Mode::Base { base: settings.base }`.
 - A clap error is rendered by our own error output: the error line is clap's first message line, plain; the hint comes from its kind — conflict: "pick one mode; run smartsa --help to see them", invalid value: "use one of: …" from clap's possible values, else "run smartsa --help to see every option". Help and version go to stdout with exit 0, before any settings are read.
-- The board's `run(cli: Cli): ExitCode` stays the clap adapter's entry; it calls the `RunCheck` use case, which asks the `SettingsSource` port for the merged settings, checks `--rule`/`--skip-rule` ids, prints the merged view for `--print-config` and otherwise exits 0 for now. The L4 Command line page gains `RunCheck`, `SettingsSource` and the gateway.
-- Cross-component access goes through gateways (`architecture-rust.md` § 14): Command line's secondary `settings/gateway` calls Config loader's primary `settings/gateway`. The app's `main.rs` wires them.
+- The board's `run(cli: Cli): ExitCode` stays the clap adapter's entry; it calls the `RunCheck` use case, which asks the `SettingsSource` port for the merged settings (the loader has already checked the `--rule`/`--skip-rule` ids and returns `UnknownRuleId`, as the board puts it in `ConfigError`), prints the merged view for `--print-config` and otherwise exits 0 for now. The L4 Command line page gains `RunCheck`, `SettingsSource` and the gateway.
+- Cross-component access goes through gateways (`architecture-rust.md` § 14, R-027): Command line's secondary `settings/gateway` calls Config loader's primary `settings/gateway`, and imports only the types that gateway exports (the merged view, the settings values Command line needs, the error with its text and hint). The app's `main.rs` wires them.
+- `FailOn` and `ColorChoice` are settings values, so they live in Config loader's domain and are exported by its gateway; Command line's clap value enums map to them. The dependency runs one way, Command line → Config loader, so no crate cycle. The L4 pages move `FailOn` accordingly.
 - The adapter takes its inputs as arguments (args, env snapshot, stdin, stdout, stderr, "stderr is a terminal"); `main.rs` and the two test binaries pass the real process streams.
 - Every error goes to stderr as `error: <what>` and `hint: <what to do>`, exit 2, stdout empty. Error colour is decided from `--color`/`--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1` (`terminal-output.md`) and whether stderr is a terminal, never from the file (it may be the broken part).
 
@@ -96,7 +97,7 @@ Levels per `testing-pyramid.md` and `testing-integration-rust.md`; Gherkin per `
 
 | Level | Where | Real | Mocked or faked |
 |---|---|---|---|
-| Unit | `#[cfg(test)]` beside the code | the type under test | its ports (mockall) |
+| Unit | a sibling `foo_test.rs` for every `foo.rs`, declared with `#[cfg(test)] mod foo_test;` — never an inline `mod tests { … }` (`testing-unit-rust.md`) | the type under test | its ports (mockall) |
 | Primary adapter integration: clap | `components/command-line/tests/cli_integration_test.rs` | the `cli_it` test binary run with `assert_cmd` | `RunCheck` (a mock built into `cli_it` that records the parsed command and returns a canned result) |
 | Primary adapter integration: settings gateway | `components/config-loader/tests/settings_gateway_integration_test.rs` | the gateway, called in process (its transport) | the `ConfigLoader` use case |
 | Secondary adapter integration | `components/config-loader/tests/{defaults,yaml_file,env,flags,serde_decoder}_integration_test.rs`; `components/command-line/tests/settings_gateway_integration_test.rs` | the adapter with real infra: temp files, a real env snapshot, the real config-loader gateway | nothing |

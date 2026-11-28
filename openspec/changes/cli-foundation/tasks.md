@@ -15,8 +15,8 @@ Needs: none
 Files: smartsa/smartsa/components/config-loader/, smartsa/smartsa/Cargo.lock
 Needs: 1
 
-- [ ] 2.1 Red: unit tests for `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf), the merge order of layers key by key, and the `ConfigLoader` use case with mocked `ConfigLayer` and `ConfigDecoder` ports (errors mapped to the layer of the key, unknown `--rule` id)
-- [ ] 2.2 Green: domain `Value`, `KeyPath`, `Origin`, `ConfigError`; application `ConfigLayer` and `ConfigDecoder` ports, `ConfigLoader`, `Loaded`
+- [ ] 2.1 Red: unit tests (sibling `*_test.rs` files) for `Origin` (its text: `default`, the file path, `env <VAR>`, `flag <--flag>`), `ConfigError` (each variant's key, origin, text and hint), `FailOn` and `ColorChoice`, `Value`/`KeyPath` flattening (maps, rules by id in file order, indexed lists of maps, scalar lists as one leaf), the merge order of layers key by key, and the `ConfigLoader` use case with mocked `ConfigLayer` and `ConfigDecoder` ports (errors mapped to the layer of the key, unknown `--rule` id)
+- [ ] 2.2 Green: domain `Value`, `KeyPath`, `Origin`, `ConfigError`, `FailOn`, `ColorChoice`; application `ConfigLayer` and `ConfigDecoder` ports, `ConfigLoader`, `Loaded`
 - [ ] 2.3 Red: `defaults_integration_test.rs` and `yaml_file_integration_test.rs` (real temp files: valid file, missing file, duplicate rule id, API key in the file)
 - [ ] 2.4 Green: defaults layer and YAML file layer (`yaml_serde`), file path order `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`
 - [ ] 2.5 Red: `serde_decoder_integration_test.rs` (unknown key, missing rule field, bad value with the allowed values, `docs/smartsa.example.yaml` decodes); unit tests for the domain checks (language in two sets, `votes` ≥ 1, `lines.min` ≤ `lines.max`)
@@ -36,9 +36,9 @@ Needs: 1
 Files: smartsa/smartsa/components/command-line/, smartsa/smartsa/Cargo.lock
 Needs: 2
 
-- [ ] 3.1 Red: unit tests for `Mode` text, `FailOn`, `ExitCode`, the `<a>..<b>` parser, the hint per clap error kind and the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
-- [ ] 3.2 Green: domain `Mode`, `FailOn`, `ExitCode`; the range parser; the colour choice
-- [ ] 3.3 Red: unit tests for `RunCheck` with a mocked `SettingsSource`: the mode line from the origin of `settings.base`, unknown `--rule`/`--skip-rule` id, `--print-config` output, exit 0 on a passing run, exit 2 on a settings error
+- [ ] 3.1 Red: unit tests (sibling `*_test.rs` files) for `Mode` text, `ExitCode`, the mapping of clap value enums to the gateway's `FailOn` and `ColorChoice`, the `<a>..<b>` parser, the hint per clap error kind and the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
+- [ ] 3.2 Green: domain `Mode`, `ExitCode`; the value enum mapping; the range parser; the colour choice
+- [ ] 3.3 Red: unit tests for `RunCheck` with a mocked `SettingsSource`: the mode line from the origin of `settings.base`, an `UnknownRuleId` from the source printed with its hint, `--print-config` output, exit 0 on a passing run, exit 2 on a settings error
 - [ ] 3.4 Green: `RunCheck` use case and `SettingsSource` port
 - [ ] 3.5 Red: `cli_integration_test.rs` running the `cli_it` binary with `assert_cmd` (mocked `RunCheck`): help and version on stdout with exit 0, unknown option, bad value, two modes, bad range, `--diff-file -` as stdin mode, error and hint lines on stderr with exit 2 and empty stdout
 - [ ] 3.6 Green: clap `Cli` with every flag of `docs/architecture/cli-io.page.yaml` and the mock's help text, clap colour and `env` off, `run(cli) -> ExitCode`, owo-colors error output; the `cli_it` test binary
@@ -66,7 +66,7 @@ Needs: 4
 - [ ] 5.2 Green: bump the workspace version in `smartsa/smartsa/Cargo.toml` to 0.1.0
 - [ ] 5.3 Write `AGENTS.md` § Gherkin (the level split of design § Tests, where each `.feature` lives, cucumber-rs) and § How to verify a change (Red/Green: `just test <name>`, `just features "<scenario>"`, `just e2e "<scenario>"`; once per change: `kit verify`; before merge: `just check`); § Release names `smartsa/smartsa/Cargo.toml` as the version file
 - [ ] 5.4 Set `.claude/kit.yaml` `checks.before_merge: just check` and `checks.build_inputs` (rust-toolchain.toml, justfile, _typos.toml, .jscpd.json, metrics, smartsa)
-- [ ] 5.5 Update `docs/architecture/cli-io.page.yaml` (merge line: own merge code, owner's choice), `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port, primary gateway, `Secret`, `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`) and `docs/modules/command-line/overview.page.yaml` (`RunCheck`, `SettingsSource`, secondary gateway); `kit page check` all three
+- [ ] 5.5 Update `docs/architecture/cli-io.page.yaml` (merge line: own merge code, owner's choice), `docs/modules/config-loader/overview.page.yaml` (`ConfigDecoder` port, primary gateway, `Secret`, `ConfigError` gains `MissingKey`, `DuplicateRuleId`, `ApiKeyInFile`) and `docs/modules/command-line/overview.page.yaml` (`RunCheck`, `SettingsSource`, secondary gateway; `FailOn` moves to Config loader); `kit page check` all three
 - [ ] 5.6 Commit the group
 
 Manual checks: none.

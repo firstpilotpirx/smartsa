@@ -1,0 +1,43 @@
+title: "L4 Code — Config loader"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Config loader component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Config loader component merges four layers into one Config: built-in defaults, smartsa.yaml, SMARTSA_* environment variables, then the flags; a later layer wins, key by key. It checks every field; an unknown or missing field is an error."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Config loader
+          caption: "The main types, traits and functions of Config loader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: ld, at: [0, 0], name: "ConfigLoader", stereotype: "struct", fields: ["- layers: Vec<Box<dyn ConfigLayer>>"], methods: ["+ load(): Result<Loaded, ConfigError>"]}
+            - {id: lay, at: [0, 1], name: "ConfigLayer", stereotype: "trait · port", methods: ["+ origin(): Origin", "+ values(): Result<Values>"]}
+            - {id: loaded, at: [0, 2], name: "Loaded", stereotype: "struct", fields: ["+ config: Config", "+ origins: Map<KeyPath · Origin>"], methods: ["+ print(): String"]}
+            - {id: def, at: [1, 1], name: "DefaultsLayer", stereotype: "struct · adapter"}
+            - {id: yml, at: [1, 2], name: "YamlFileLayer", stereotype: "struct · adapter", fields: ["- path: PathBuf"]}
+            - {id: env, at: [1, 3], name: "EnvLayer", stereotype: "struct · adapter", fields: ["prefix SMARTSA_ · __ = one level down"]}
+            - {id: flg, at: [1, 4], name: "FlagsLayer", stereotype: "struct · adapter", fields: ["named flags and --set key=value"]}
+            - {id: org, at: [0, 3], name: "Origin", stereotype: "enum", fields: ["Default", "File", "Env", "Flag"]}
+            - {id: cfg, at: [2, 0], name: "Config", stereotype: "struct", fields: ["+ settings: Settings", "+ prompt_template: String", "+ rules: Vec<Rule>"]}
+            - {id: set, at: [2, 1], name: "Settings", stereotype: "struct", fields: ["+ model: String", "+ temperature: f32", "+ exclude_paths: Vec<String>", "+ lines: LineLimit", "+ only_changed_lines: bool", "+ llm_url: Url", "+ llm_api_key_env: String", "+ llm_timeout_seconds: u32", "+ llm_retries: u32", "+ parallel: u32", "+ base: String", "+ fail_on: FailOn", "+ color: ColorChoice", "+ cache: bool", "+ cache_dir: PathBuf"]}
+            - {id: rule, at: [2, 2], name: "Rule", stereotype: "struct", fields: ["+ id: String", "+ name: String", "+ enabled: bool", "+ severity: Severity", "+ scope: Scope", "+ lines: Option<LineLimit>", "+ votes: u8", "+ quote_required: bool", "+ callee_signatures: bool", "+ prompt: RulePrompt", "+ language_sets: Vec<LanguageSet>"]}
+            - {id: err, at: [2, 3], name: "ConfigError", stereotype: "enum", fields: ["NotFound", "Parse", "UnknownKey { key · origin }", "BadValue { key · origin }", "LanguageInTwoSets", "UnknownRuleId"]}
+            - {id: ls, at: [3, 2], name: "LanguageSet", stereotype: "struct", fields: ["+ languages: Vec<Language>", "+ paths: Option<Vec<String>>", "+ name_regex: Option<String>", "+ body_regex: Option<String>", "+ skip_if_regex: Option<String>", "+ examples: Vec<Example>"]}
+          rels:
+            - {from: "ld", to: "lay", type: "aggregates", text: "merges in order"}
+            - {from: "def", to: "lay", type: "realizes"}
+            - {from: "yml", to: "lay", type: "realizes"}
+            - {from: "env", to: "lay", type: "realizes"}
+            - {from: "flg", to: "lay", type: "realizes"}
+            - {from: "lay", to: "org", type: "depends"}
+            - {from: "ld", to: "loaded", type: "depends", text: "returns"}
+            - {from: "loaded", to: "cfg", type: "composes"}
+            - {from: "cfg", to: "set", type: "composes"}
+            - {from: "cfg", to: "rule", type: "composes"}
+            - {from: "rule", to: "ls", type: "composes"}
+            - {from: "ld", to: "err", type: "depends"}

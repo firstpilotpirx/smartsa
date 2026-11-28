@@ -8,6 +8,8 @@
 #   including its doc comment and annotations.
 # - paths in a language set: file globs; null = any file of these languages.
 # - A language may appear in only one language set within a rule.
+# - Every key can be overridden: an environment variable SMARTSA_<KEY> beats this file,
+#   and a command-line flag (--<key> or --set <path>=<value>) beats both.
 # - Only known placeholders are replaced in the prompt template:
 #   {name} {question} {violation_if} {not_violation} {examples} {language} {code}.
 #   Other curly braces (the JSON answer sample) are left as they are.
@@ -18,6 +20,19 @@ settings:
   exclude_paths: ["**/generated/**", "**/build/**", "**/node_modules/**"]
   lines: {min: 3, max: 120}
   only_changed_lines: false
+  # LLM server with an OpenAI-compatible API (Ollama, LM Studio, vLLM or a cloud provider).
+  llm_url: http://localhost:11434/v1
+  # Name of the environment variable that holds the API key; the key itself never goes in this file.
+  llm_api_key_env: SMARTSA_LLM_API_KEY
+  llm_timeout_seconds: 60
+  llm_retries: 2
+  parallel: 1
+  # Branch the current branch is compared with when no mode flag is given.
+  base: main
+  fail_on: error        # error | warning | hint | never
+  color: auto           # auto | always | never
+  cache: true
+  cache_dir: .smartsa/cache
 
 prompt_template: |
   You check code against one specific rule.
@@ -73,7 +88,7 @@ rules:
         - logging and metrics
         - reading from a database, file or network
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: '^(get|find|is|has|load|fetch|count)[A-Z]'
         body_regex: null
@@ -118,6 +133,57 @@ rules:
                   return repo.find(user_id)
             quote: null
             reason: null
+      - languages: [go]
+        paths: null
+        name_regex: '^(Get|Find|Is|Has|Load|Fetch|Count|get|find|is|has|load|fetch|count)[A-Z]'
+        body_regex: null
+        skip_if_regex: 'sync\.Once'
+        examples:
+          - verdict: violation
+            code: |
+              func (s *UserService) GetUser(id int64) (*User, error) {
+                  u, err := s.repo.FindByID(id)
+                  if err != nil {
+                      return nil, err
+                  }
+                  u.LastSeen = s.clock.Now()
+                  s.repo.Save(u)
+                  return u, nil
+              }
+            quote: 's.repo.Save(u)'
+            reason: The getter saves a modified entity to the database.
+          - verdict: ok
+            code: |
+              func (s *UserService) GetUser(id int64) (*User, error) {
+                  s.log.Debug("load user", "id", id)
+                  return s.repo.FindByID(id)
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: '^(get|find|is|has|load|fetch|count)_'
+        body_regex: null
+        skip_if_regex: '#\[cached|OnceCell|OnceLock'
+        examples:
+          - verdict: violation
+            code: |
+              fn get_user(&self, id: u64) -> Result<User> {
+                  let mut user = self.repo.find(id)?;
+                  user.last_seen = self.clock.now();
+                  self.repo.save(&user)?;
+                  Ok(user)
+              }
+            quote: 'self.repo.save(&user)?;'
+            reason: The getter saves a modified entity to the database.
+          - verdict: ok
+            code: |
+              fn get_user(&self, id: u64) -> Result<User> {
+                  debug!("load user {id}");
+                  self.repo.find(id)
+              }
+            quote: null
+            reason: null
 
   # 2. The method documentation says one thing, the code does another.
   - id: D01
@@ -142,7 +208,7 @@ rules:
         - the doc describes the method in general words
         - the difference is only in style or wording
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: null
         body_regex: '/\*\*'
@@ -195,6 +261,64 @@ rules:
                   return repo.find_by_email(email)
             quote: null
             reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '(?m)^\s*//\s'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              // FindByEmail returns the user, or nil if no user has this email.
+              func (r *Repo) FindByEmail(email string) (*User, error) {
+                  u, ok := r.byEmail[email]
+                  if !ok {
+                      return nil, ErrUserNotFound
+                  }
+                  return u, nil
+              }
+            quote: 'return nil, ErrUserNotFound'
+            reason: The doc promises nil without an error when the user is not found, but the code returns an error.
+          - verdict: ok
+            code: |
+              // FindByEmail returns ErrUserNotFound if no user has this email.
+              func (r *Repo) FindByEmail(email string) (*User, error) {
+                  u, ok := r.byEmail[email]
+                  if !ok {
+                      return nil, ErrUserNotFound
+                  }
+                  return u, nil
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '///'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              /// Finds a user by email. Returns `None` if no user has this email.
+              fn find_by_email(&self, email: &str) -> Result<User, UserError> {
+                  self.users
+                      .get(email)
+                      .cloned()
+                      .ok_or(UserError::NotFound)
+              }
+            quote: '.ok_or(UserError::NotFound)'
+            reason: The doc promises None when the user is not found, but the code returns an error.
+          - verdict: ok
+            code: |
+              /// Finds a user by email. Returns `UserError::NotFound` if no user has this email.
+              fn find_by_email(&self, email: &str) -> Result<User, UserError> {
+                  self.users
+                      .get(email)
+                      .cloned()
+                      .ok_or(UserError::NotFound)
+              }
+            quote: null
+            reason: null
 
   # 3. The error text describes the opposite of the condition.
   - id: L01
@@ -218,7 +342,7 @@ rules:
         - the message is generic and does not contradict the condition
         - the message states a requirement and the condition checks that it is broken
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '\b(throw|raise)\b'
@@ -241,6 +365,62 @@ rules:
                   throw new IllegalArgumentException("count must be positive");
                 }
                 this.count = count;
+              }
+            quote: null
+            reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '\b(errors\.New|fmt\.Errorf|panic)\s*\('
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              func (c *Counter) SetCount(count int) error {
+                  if count > 0 {
+                      return errors.New("count must be positive")
+                  }
+                  c.count = count
+                  return nil
+              }
+            quote: 'return errors.New("count must be positive")'
+            reason: The error is returned exactly when count is positive.
+          - verdict: ok
+            code: |
+              func (c *Counter) SetCount(count int) error {
+                  if count <= 0 {
+                      return errors.New("count must be positive")
+                  }
+                  c.count = count
+                  return nil
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '\bErr\s*\(|\b(bail|anyhow|panic)!'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              fn set_count(&mut self, count: i32) -> Result<()> {
+                  if count > 0 {
+                      bail!("count must be positive");
+                  }
+                  self.count = count;
+                  Ok(())
+              }
+            quote: 'bail!("count must be positive");'
+            reason: The error is returned exactly when count is positive.
+          - verdict: ok
+            code: |
+              fn set_count(&mut self, count: i32) -> Result<()> {
+                  if count <= 0 {
+                      bail!("count must be positive");
+                  }
+                  self.count = count;
+                  Ok(())
               }
             quote: null
             reason: null
@@ -267,7 +447,7 @@ rules:
         - the message names a related entity that really takes part in the method
         - the message is generic and names no entity
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '(?i)\blog(ger|ging)?\.\w+\s*\(|\b(throw|raise)\b'
@@ -297,6 +477,62 @@ rules:
               }
             quote: null
             reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\b(errors\.New|fmt\.Errorf|panic)\s*\('
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              func (s *Service) LoadUser(id int64) (*User, error) {
+                  u, err := s.client.Fetch(id)
+                  if err != nil {
+                      s.log.Error("failed to load order", "id", id, "err", err)
+                      return nil, fmt.Errorf("load user %d: %w", id, err)
+                  }
+                  return u, nil
+              }
+            quote: 's.log.Error("failed to load order", "id", id, "err", err)'
+            reason: The method loads a user, but the message talks about an order.
+          - verdict: ok
+            code: |
+              func (s *Service) LoadUser(id int64) (*User, error) {
+                  u, err := s.client.Fetch(id)
+                  if err != nil {
+                      s.log.Error("failed to load user", "id", id, "err", err)
+                      return nil, fmt.Errorf("load user %d: %w", id, err)
+                  }
+                  return u, nil
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '\b(trace|debug|info|warn|error|println|eprintln|bail|anyhow|panic)!\s*\(|\bErr\s*\('
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              fn load_user(&self, id: u64) -> Result<User> {
+                  self.client.fetch(id).map_err(|e| {
+                      error!("failed to load order {id}: {e}");
+                      anyhow!("load user {id}: {e}")
+                  })
+              }
+            quote: 'error!("failed to load order {id}: {e}");'
+            reason: The method loads a user, but the message talks about an order.
+          - verdict: ok
+            code: |
+              fn load_user(&self, id: u64) -> Result<User> {
+                  self.client.fetch(id).map_err(|e| {
+                      error!("failed to load user {id}: {e}");
+                      anyhow!("load user {id}: {e}")
+                  })
+              }
+            quote: null
+            reason: null
 
   # 5. Arguments of the same type are passed in the wrong order.
   - id: C01
@@ -321,7 +557,7 @@ rules:
         - the signature of the called method is unknown
         - the order is unusual, but argument names and parameter names agree
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '\w+\s*\([^()]*,[^()]*\)'
@@ -350,6 +586,64 @@ rules:
               }
             quote: null
             reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '\w+\s*\([^()]*,[^()]*\)'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              // Signatures of called methods:
+              // func (t *Transfers) Transfer(from, to Account, amount Money) error
+
+              func (s *Service) Refund(p Payment) error {
+                  customer := p.CustomerAccount
+                  merchant := p.MerchantAccount
+                  return s.transfers.Transfer(customer, merchant, p.Amount)
+              }
+            quote: 'return s.transfers.Transfer(customer, merchant, p.Amount)'
+            reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+          - verdict: ok
+            code: |
+              // Signatures of called methods:
+              // func Copy(source, target string) error
+
+              func Backup(source, backupDir string) error {
+                  target := filepath.Join(backupDir, filepath.Base(source))
+                  return files.Copy(source, target)
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '\w+\s*\([^()]*,[^()]*\)'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              // Signatures of called methods:
+              // fn transfer(&self, from: &Account, to: &Account, amount: Money) -> Result<()>
+
+              fn refund(&self, p: &Payment) -> Result<()> {
+                  let customer = &p.customer_account;
+                  let merchant = &p.merchant_account;
+                  self.transfers.transfer(customer, merchant, p.amount)
+              }
+            quote: 'self.transfers.transfer(customer, merchant, p.amount)'
+            reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+          - verdict: ok
+            code: |
+              // Signatures of called methods:
+              // fn copy(source: &Path, target: &Path) -> Result<()>
+
+              fn backup(source: &Path, backup_dir: &Path) -> Result<()> {
+                  let target = backup_dir.join(source.file_name().unwrap());
+                  files::copy(source, &target)
+              }
+            quote: null
+            reason: null
 
   # 6. A block was copied and one of the variables was not replaced.
   - id: C06
@@ -374,7 +668,7 @@ rules:
         - the repetition is intentional and explained by a comment
         - the lines are similar, but all names in them are consistent
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: null
@@ -395,6 +689,54 @@ rules:
                 int dx = Math.abs(a.getX() - b.getX());
                 int dy = Math.abs(a.getY() - b.getY());
                 return dx + dy;
+              }
+            quote: null
+            reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: null
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              func Distance(a, b Point) int {
+                  dx := abs(a.X - b.X)
+                  dy := abs(a.Y - b.X)
+                  return dx + dy
+              }
+            quote: 'dy := abs(a.Y - b.X)'
+            reason: The dy calculation takes X from point b instead of Y.
+          - verdict: ok
+            code: |
+              func Distance(a, b Point) int {
+                  dx := abs(a.X - b.X)
+                  dy := abs(a.Y - b.Y)
+                  return dx + dy
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: null
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              fn distance(a: Point, b: Point) -> i32 {
+                  let dx = (a.x - b.x).abs();
+                  let dy = (a.y - b.x).abs();
+                  dx + dy
+              }
+            quote: 'let dy = (a.y - b.x).abs();'
+            reason: The dy calculation takes x from point b instead of y.
+          - verdict: ok
+            code: |
+              fn distance(a: Point, b: Point) -> i32 {
+                  let dx = (a.x - b.x).abs();
+                  let dy = (a.y - b.y).abs();
+                  dx + dy
               }
             quote: null
             reason: null
@@ -423,7 +765,7 @@ rules:
         - the units cannot be determined from the names
         - a type that carries its own unit is used, for example Duration
     language_sets:
-      - languages: [java, kotlin, typescript, python, cpp]
+      - languages: [java, typescript, python]
         paths: null
         name_regex: null
         body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
@@ -442,6 +784,50 @@ rules:
               boolean isExpired(long createdAtMillis, long ttlSeconds) {
                 long deadline = createdAtMillis + ttlSeconds * 1000;
                 return System.currentTimeMillis() > deadline;
+              }
+            quote: null
+            reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '(?i:millis|seconds|secs|minutes|hours|timeout|delay|ttl|bytes)|[a-z](Ms|Kb|Mb)\b|time\.(Millisecond|Second|Minute|Hour)'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              func IsExpired(createdAtMillis, ttlSeconds int64) bool {
+                  deadline := createdAtMillis + ttlSeconds
+                  return time.Now().UnixMilli() > deadline
+              }
+            quote: 'deadline := createdAtMillis + ttlSeconds'
+            reason: Seconds are added to milliseconds without a conversion.
+          - verdict: ok
+            code: |
+              func IsExpired(createdAtMillis, ttlSeconds int64) bool {
+                  deadline := createdAtMillis + ttlSeconds*1000
+                  return time.Now().UnixMilli() > deadline
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              fn is_expired(created_at_ms: u64, ttl_secs: u64, now_ms: u64) -> bool {
+                  let deadline_ms = created_at_ms + ttl_secs;
+                  now_ms > deadline_ms
+              }
+            quote: 'let deadline_ms = created_at_ms + ttl_secs;'
+            reason: Seconds are added to milliseconds without a conversion.
+          - verdict: ok
+            code: |
+              fn is_expired(created_at_ms: u64, ttl_secs: u64, now_ms: u64) -> bool {
+                  let deadline_ms = created_at_ms + ttl_secs * 1000;
+                  now_ms > deadline_ms
               }
             quote: null
             reason: null
@@ -469,7 +855,7 @@ rules:
         - the value is explicitly masked before logging
         - only the fact of an event is logged, without values
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: null
         name_regex: null
         body_regex: '(?i)\blog(ger)?\.(trace|debug|info|warn|error)\s*\(|console\.(log|info|warn|error)\s*\('
@@ -511,6 +897,50 @@ rules:
                   return auth.refresh(token)
             quote: null
             reason: null
+      - languages: [go]
+        paths: null
+        name_regex: null
+        body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\bfmt\.Print(f|ln)?\s*\('
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              func (h *Handler) Login(req LoginRequest) (*Session, error) {
+                  h.log.Info("login attempt", "request", req)
+                  return h.auth.Authenticate(req.Email, req.Password)
+              }
+            quote: 'h.log.Info("login attempt", "request", req)'
+            reason: The whole login request, which contains the password, is written to the log.
+          - verdict: ok
+            code: |
+              func (h *Handler) Login(req LoginRequest) (*Session, error) {
+                  h.log.Info("login attempt", "user_id", req.UserID)
+                  return h.auth.Authenticate(req.Email, req.Password)
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '\b(trace|debug|info|warn|error|println|eprintln|dbg)!\s*\('
+        skip_if_regex: null
+        examples:
+          - verdict: violation
+            code: |
+              fn refresh(&self, session: &Session, token: &str) -> Result<Session> {
+                  info!("refreshing session {} with token {}", session.id, token);
+                  self.auth.refresh(token)
+              }
+            quote: 'info!("refreshing session {} with token {}", session.id, token);'
+            reason: The token value is written to the log.
+          - verdict: ok
+            code: |
+              fn refresh(&self, session: &Session, token: &str) -> Result<Session> {
+                  info!("refreshing session {}", session.id);
+                  self.auth.refresh(token)
+              }
+            quote: null
+            reason: null
 
   # 9. A resource is changed by an id from the request and nobody checks whose it is.
   #    The rule is noisy, so it is a warning with three runs.
@@ -539,7 +969,7 @@ rules:
         - the current user's identifier is part of the storage query
         - a method whose name clearly means an access check is called
     language_sets:
-      - languages: [java, kotlin, typescript]
+      - languages: [java, typescript]
         paths: ["**/*Controller.*", "**/*Resource.*", "**/*Handler.*"]
         name_regex: '^(update|delete|remove|cancel|change|edit|set)[A-Z]'
         body_regex: null
@@ -587,6 +1017,70 @@ rules:
                   db.commit()
             quote: null
             reason: null
+      - languages: [go]
+        paths: ["**/handler*.go", "**/*_handler.go", "**/api/**/*.go"]
+        name_regex: '^(Update|Delete|Remove|Cancel|Change|Edit|Set|update|delete|remove|cancel|change|edit|set)[A-Z]'
+        body_regex: null
+        skip_if_regex: '\b(requirePermission|RequirePermission|authorize|Authorize|checkAccess|CheckAccess)\s*\('
+        examples:
+          - verdict: violation
+            code: |
+              func (h *Handler) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+                  id := r.PathValue("id")
+                  doc, err := h.docs.FindByID(r.Context(), id)
+                  if err != nil {
+                      http.Error(w, "not found", http.StatusNotFound)
+                      return
+                  }
+                  h.docs.Delete(r.Context(), doc)
+              }
+            quote: 'h.docs.Delete(r.Context(), doc)'
+            reason: The document is deleted by an id from the request without checking that it belongs to the current user.
+          - verdict: ok
+            code: |
+              func (h *Handler) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+                  id := r.PathValue("id")
+                  user := auth.CurrentUser(r.Context())
+                  doc, err := h.docs.FindByIDAndOwner(r.Context(), id, user.ID)
+                  if err != nil {
+                      http.Error(w, "not found", http.StatusNotFound)
+                      return
+                  }
+                  h.docs.Delete(r.Context(), doc)
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: ["**/handlers/**/*.rs", "**/routes/**/*.rs", "**/api/**/*.rs"]
+        name_regex: '^(update|delete|remove|cancel|change|edit|set)_'
+        body_regex: null
+        skip_if_regex: '\b(require_permission|authorize|check_access)\s*\('
+        examples:
+          - verdict: violation
+            code: |
+              async fn delete_document(
+                  State(db): State<Db>,
+                  Path(id): Path<i64>,
+              ) -> Result<StatusCode, AppError> {
+                  let doc = db.find_document(id).await?;
+                  db.delete_document(doc.id).await?;
+                  Ok(StatusCode::NO_CONTENT)
+              }
+            quote: 'db.delete_document(doc.id).await?;'
+            reason: The document is deleted by an id from the request without an ownership check.
+          - verdict: ok
+            code: |
+              async fn delete_document(
+                  user: CurrentUser,
+                  State(db): State<Db>,
+                  Path(id): Path<i64>,
+              ) -> Result<StatusCode, AppError> {
+                  let doc = db.find_document_of_owner(id, user.id).await?;
+                  db.delete_document(doc.id).await?;
+                  Ok(StatusCode::NO_CONTENT)
+              }
+            quote: null
+            reason: null
 
   # 10. The test passes but checks nothing.
   #     The violation can be a missing check, so the quote is not required.
@@ -615,8 +1109,8 @@ rules:
         - the test checks that a specific exception is thrown
         - the test verifies calls to dependencies, and that is the expected behavior
     language_sets:
-      - languages: [java, kotlin, typescript]
-        paths: ["**/src/test/**", "**/*Test.java", "**/*Test.kt", "**/*.test.ts", "**/*.spec.ts"]
+      - languages: [java, typescript]
+        paths: ["**/src/test/**", "**/*Test.java", "**/*.test.ts", "**/*.spec.ts"]
         name_regex: null
         body_regex: null
         skip_if_regex: '@Disabled|@Ignore|\.skip\('
@@ -663,5 +1157,59 @@ rules:
                   order = Order(Customer(LOYAL), [item(100)])
                   price = pricing.calculate(order)
                   assert price.total == Money(90)
+            quote: null
+            reason: null
+      - languages: [go]
+        paths: ["**/*_test.go"]
+        name_regex: '^Test'
+        body_regex: null
+        skip_if_regex: '\bt\.Skip(f|Now)?\s*\('
+        examples:
+          - verdict: violation
+            code: |
+              func TestCalculatesDiscountForLoyalCustomer(t *testing.T) {
+                  order := NewOrder(NewCustomer(Loyal), []Item{item(100)})
+                  price := pricing.Calculate(order)
+                  if price == nil {
+                      t.Fatal("price is nil")
+                  }
+              }
+            quote: 'if price == nil {'
+            reason: The test is named after a discount calculation but only checks that the price is not nil.
+          - verdict: ok
+            code: |
+              func TestCalculatesDiscountForLoyalCustomer(t *testing.T) {
+                  order := NewOrder(NewCustomer(Loyal), []Item{item(100)})
+                  price := pricing.Calculate(order)
+                  if got := price.Total(); got != Money(90) {
+                      t.Errorf("total = %v, want 90", got)
+                  }
+              }
+            quote: null
+            reason: null
+      - languages: [rust]
+        paths: null
+        name_regex: null
+        body_regex: '#\[(tokio::)?test\]'
+        skip_if_regex: '#\[ignore\b'
+        examples:
+          - verdict: violation
+            code: |
+              #[test]
+              fn calculates_discount_for_loyal_customer() {
+                  let order = Order::new(Customer::new(Tier::Loyal), vec![item(100)]);
+                  let price = pricing::calculate(&order);
+                  assert!(price.is_ok());
+              }
+            quote: 'assert!(price.is_ok());'
+            reason: The test is named after a discount calculation but only checks that no error was returned.
+          - verdict: ok
+            code: |
+              #[test]
+              fn calculates_discount_for_loyal_customer() {
+                  let order = Order::new(Customer::new(Tier::Loyal), vec![item(100)]);
+                  let price = pricing::calculate(&order).unwrap();
+                  assert_eq!(price.total(), Money::new(90));
+              }
             quote: null
             reason: null

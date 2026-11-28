@@ -1,0 +1,32 @@
+title: "Design — SmartSA"
+template: board
+review: true
+blocks:
+  - kind: notation
+    notation: verdict
+    source: |
+      kind: focus
+      text: "SmartSA: a CLI linter that asks a local LLM about code"
+      sub: "0 to discuss · 15 of 15 accepted"
+  - kind: box
+    title: "To discuss"
+    blocks:
+      - kind: list
+        items:
+          - title: "Nothing left"
+  - kind: box
+    title: "Later, not now"
+    blocks:
+      - kind: list
+        items:
+          - title: "Post findings as review comments on GitHub PRs and GitLab MRs (a later version)"
+          - title: "Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer"
+          - title: "Run time budget: measured on real runs later"
+          - title: "Built-in rule catalog and layered rule files"
+  - kind: box
+    title: "Data"
+    blocks:
+      - kind: list
+        items:
+          - title: "Data map"
+            description: "every store, broker and cache, who writes and reads them — opens with the first store"

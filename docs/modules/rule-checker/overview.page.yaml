@@ -1,0 +1,35 @@
+title: "L4 Code — Rule checker"
+template: board
+parent: "../../architecture/smartsa-cli.page.yaml"
+level: code
+review: true
+sub: "the code elements of the Rule checker component"
+blocks:
+  - kind: box
+    title: "L4 Code"
+    text: "The Rule checker component for one piece + rule pair: looks in the result cache, else builds the prompt, asks the LLM as many times as votes says, takes the majority, parses the JSON answer and drops a finding whose quote fails the check."
+    blocks:
+      - kind: notation
+        notation: class
+        source: |
+          title: L4 Code — Rule checker
+          caption: "The main types, traits and functions of Rule checker, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          classes:
+            - {id: rc, at: [0, 0], name: "RuleChecker", stereotype: "struct", methods: ["+ check(c: &Check): Result<Option<Finding>>"]}
+            - {id: pb, at: [0, 1], name: "PromptBuilder", stereotype: "struct", fields: ["- template: String"], methods: ["+ build(c: &Check): Prompt"]}
+            - {id: qc, at: [0, 2], name: "QuoteCheck", stereotype: "struct", fields: ["- only_changed_lines: bool"], methods: ["+ verify(a: &Answer, c: &Check): bool"]}
+            - {id: llm, at: [1, 0], name: "LlmClient", stereotype: "trait · port", methods: ["+ ask(p: &Prompt): Result<String>"]}
+            - {id: cache, at: [1, 1], name: "VerdictCache", stereotype: "trait · port", methods: ["+ get(key: &CacheKey): Option<Verdict>", "+ put(key: CacheKey, v: Verdict)"]}
+            - {id: ans, at: [1, 2], name: "Answer", stereotype: "struct · serde", fields: ["+ violation: bool", "+ line: Option<u32>", "+ quote: Option<String>", "+ reason: Option<String>"]}
+            - {id: oai, at: [2, 0], name: "OpenAiClient", stereotype: "struct · adapter", fields: ["OpenAI-compatible HTTP"]}
+            - {id: fvc, at: [2, 1], name: "SqliteVerdictCache", stereotype: "struct · adapter", fields: ["SQLite · sqlx"]}
+            - {id: fd, at: [2, 2], name: "Finding", stereotype: "struct", fields: ["+ path: PathBuf", "+ line: u32", "+ rule_id: String", "+ name: String", "+ severity: Severity", "+ quote: String", "+ reason: String"]}
+          rels:
+            - {from: "rc", to: "pb", type: "depends", text: "builds"}
+            - {from: "rc", to: "llm", type: "depends", text: "asks"}
+            - {from: "rc", to: "cache", type: "depends", text: "looks up"}
+            - {from: "rc", to: "qc", type: "depends", text: "verifies"}
+            - {from: "qc", to: "ans", type: "depends"}
+            - {from: "oai", to: "llm", type: "realizes"}
+            - {from: "fvc", to: "cache", type: "realizes"}
+            - {from: "rc", to: "fd", type: "depends", text: "returns"}

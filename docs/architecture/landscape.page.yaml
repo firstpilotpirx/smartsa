@@ -1,0 +1,33 @@
+title: "L0 System Landscape"
+template: board
+parent: "../index.page.yaml"
+level: landscape
+review: true
+sub: "SmartSA among the other tools that check a developer's code"
+blocks:
+  - kind: box
+    title: "L0 System Landscape"
+    blocks:
+      - kind: notation
+        notation: c4
+        source: |
+          title: L0 System Landscape
+          level: landscape
+          caption: "A developer and a CI pipeline run the regular linters first, then SmartSA. SmartSA leans on the LLM server; GitHub and GitLab come in a later version."
+          cell: [200, 92]
+          gap: [120, 72]
+          nodes:
+            - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs linters and SmartSA"}
+            - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs linters and SmartSA on a PR"}
+            - {id: lint, at: [1, 0], type: external, name: Regular linters, text: "clippy, ESLint, ruff, golangci-lint…: rules a regex or AST can check"}
+            - {id: sys, at: [1, 1], type: system, name: SmartSA, tech: "CLI · Rust", text: "rules only meaning can check", href: context.page.yaml}
+            - {id: llm, at: [1, 2], type: external, name: LLM server, text: "local or cloud, OpenAI-compatible"}
+            - {id: git, at: [2, 1], type: external, name: Git repository, text: "the checked project"}
+            - {id: host, at: [2, 2], type: external, name: GitHub · GitLab, text: "PR and MR comments, later"}
+          links:
+            - {from: dev, to: lint, text: "1. runs first", tech: CLI}
+            - {from: dev, to: sys, text: "2. runs after", tech: CLI}
+            - {from: ci, to: sys, text: runs on a PR, tech: CLI}
+            - {from: sys, to: llm, text: asks, tech: HTTP}
+            - {from: sys, to: git, text: reads, tech: git}
+            - {from: ci, to: host, text: "posts findings, later", tech: SARIF}

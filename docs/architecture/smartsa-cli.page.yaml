@@ -1,0 +1,56 @@
+title: "L3 Component — smartsa CLI"
+template: board
+parent: "overview.page.yaml"
+level: component
+review: true
+sub: "the parts the smartsa CLI is built of and the order they hand work on"
+blocks:
+  - kind: box
+    title: "L3 Component"
+    blocks:
+      - kind: notation
+        notation: c4
+        source: |
+          title: L3 Component
+          level: component
+          caption: "The run goes left to right, then down: read the diff, cut whole methods, pick rules, ask the LLM, write the report. The config loader feeds the command line; the rule checker keeps verdicts in the result cache."
+          cell: [200, 92]
+          gap: [72, 64]
+          nodes:
+            - {id: frame, at: [1, 0], span: 4, rows: 2, type: node, name: smartsa CLI, tech: Container · Rust}
+            - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it"}
+            - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs it on a PR"}
+            - {id: cmd, at: [1, 0], name: Command line, tech: "Component · clap", text: "parses mode and flags, runs the steps, sets the exit code", href: ../modules/command-line/overview.page.yaml}
+            - {id: diff, at: [1, 1], name: Diff reader, tech: Component, text: "changed files and lines for the chosen mode", href: ../modules/diff-reader/overview.page.yaml}
+            - {id: cut, at: [1, 2], name: Code cutter, tech: Component, text: "finds the language, cuts whole methods", href: ../modules/code-cutter/overview.page.yaml}
+            - {id: sel, at: [1, 3], name: Rule selector, tech: Component, text: "picks rules per piece: scope, language, paths, size, regexes", href: ../modules/rule-selector/overview.page.yaml}
+            - {id: cfg, at: [2, 0], name: Config loader, tech: Component, text: "reads and checks smartsa.yaml", href: ../modules/config-loader/overview.page.yaml}
+            - {id: rep, at: [2, 1], name: Report writer, tech: Component, text: "one interface; v1 writes coloured text", href: ../modules/report-writer/overview.page.yaml}
+            - {id: chk, at: [2, 3], name: Rule checker, tech: Component, text: "builds the prompt, asks the LLM, votes, checks the quote", href: ../modules/rule-checker/overview.page.yaml}
+            - {id: llm, at: [2, 4], type: external, name: LLM server, text: "local or cloud"}
+            - {id: git, at: [3, 1], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
+            - {id: cache, at: [3, 3], type: cylinder, name: Result cache, tech: "Container · SQLite", text: "verdicts by hash of piece + rule + model", href: result-cache.page.yaml}
+          links:
+            - {from: dev, to: cmd, text: runs, tech: CLI}
+            - {from: ci, to: cmd, text: runs, tech: CLI}
+            - {from: cmd, to: cfg, text: settings and rules}
+            - {from: cmd, to: diff, text: mode}
+            - {from: diff, to: cut, text: changed lines}
+            - {from: cut, to: sel, text: pieces}
+            - {from: sel, to: chk, text: "piece + rule pairs"}
+            - {from: chk, to: rep, text: findings}
+            - {from: cfg, to: git, text: reads smartsa.yaml, tech: file}
+            - {from: diff, to: git, text: reads the diff, tech: git}
+            - {from: cut, to: git, text: reads file text, tech: "git, files"}
+            - {from: chk, to: llm, text: one question per pair, tech: "HTTP, OpenAI-compatible API"}
+            - {from: chk, to: cache, text: "reads, writes verdicts", tech: file}
+      - kind: table
+        columns: ["Component", "Does", "Spec step"]
+        rows:
+          - ["Command line", "parses the mode (branch, refs, uncommitted, staged, unstaged, last commit, file or stdin, all code) and the flags; runs the steps; sets the exit code 0, 1 or 2", "—"]
+          - ["Config loader", "reads smartsa.yaml and checks its fields", "—"]
+          - ["Diff reader", "gets the changed files and lines for the chosen mode; drops exclude_paths", "1, 2"]
+          - ["Code cutter", "finds each file's language; cuts the changed methods out whole", "2, 3"]
+          - ["Rule selector", "picks the rules for each piece: enabled, scope, language set, paths, lines, name and body regexes, skip regex", "4"]
+          - ["Rule checker", "builds the prompt from the template; asks the LLM as many times as votes says and takes the majority; parses the JSON; drops a finding whose quote is not in the piece or not on changed lines; uses the result cache", "5, 6, 7"]
+          - ["Report writer", "one interface for every format; v1 writes the coloured text report", "8"]

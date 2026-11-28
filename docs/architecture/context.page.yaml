@@ -1,0 +1,128 @@
+title: "L1 System Context"
+template: board
+parent: "../index.page.yaml"
+level: context
+review: true
+sub: "the system, who uses it, the external systems it talks to"
+blocks:
+  - kind: box
+    title: "L1 System Context"
+    blocks:
+      - kind: notation
+        notation: c4
+        source: |
+          title: L1 System Context
+          caption: "A developer or a CI pipeline runs SmartSA; it reads a diff or all code from git and asks an LLM (local or cloud) one question per piece and rule."
+          level: context
+          cell: [210, 96]
+          gap: [96, 64]
+          nodes:
+            - {id: dev, at: [0, 0], type: person, name: Developer, text: "runs it before a commit or a PR"}
+            - {id: ci, at: [0, 2], type: external, name: CI pipeline, text: "runs the CLI on a PR"}
+            - {id: sys, at: [1, 1], type: system, name: SmartSA, tech: "CLI · Rust", text: "checks code against free-English rules", href: overview.page.yaml}
+            - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
+            - {id: llm, at: [2, 2], type: external, name: LLM server, text: "local or cloud, e.g. qwen2.5-coder:14b"}
+          links:
+            - {from: dev, to: sys, text: "runs, reads findings", tech: CLI}
+            - {from: ci, to: sys, text: "runs, reads exit code", tech: CLI}
+            - {from: sys, to: git, text: "reads diff and code", tech: git}
+            - {from: sys, to: llm, text: "asks yes/no per piece + rule", tech: "OpenAI-compatible API"}
+      - kind: table
+        columns: ["External system", "Protocol", "Direction", "Owner"]
+        rows:
+          - ["Git repository", "git and files", "SmartSA reads", "the checked project"]
+          - ["LLM server", "OpenAI-compatible HTTP API", "SmartSA calls", "local (e.g. Ollama) or a cloud provider"]
+          - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
+  - kind: box
+    title: "Report and exit code"
+    text: "v1 prints a coloured, formatted text report to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. The exit code and --fail-on tell CI whether to fail. Moves to the CLI container page once L2 is agreed."
+    blocks:
+      - kind: table
+        columns: ["Format", "Version", "For whom", "Shape"]
+        rows:
+          - ["Text", "v1, the only one", "a developer at the terminal, a CI log", "coloured, grouped by file: line, severity, rule, quote, reason; a summary at the end (the mock below)"]
+          - ["JSON", "later", "scripts and CI steps", "a list of findings: file, line, id, name, severity, reason, quote"]
+          - ["SARIF 2.1.0", "later", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results, used by ESLint, Semgrep, CodeQL"]
+          - ["YAML", "later", "people who read a saved report", "the same list as JSON"]
+      - kind: box
+        title: "The v1 text report in the terminal"
+        text: "Colour and symbols follow the kit's terminal palette, through one colour library (owo-colors). Colour turns off by itself when the output is not a terminal (a pipe, a file, a CI log without colour), when NO_COLOR is set, or with --no-color; then the symbols become [error] [warn] [hint]. A progress bar runs while the model is asked."
+        blocks:
+          - kind: code-block
+            lang: markdown
+            code: |
+              SmartSA 0.1.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder:14b
+              ⠋ checking  ██████░░░░  128/200  N01 · src/auth/login.rs  ETA 1m12s
+
+              src/auth/login.rs
+                42:5   ✗ error    N01  Query method with a side effect
+                       fn is_valid(&mut self)
+                       → the name promises a check, but the method also resets the counter
+                87:12  ⚠ warning  C06  Copy-paste with an incomplete replacement
+                       user.email = other.name
+                       → the copied line still uses name where email was meant
+
+              src/billing/invoice.go
+                15:2   ● hint     U02  Mixed units of measurement
+                       timeout := 30 * time.Millisecond + retryDelaySec
+                       → milliseconds and seconds are added together
+
+              ────────────────────────────────────────────────────────────
+              ✗ 1 error   ⚠ 1 warning   ● 1 hint     2 files · 200 calls · 2m05s
+              exit 1: an error finding (--fail-on error)
+          - kind: table
+            columns: ["Part", "Look"]
+            rows:
+              - ["Header line", "SmartSA and the version bold magenta; the rest dim"]
+              - ["File path", "bold cyan, a blank line before each file"]
+              - ["line:column", "dim, aligned in one column"]
+              - ["error · warning · hint", "✗ red bold · ⚠ yellow · ● blue"]
+              - ["Rule id and name", "id bold, name plain"]
+              - ["Quote", "the code itself, the quoted part underlined"]
+              - ["Reason", "after →, plain"]
+              - ["Summary", "a separator line, then counts in their colours, run facts dim"]
+              - ["No findings", "✓ green: no findings in N pieces"]
+      - kind: table
+        columns: ["Exit code", "Meaning", "When"]
+        rows:
+          - ["0", "passed", "no finding at or above the --fail-on level"]
+          - ["1", "findings", "at least one finding at or above the --fail-on level (default: error)"]
+          - ["2", "the run failed", "a bad config, a git error, or the LLM server cannot be reached"]
+      - kind: table
+        columns: ["--fail-on", "Fails the run on"]
+        rows:
+          - ["error (default)", "error findings"]
+          - ["warning", "error and warning findings"]
+          - ["hint", "any finding"]
+          - ["never", "nothing: exit code 0 unless the run failed"]
+  - kind: box
+    title: "About the system"
+    text: "SmartSA is a console linter that checks code against rules written in free English: good practices no algorithm or regex can check. Heuristics pick which rules fit each piece of code; an LLM (local or cloud) gives a yes/no verdict per rule, with a short reason only for a violation. It runs after the regular linters, locally and in CI. It checks a diff, not the whole repository, unless asked."
+    blocks:
+      - kind: table
+        columns: ["In scope", "Out of scope"]
+        rows:
+          - ["Diff of a branch against the branch it started from (e.g. main, develop)", "Rules a regex or AST can check: the regular linters do them"]
+          - ["Diff between any two refs: two commits, two branches, a tag and a branch, two tags", "A GUI: SmartSA is a CLI only"]
+          - ["All code of the repository (slow, but kept)", "C++"]
+          - ["Uncommitted changes: all (working tree against HEAD), staged only, unstaged only", ""]
+          - ["The last commit (HEAD against its parent)", ""]
+          - ["A ready diff from a file or stdin, no git needed", ""]
+          - ["Pick the rules per piece by regex on its name and text", ""]
+          - ["One model call per piece + rule: yes/no, a reason only on a violation", ""]
+          - ["Any LLM server with an OpenAI-compatible API, local or cloud", ""]
+          - ["Languages of the stack: Java, Go, Rust, Python, TypeScript", ""]
+      - kind: table
+        columns: ["Actor", "Kind (person / system)", "Uses the service to"]
+        rows:
+          - ["Developer", "person", "check their changes before a commit or a PR"]
+          - ["CI pipeline", "system", "check a PR after the regular linters, through the CLI"]
+      - kind: table
+        columns: ["Number", "Value", "Unit"]
+        rows:
+          - ["Model size", "7–14", "billion parameters"]
+          - ["Piece size (shared limit)", "3–120", "lines"]
+          - ["Rules in a config", "10–500+", "rules"]
+          - ["Start rules", "10", "rules"]
+          - ["Model temperature", "0", ""]
+          - ["Calls for 20 changed methods × 10 rules", "up to 200", "model calls"]

@@ -1,0 +1,128 @@
+title: "Input and output of the smartsa CLI"
+template: board
+parent: "smartsa-cli.page.yaml"
+review: true
+sub: "Command-line options, settings and their overrides, the LLM connection, what the CLI prints"
+blocks:
+  - kind: box
+    title: "Settings: three layers, the flag wins"
+    text: "every setting has a built-in default. smartsa.yaml overrides the default, an environment variable overrides smartsa.yaml, and a command-line flag overrides everything. The Config loader merges the layers in this order (Rust: the figment library, proposed). --print-config shows the merged settings and the layer each value came from."
+    blocks:
+      - kind: notation
+        notation: pipeline
+        source: |
+          title: Settings layers, lowest to highest
+          caption: "a later layer replaces the value of an earlier one, key by key."
+          steps:
+            - {name: "1 · Default", text: "built into smartsa", kind: lowest}
+            - {name: "2 · smartsa.yaml", text: "the project's file, in git", kind: file}
+            - {name: "3 · Environment", text: "SMARTSA_<KEY>", kind: env}
+            - {name: "4 · Flag", text: "--<key> or --set", kind: highest}
+      - kind: table
+        columns: ["Key in smartsa.yaml", "Default", "Environment variable", "Flag", "New?"]
+        rows:
+          - ["settings.model", "none, required", "SMARTSA_MODEL", "--model", "agreed"]
+          - ["settings.temperature", "0", "SMARTSA_TEMPERATURE", "--temperature", "agreed"]
+          - ["settings.exclude_paths", "[]", "SMARTSA_EXCLUDE_PATHS", "--exclude (repeat)", "agreed"]
+          - ["settings.lines", "{min: 3, max: 120}", "SMARTSA_LINES__MIN, __MAX", "--set settings.lines.max=80", "agreed"]
+          - ["settings.only_changed_lines", "false", "SMARTSA_ONLY_CHANGED_LINES", "--only-changed-lines", "agreed"]
+          - ["settings.llm_url", "http://localhost:11434/v1", "SMARTSA_LLM_URL", "--llm-url", "new"]
+          - ["settings.llm_api_key_env", "SMARTSA_LLM_API_KEY", "—", "—", "new"]
+          - ["settings.llm_timeout_seconds", "60", "SMARTSA_LLM_TIMEOUT_SECONDS", "--llm-timeout", "new"]
+          - ["settings.llm_retries", "2", "SMARTSA_LLM_RETRIES", "--llm-retries", "new"]
+          - ["settings.parallel", "1", "SMARTSA_PARALLEL", "-j, --parallel", "new"]
+          - ["settings.base", "main", "SMARTSA_BASE", "--base", "new"]
+          - ["settings.fail_on", "error", "SMARTSA_FAIL_ON", "--fail-on", "new"]
+          - ["settings.color", "auto", "SMARTSA_COLOR (and NO_COLOR)", "--color, --no-color", "new"]
+          - ["settings.cache", "true", "SMARTSA_CACHE", "--no-cache", "new"]
+          - ["settings.cache_dir", ".smartsa/cache", "SMARTSA_CACHE_DIR", "--cache-dir", "new"]
+          - ["rules.<id>.<field>, e.g. rules.N01.enabled", "from the file", "SMARTSA_RULES__N01__ENABLED", "--set rules.N01.enabled=false", "new"]
+          - ["the config file path itself", "./smartsa.yaml", "SMARTSA_CONFIG", "-c, --config", "new"]
+      - kind: table
+        columns: ["Naming rule", "Example"]
+        rows:
+          - ["Environment: SMARTSA_, then the key in upper case; __ goes one level down; settings. is left out", "SMARTSA_LLM_URL, SMARTSA_RULES__N01__SEVERITY=warning"]
+          - ["Flag: a named flag for every settings key", "--llm-url http://gpu-box:8000/v1"]
+          - ["Flag: --set for any key, rules too; repeat it; a list is written in YAML", "--set 'settings.exclude_paths=[\"**/gen/**\"]'"]
+          - ["A rule in --set and in the environment is found by its id, not by its place in the list", "rules.C06.votes=3"]
+          - ["An unknown key in any layer is an error, exit 2", "SMARTSA_MODLE=x → error: unknown setting MODLE"]
+  - kind: box
+    title: "LLM connection"
+    text: "any server with an OpenAI-compatible API. smartsa sends POST <llm_url>/chat/completions with the model, the temperature and the prompt. The API key is read only from an environment variable, never from smartsa.yaml (it is in git) and never from a flag (it stays in the shell history)."
+    blocks:
+      - kind: table
+        columns: ["Server", "llm_url", "API key"]
+        rows:
+          - ["Ollama on this machine (default)", "http://localhost:11434/v1", "none"]
+          - ["LM Studio, vLLM, llama.cpp server", "http://<host>:<port>/v1", "usually none"]
+          - ["A cloud provider", "its OpenAI-compatible URL", "in SMARTSA_LLM_API_KEY, or in the variable llm_api_key_env names"]
+      - kind: table
+        columns: ["Case", "What smartsa does"]
+        rows:
+          - ["The server cannot be reached", "stops at once: error with the URL, exit 2"]
+          - ["A call times out or returns 5xx", "retries up to llm_retries times, then the pair is unchecked"]
+          - ["The answer is not valid JSON or the quote check fails", "the pair gives no finding; a bad JSON answer counts as unchecked"]
+          - ["The model name is unknown to the server", "stops at once: error with the model name, exit 2"]
+  - kind: box
+    title: "Input: what to check"
+    text: "one mode per run; the modes exclude each other (a clap argument group). With no mode flag, smartsa checks the current branch against settings.base."
+    blocks:
+      - kind: table
+        columns: ["Flag", "Checks", "Example"]
+        rows:
+          - ["(none), --base <ref>", "the branch against the point where it left <ref> (git merge-base)", "smartsa --base develop"]
+          - ["--range <a>..<b>", "the diff between two refs: commits, branches, tags", "smartsa --range v0.1.0..v0.2.0"]
+          - ["--uncommitted", "staged and unstaged changes against HEAD", "smartsa --uncommitted"]
+          - ["--staged", "only staged changes", "smartsa --staged"]
+          - ["--unstaged", "only unstaged changes", "smartsa --unstaged"]
+          - ["--last-commit", "HEAD against its parent", "smartsa --last-commit"]
+          - ["--diff-file <path>, - for stdin", "a ready unified diff; no git needed for the diff", "git diff main | smartsa --diff-file -"]
+          - ["--all", "every file of the repository", "smartsa --all"]
+      - kind: table
+        columns: ["Other flag", "Does"]
+        rows:
+          - ["--rule <id> (repeat)", "runs only these rules"]
+          - ["--skip-rule <id> (repeat)", "turns these rules off for this run"]
+          - ["--print-config", "prints the merged settings with the layer of each value, then exits 0"]
+          - ["--dry-run", "lists the piece + rule pairs and the number of model calls, asks nothing"]
+          - ["-q, --quiet", "prints only the summary line"]
+          - ["-v, --verbose", "also prints each call's time and the cache hits"]
+          - ["--format text", "the report format; v1 knows only text"]
+          - ["-h, --help · -V, --version", "help and version"]
+  - kind: box
+    title: "Output"
+    text: "the report goes to stdout, so it can be piped or saved; the progress bar, warnings and errors go to stderr. The look of the text report and the exit codes are on the L1 page (Report and exit code)."
+    blocks:
+      - kind: table
+        columns: ["Stream", "What", "When"]
+        rows:
+          - ["stdout", "the report: findings by file, then the summary line", "always; with --quiet only the summary"]
+          - ["stdout", "the merged settings, or the list of pairs", "--print-config, --dry-run"]
+          - ["stderr", "the progress bar", "only when stderr is a terminal"]
+          - ["stderr", "warnings, e.g. 3 pairs unchecked after retries", "when it happens"]
+          - ["stderr", "error: <what> · hint: <what to do>", "on exit 2"]
+      - kind: table
+        columns: ["The summary line also counts", "Why"]
+        rows:
+          - ["unchecked pairs", "a timeout must not look like clean code"]
+          - ["cache hits", "shows why a run was fast"]
+          - ["model calls and run time", "the cost of the run"]
+      - kind: table
+        columns: ["Exit code", "Meaning"]
+        rows:
+          - ["0", "no finding at or above --fail-on"]
+          - ["1", "a finding at or above --fail-on"]
+          - ["2", "the run failed: bad flag, bad setting, git error, LLM server or model not found (clap also uses 2 for a bad flag)"]
+  - kind: box
+    title: "smartsa.yaml against the design"
+    text: "What I checked in docs/smartsa.example.yaml: every rule has the same fields, and each field has a place in the Config loader and the Rule selector. What is missing or off:"
+    blocks:
+      - kind: table
+        columns: ["Found", "Decision"]
+        rows:
+          - ["No LLM address, key, timeout or retries", "add llm_url, llm_api_key_env, llm_timeout_seconds, llm_retries to settings"]
+          - ["No base branch, --fail-on, colour or cache settings", "add base, fail_on, color, cache, cache_dir to settings"]
+          - ["model and temperature stay where they are", "no key of the agreed file moves or is renamed"]
+          - ["paths of T02 held **/*Test.kt (Kotlin)", "removed: Kotlin is not a supported language"]
+          - ["No language set for Go and Rust", "already in To discuss"]
+          - ["severity hint is used by no start rule", "keep it: --fail-on hint needs it; the start rules use error and warning"]

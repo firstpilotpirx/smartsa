@@ -13,7 +13,7 @@ Engineering rules and skills are global (`~/.claude/`, installed from agent-kit)
 
 ## What this project is
 
-smartsa (Smart Static Analyzer) is a linter that asks a local LLM one yes/no question per rule about a small piece of code, to find semantic bugs that rule-based linters cannot see. It is for developers who want such checks without sending their code to a remote service. No code yet; the first change sets up the Cargo workspace.
+smartsa (Smart Static Analyzer) is a linter that asks an LLM one yes/no question per rule about a small piece of code, to find semantic bugs that rule-based linters cannot see. The LLM is any server with an OpenAI-compatible API: a local one by default, so the code need not leave the machine, or a cloud one the user picks. No code yet; the first change sets up the Cargo workspace.
 
 The repository is public open source from the first commit: never commit secrets, personal data or code quoted from private repositories; test fixtures use fake values only.
 

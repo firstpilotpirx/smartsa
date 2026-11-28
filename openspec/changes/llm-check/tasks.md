@@ -34,17 +34,17 @@ Needs: 1
 Files: `smartsa/smartsa/components/rule-checker/src/core/application/`, `smartsa/smartsa/components/rule-checker/tests/` (component features, fakes)
 Needs: 2
 
-- [ ] 3.1 Core ports `LlmClient` (`ask`, `models`), `VerdictCache` (`get`, `put`, `prune`), `Clock`; in-memory fakes for tests; cache key (SHA-256 over prompt, model, temperature, votes)
-- [ ] 3.2 Red: component scenarios "Two of three votes find a violation" and "A tie is no violation"
-- [ ] 3.3 Green: core `check_pairs` asks each pair `votes` times and takes the majority of counted answers
-- [ ] 3.4 Red: component scenario "An unreadable answer leaves the pair unchecked"
-- [ ] 3.5 Green: an unreadable answer is no vote; no counted vote → unchecked, counted
-- [ ] 3.6 Red: component scenarios "A server error is retried" and "Retries run out"
-- [ ] 3.7 Green: retry `Retryable` up to `llm_retries` times; count every request as a call
-- [ ] 3.8 Red: component scenarios "Calls run side by side" and "One call at a time"
-- [ ] 3.9 Green: `buffer_unordered(parallel)` over pairs; findings sorted back into pair order
-- [ ] 3.10 Red: component scenarios "A changed rule is asked again", "A cached answer is checked again" and "The cache can be turned off"
-- [ ] 3.11 Green: look up every key first, verify cached answers again, write only checked pairs, no cache when turned off, prune at the end; preflight `models` only when a pair misses the cache
+- [x] 3.1 Core ports `LlmClient` (`ask`, `models`), `VerdictCache` (`get`, `put`, `prune`), `Clock`; in-memory fakes for tests; cache key (SHA-256 over prompt, model, temperature, votes)
+- [x] 3.2 Red: component scenarios "Two of three votes find a violation" and "A tie is no violation"
+- [x] 3.3 Green: core `check_pairs` asks each pair `votes` times and takes the majority of counted answers
+- [x] 3.4 Red: component scenario "An unreadable answer leaves the pair unchecked"
+- [x] 3.5 Green: an unreadable answer is no vote; no counted vote → unchecked, counted
+- [x] 3.6 Red: component scenarios "A server error is retried" and "Retries run out"
+- [x] 3.7 Green: retry `Retryable` up to `llm_retries` times; count every request as a call
+- [x] 3.8 Red: component scenarios "Calls run side by side" and "One call at a time"
+- [x] 3.9 Green: `buffer_unordered(parallel)` over pairs; findings sorted back into pair order
+- [x] 3.10 Red: component scenarios "A changed rule is asked again", "A cached answer is checked again" and "The cache can be turned off"
+- [x] 3.11 Green: look up every key first, verify cached answers again, write only checked pairs, no cache when turned off, prune at the end; preflight `models` only when a pair misses the cache
 - [ ] 3.12 Commit the group
 
 ## 4. OpenAI-compatible client

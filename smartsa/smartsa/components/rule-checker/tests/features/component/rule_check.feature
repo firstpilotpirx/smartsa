@@ -1,0 +1,80 @@
+@rule_check @component
+Feature: Rule check
+  How smartsa asks the model about each piece + rule pair, counts the votes,
+  retries failed calls, runs calls side by side and keeps answers in a cache.
+
+  Rule: Majority of votes
+
+    Scenario: Two of three votes find a violation
+      Given a rule with 3 votes
+      And a model that answers violation, no violation, violation
+      When the pair is checked
+      Then the model is asked 3 times
+      And one finding is reported, from the first answer
+
+    Scenario: A tie is no violation
+      Given a rule with 2 votes
+      And a model that answers violation, no violation
+      When the pair is checked
+      Then the model is asked 2 times
+      And no finding is reported
+
+  Rule: Reading the answer
+
+    Scenario: An unreadable answer leaves the pair unchecked
+      Given a model that answers with plain text and no JSON object
+      When the pair is checked
+      Then no finding is reported
+      And the summary counts 1 unchecked pair
+
+  Rule: Failed calls
+
+    Scenario: A server error is retried
+      Given a model that fails the first request with a server error and then answers violation
+      And 1 retry allowed
+      When the pair is checked
+      Then the model is asked 2 times
+      And one finding is reported, from the second answer
+
+    Scenario: Retries run out
+      Given a model that always fails with a server error
+      And 2 retries allowed
+      When the pair is checked
+      Then the model is asked 3 times
+      And the summary counts 1 unchecked pair
+      And the check goes on to the end
+
+  Rule: Calls at once
+
+    Scenario: Calls run side by side
+      Given 4 pairs and a model that takes a while to answer
+      And 4 calls allowed at once
+      When the pairs are checked
+      Then 4 calls are open at the same time
+
+    Scenario: One call at a time
+      Given 4 pairs and a model that takes a while to answer
+      And 1 call allowed at once
+      When the pairs are checked
+      Then the model is asked 4 times
+      And no two calls are open at the same time
+
+  Rule: Result cache
+
+    Scenario: A changed rule is asked again
+      Given a pair checked once and kept in the cache
+      When the rule's question changes and the pair is checked again
+      Then the model is asked again for that pair
+
+    Scenario: A cached answer is checked again
+      Given a cached violation whose line is not changed in the new diff
+      When the pair is checked again with only changed lines reported
+      Then the model is not asked again
+      And no finding is reported
+
+  Rule: Cache upkeep
+
+    Scenario: The cache can be turned off
+      Given a pair checked once and kept in the cache
+      When the pair is checked again with the cache turned off
+      Then the model is asked again

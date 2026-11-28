@@ -40,15 +40,12 @@ impl PromptBuilder {
         while let Some(start) = rest.find('{') {
             out.push_str(&rest[..start]);
             let tail = &rest[start..];
-            match PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
-                Some(name) => {
-                    out.push_str(&value(name, piece, rule));
-                    rest = &tail[name.len()..];
-                }
-                None => {
-                    out.push('{');
-                    rest = &tail[1..];
-                }
+            if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
+                out.push_str(&value(name, piece, rule));
+                rest = &tail[name.len()..];
+            } else {
+                out.push('{');
+                rest = &tail[1..];
             }
         }
         out.push_str(rest);

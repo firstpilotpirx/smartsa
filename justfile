@@ -222,10 +222,18 @@ _modules: _require-cargo-modules
     for dir in "$CODE_DIR" "$E2E_DIR"; do
         cd "$dir"
         while IFS=$'\t' read -r pkg kind name; do
-            if [ "$kind" = "lib" ]; then
-                cargo modules dependencies --acyclic --all-features -p "$pkg" --lib >/dev/null
-            else
-                cargo modules dependencies --acyclic --all-features -p "$pkg" --bin "$name" >/dev/null
+            # `--acyclic` checks the graph before the filters, so a type and its
+            # own method count as a cycle; check the module "uses" graph instead.
+            if [ "$kind" = "lib" ]; then target=(--lib); else target=(--bin "$name"); fi
+            graph="$(cargo modules dependencies --all-features -p "$pkg" "${target[@]}" \
+                --no-fns --no-types --no-traits --no-externs --no-sysroot --no-owns)"
+            cycles="$(grep -- '->' <<<"$graph" \
+                | sed -E 's/^[[:space:]]*"([^"]+)" -> "([^"]+)".*/\1 \2/' \
+                | tsort 2>&1 >/dev/null || true)"
+            if grep -q 'cycle' <<<"$cycles"; then
+                echo "error: $pkg ($kind $name) has a module cycle:" >&2
+                echo "$cycles" >&2
+                exit 1
             fi
             echo "$pkg ($kind $name): no module cycles"
         done < <(cargo metadata --format-version 1 --no-deps | jq -r '.packages[] | .name as $p | .targets[] | select(.kind[0] == "lib" or .kind[0] == "bin") | [$p, .kind[0], .name] | @tsv')

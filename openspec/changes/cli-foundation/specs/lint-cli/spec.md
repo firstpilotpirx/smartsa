@@ -69,7 +69,7 @@ Every failed run SHALL exit with code 2 and write to the error stream one line `
 - **AND** the error output names the rule X99 and lists the known rule ids
 
 ### Requirement: Colour only on a terminal
-The error output SHALL be coloured only when the error stream is a terminal and colour is not turned off; the colour setting `always` SHALL force colour and `never`, the no-colour option or a set `NO_COLOR` variable SHALL turn it off.
+The error output SHALL be coloured only when the error stream is a terminal and colour is not turned off; the colour setting `always` SHALL force colour and `never`, the no-colour option or a non-empty `NO_COLOR` variable SHALL turn it off.
 
 #### Scenario: Piped error output has no colour
 - **GIVEN** a project with a broken settings file

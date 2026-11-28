@@ -86,14 +86,14 @@ blocks:
           settings.color: auto                                   # from default
           settings.cache: true                                   # from default
           settings.cache_dir: .smartsa/cache                     # from default
-          prompt_template: <28 lines>                            # from smartsa.yaml
+          prompt_template: <27 lines>                            # from smartsa.yaml
           rules.N01.name: Query method with a side effect        # from smartsa.yaml
           rules.N01.enabled: false                               # from env SMARTSA_RULES__N01__ENABLED
           rules.N01.severity: error                              # from smartsa.yaml
           rules.N01.scope: method                                # from smartsa.yaml
           rules.N01.lines: null                                  # from smartsa.yaml
           rules.N01.votes: 1                                     # from smartsa.yaml
-          rules.N01.prompt.question: <2 lines>                   # from smartsa.yaml
+          rules.N01.prompt.question: The method name promises that it only reads data. Does the method change any state outside itself?  # from smartsa.yaml
           rules.N01.language_sets[0].languages: [java, typescript]  # from smartsa.yaml
           rules.N01.language_sets[0].name_regex: ^(get|find|is|has|load|fetch|count)[A-Z]  # from smartsa.yaml
           ...

@@ -160,10 +160,10 @@ fn show(value: &Value) -> String {
         Value::Null => "null".to_owned(),
         Value::Bool(flag) => flag.to_string(),
         Value::Number(text) => text.clone(),
-        Value::Str(text) if text.contains('\n') => {
-            format!("<{} lines>", text.matches('\n').count() + 1)
+        Value::Str(text) if text.lines().count() > 1 => {
+            format!("<{} lines>", text.lines().count())
         }
-        Value::Str(text) => scalar(text),
+        Value::Str(text) => scalar(text.trim_end_matches('\n')),
         Value::List(items) => format!(
             "[{}]",
             items.iter().map(show).collect::<Vec<_>>().join(", ")

@@ -131,10 +131,10 @@ fn a_multi_line_text_shows_its_line_count() {
         entry("prompt_template", s(&"line\n".repeat(27)), file()),
         entry("rules.N01.prompt.question", s("Does it?\n"), file()),
     ]);
-    assert!(line_of(&text, "prompt_template").starts_with("prompt_template: <28 lines> "));
+    assert!(line_of(&text, "prompt_template").starts_with("prompt_template: <27 lines> "));
     assert!(
         line_of(&text, "rules.N01.prompt.question")
-            .starts_with("rules.N01.prompt.question: <2 lines> ")
+            .starts_with("rules.N01.prompt.question: Does it? ")
     );
 }
 

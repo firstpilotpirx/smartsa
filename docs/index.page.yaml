@@ -7,13 +7,12 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "7 to discuss · 0 of 0 accepted"
+      sub: "6 to discuss · 0 of 0 accepted"
   - kind: box
     title: "To discuss"
     blocks:
       - kind: list
         items:
-          - title: "Diff kinds: besides branch vs base, two commits and all code — uncommitted changes? staged? the last commit?"
           - title: "Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run"
           - title: "Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript"
           - title: "Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03"

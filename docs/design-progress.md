@@ -13,13 +13,12 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 
 ## To discuss
 
-1. Diff kinds: besides branch vs base, two commits and all code — uncommitted changes? staged? the last commit?
-2. Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run
-3. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
-4. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
-5. Run time budget: how long one run may take on a typical diff
-6. Scopes in v1: method only, or also class and file
-7. L2 Container: the apps and stores SmartSA runs as
+1. Report and exit code: terminal text, JSON or SARIF; does an error finding fail the run
+2. Languages: smartsa.example.yaml also names kotlin and cpp; the stack is Java, Go, Rust, Python, TypeScript
+3. Start rules: the lint-cli-poc proposal names L09 and C12, smartsa.example.yaml has U02 and S03
+4. Run time budget: how long one run may take on a typical diff
+5. Scopes in v1: method only, or also class and file
+6. L2 Container: the apps and stores SmartSA runs as
 
 ## Later, not now
 
@@ -30,6 +29,7 @@ Nothing postponed yet.
 2026-11-28 — the design language is Rust, from AGENTS.md (system)
 2026-11-28 — actors: a developer and a CI pipeline, both run the CLI (L1 System Context)
 2026-11-28 — check modes: a branch against its base branch, two commits, all code of the repository (L1 System Context)
+2026-11-28 — more check modes: uncommitted changes, staged changes, the last commit, a diff from a file or stdin (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
 
 ## Review

@@ -79,3 +79,7 @@ Interface: CLI.
 
 SemVer: MINOR — the first feature release of a new tool.
 Target version: 0.1.0.
+
+## Absorbed by
+
+`cli-foundation`, `code-pieces`, `text-report`, `llm-check` and `five-language-e2e`. The design on the board under `docs/` settled the open points, and the user split the work into these five changes, so this brief closes without its own implementation.

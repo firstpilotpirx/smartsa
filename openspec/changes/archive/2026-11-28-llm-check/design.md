@@ -24,7 +24,7 @@ See proposal.md for why. The workspace `smartsa/smartsa/` has one crate per comp
 | Answer parsing | in the openai adapter (serde_json): take the message content, strip a ```` ```json ```` fence, else take the text from the first `{` to its last `}`; decode `{violation, line?, quote?, reason?}`; no object or a bad one → `CallError::Unreadable` | core may not use serde; Qwen fences its JSON | a strict parse |
 | Errors of a call | port `LlmClient::ask(&Prompt) -> Result<Answer, CallError>` with `CallError::{Retryable, Unreadable, Unreachable}`; 5xx and timeouts are `Retryable`; other 4xx are `Unreadable`; core retries `Retryable` up to `llm_retries` times, then the vote is lost | the retry rule is policy, so it lives in core and is unit-tested with a fake | retries in the adapter |
 | Votes | votes of one pair run one after another; a vote that ends `Unreadable` or out of retries does not count; violation when violating answers > half of the counted answers; the finding comes from the first violating answer; no counted answer → the pair is unchecked | spec; keeps `parallel` meaning "calls at once" | voting over all asked calls |
-| Line, quote, column | core `verify`: piece line → file line `first_line + line - 1`; with `quote_required` the trimmed quote must be in the piece text; the line is the answer's line when that line holds the quote, else the first piece line that holds it; column = byte offset of the quote in that line + 1 (chars, not bytes); without `quote_required` and no quote the column is 1 and an out-of-piece line is clamped to the piece; with `only_changed_lines` the file line must be in the piece's changed lines | spec; the report shows `line:column` | trusting the model's line |
+| Line, quote, column | core `verify`: piece line → file line `first_line + line - 1`; with `quote_required` the trimmed quote must be in the piece text (a quote over several lines is matched against the whole text and its line is the line where it starts); the line is the answer's line when that line holds the quote, else the first piece line that holds it; column = byte offset of the quote in that line + 1 (chars, not bytes); without `quote_required` and no quote the column is 1 and an out-of-piece line is clamped to the piece; with `only_changed_lines` the file line must be in the piece's changed lines | spec; the report shows `line:column` | trusting the model's line |
 | Prompt | core `PromptBuilder` replaces exactly `{name} {question} {violation_if} {not_violation} {examples} {language} {code}`; list items are written `- <item>` one per line; each example is `Example (<violation|ok>):`, the code, then `Answer: <json>` built in core as text (`{"violation": true, "line": <n>, "quote": "<quote>", "reason": "<reason>"}` with the line of the quote in the example, or `{"violation": false}`), JSON-escaped by a small core helper | spec 3.2; no serde in core | `format!` over the whole template (would eat the JSON braces) |
 | Cache key | SHA-256 (`sha2`) over length-prefixed parts: prompt, model, temperature text, votes; hex | the result-cache page | hashing only the piece text |
 | Cache store | `adapters/secondary/sqlite`: sqlx SQLite at `<cache_dir>/verdicts.sqlite` (cwd-relative), WAL, `sqlx::migrate!` with one migration creating `verdict` as the result-cache page draws it; `get` sets `used_at`; `put` upserts; `prune(now - 30 days)` at the end of a run; the folder is created when missing | the result-cache page | a JSON file |
@@ -39,7 +39,7 @@ See proposal.md for why. The workspace `smartsa/smartsa/` has one crate per comp
 | `.gitignore` | add `/.smartsa/` | the cache quotes checked code (result-cache page, privacy row) | |
 | Default server | keep Ollama `http://localhost:11434/v1` | the proposal and the example file | LM Studio's port |
 | Stub model server in tests | adapter integration tests: `wiremock` (tech matrix); slice/component: in-memory fake `LlmClient`; E2E: a small stub OpenAI-compatible server written with `axum` inside the e2e workspace's World, on a real TCP port, scripted per scenario (answers per prompt substring, status codes, delay, model list, request log); the SUT binary talks to it over HTTP | AGENTS.md § Local LLM: "Automated tests never call a real model: they use a stub OpenAI-compatible server" — this project rule beats the kit's E2E rule "real or production-equivalent, no wiremock"; a real HTTP server is the closest stand-in | wiremock in E2E; a real model in CI |
-| New dependencies | `reqwest` (rustls-tls, json), `tokio` (rt-multi-thread, time, macros for tests), `sqlx` (sqlite, runtime-tokio, migrate), `sha2`, `serde_json`, `wiremock` (dev), `axum` (e2e dev) — each pinned `=x.y.z` at the latest release at apply time | `exact-versions.md` | |
+| New dependencies | `reqwest` (rustls-tls, json), `tokio` (rt-multi-thread, time, macros for tests), `sqlx` (sqlite, runtime-tokio, migrate), `sha2`, `serde`, `serde_json`, `wiremock` (dev), `axum` (e2e dev) — each pinned `=x.y.z` at the latest release at apply time | `exact-versions.md` | |
 | Version | 0.4.0 in the last task group; version scenarios move to 0.4.0 | proposal | |
 
 ### Test level per scenario
@@ -66,12 +66,13 @@ See proposal.md for why. The workspace `smartsa/smartsa/` has one crate per comp
 | Failed calls | An unknown model stops the run | E2E |
 | Calls at once | Calls run side by side | component (fake tracks open calls) |
 | Calls at once | One call at a time | component |
+| Calls at once | Findings keep the pair order | component (fake ends calls in reverse order) |
 | Result cache | A second run answers from the cache | E2E |
 | Result cache | A changed rule is asked again | component (in-memory cache) |
 | Result cache | A cached answer is checked again | component |
 | Cache upkeep | The cache can be turned off | component |
 | Cache upkeep | A broken cache is skipped | E2E |
-| Cache upkeep | Old entries are removed | integration (sqlite adapter, fixed clock) |
+| Cache upkeep | Old entries are removed | component (in-memory cache prunes) + integration (sqlite adapter, fixed clock) |
 | The full run | Planted findings are reported | E2E |
 | The full run | Nothing to check | E2E |
 

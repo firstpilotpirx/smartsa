@@ -1,27 +1,46 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use super::check_items::check_items;
 use super::check_run::CheckRun;
-use super::dry_run_ports::DryRunPorts;
+use super::pair_checking::{CheckInput, CheckOutput};
+use super::reporting::ReportInput;
 use super::rule_choice::RuleChoice;
 use super::run_command::RunCommand;
 use super::run_failure::RunFailure;
 use super::run_outcome::RunOutcome;
+use super::run_ports::RunPorts;
 use super::settings_source::SettingsSource;
 use super::settings_view::SettingsView;
+use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::dry_run_listing::DryRunListing;
 use crate::core::domain::exit_code::ExitCode;
 use crate::core::domain::mode::Mode;
+use crate::core::domain::pair::Pair;
+use crate::core::domain::piece::Piece;
+use crate::core::domain::rule_filter::RuleFilter;
 
 /// Runs one check: reads the settings, prints the merged view on request,
-/// lists the piece and rule pairs on a dry run.
+/// lists the piece and rule pairs on a dry run, else asks the model about
+/// every pair and writes the report.
 pub struct RunCheck {
     settings: Arc<dyn SettingsSource>,
-    ports: DryRunPorts,
+    ports: RunPorts,
+}
+
+/// The code a run looks at: the mode, the changed files, the pieces cut from
+/// them, the rules and the pairs of a piece and a rule.
+struct Selected {
+    mode: Mode,
+    files: Vec<ChangedFile>,
+    pieces: Vec<Piece>,
+    rules: Vec<RuleFilter>,
+    pairs: Vec<Pair>,
 }
 
 impl RunCheck {
     #[must_use]
-    pub fn new(settings: Arc<dyn SettingsSource>, ports: DryRunPorts) -> Self {
+    pub fn new(settings: Arc<dyn SettingsSource>, ports: RunPorts) -> Self {
         Self { settings, ports }
     }
 }
@@ -32,34 +51,40 @@ impl CheckRun for RunCheck {
             Ok(view) => view,
             Err(failure) => return failed(failure),
         };
+        if !command.dry_run && !command.print_config {
+            return self.check(command, view.as_ref()).unwrap_or_else(failed);
+        }
         let listing = if command.dry_run {
-            match self.dry_run(command, view.as_ref()) {
-                Ok(listing) => Some(listing),
+            match self.select(command, view.as_ref()) {
+                Ok(selected) => Some(DryRunListing::new(
+                    selected.mode.text(),
+                    &selected.pieces,
+                    &selected.pairs,
+                )),
                 Err(failure) => return failed(failure),
             }
         } else {
             None
         };
         RunOutcome {
-            exit: ExitCode::Passed,
             stdout: if command.print_config {
                 print_view(command, view.as_ref())
             } else {
                 String::new()
             },
             listing,
-            failure: None,
+            ..RunOutcome::default()
         }
     }
 }
 
 impl RunCheck {
-    /// Settings → mode → changed code → pieces → pairs → listing.
-    fn dry_run(
+    /// Settings → mode → changed code → pieces → pairs.
+    fn select(
         &self,
         command: &RunCommand,
         view: &dyn SettingsView,
-    ) -> Result<DryRunListing, RunFailure> {
+    ) -> Result<Selected, RunFailure> {
         let mode = command.mode.as_ref().map_or_else(
             || Mode::Base {
                 base: view.base().0,
@@ -71,23 +96,98 @@ impl RunCheck {
                 .changed
                 .read(&command.cwd, &mode, &command.stdin, &view.exclude_paths())?;
         let pieces = self.ports.cutting.cut(&files);
+        let rules = view.rules();
         let choice = RuleChoice {
-            rules: view.rules(),
+            rules: rules.clone(),
             lines: view.lines(),
             only_rules: command.rules.clone(),
             skip_rules: command.skip_rules.clone(),
         };
         let pairs = self.ports.selection.select(&choice, &pieces)?;
-        Ok(DryRunListing::new(mode.text(), &pieces, &pairs))
+        Ok(Selected {
+            mode,
+            files,
+            pieces,
+            rules,
+            pairs,
+        })
     }
+
+    /// The pairs → the checks → the report → the exit code.
+    fn check(
+        &self,
+        command: &RunCommand,
+        view: &dyn SettingsView,
+    ) -> Result<RunOutcome, RunFailure> {
+        let selected = self.select(command, view)?;
+        let config = view.check_config();
+        let items = check_items(&selected.pieces, &selected.pairs, &selected.rules);
+        let output = if items.is_empty() {
+            CheckOutput::default()
+        } else {
+            let total = count(items.len());
+            let input = CheckInput {
+                cwd: command.cwd.clone(),
+                config: config.clone(),
+                api_key: command
+                    .env
+                    .get(&config.api_key_env)
+                    .filter(|key| !key.is_empty())
+                    .cloned(),
+                items,
+            };
+            let mut progress = self.ports.reporting.progress(command.stderr_is_terminal);
+            progress.start(total);
+            let checked = self
+                .ports
+                .checking
+                .check(&input, &mut |rule, path| progress.step(rule, path));
+            progress.finish();
+            checked?
+        };
+        let rules: BTreeSet<&str> = selected.pairs.iter().map(|p| p.rule_id.as_str()).collect();
+        let report = ReportInput {
+            mode: selected.mode.text(),
+            files: count(selected.files.len()),
+            pieces: count(selected.pieces.len()),
+            rules: count(rules.len()),
+            model: config.model,
+            findings: output.findings,
+            calls: output.calls,
+            cache_hits: output.cache_hits,
+            unchecked: output.unchecked,
+            duration: output.duration,
+            fail_on: config.fail_on,
+            color: config.color,
+            env: command.env.clone(),
+            stdout_is_terminal: command.stdout_is_terminal,
+            quiet: command.quiet,
+            verbose: command.verbose,
+            calls_made: output.calls_made,
+        };
+        let written = self.ports.reporting.write(&report)?;
+        Ok(RunOutcome {
+            exit: if written.fails {
+                ExitCode::Findings
+            } else {
+                ExitCode::Passed
+            },
+            report: written.text,
+            warnings: output.warnings,
+            ..RunOutcome::default()
+        })
+    }
+}
+
+fn count(len: usize) -> u64 {
+    u64::try_from(len).unwrap_or(u64::MAX)
 }
 
 fn failed(failure: RunFailure) -> RunOutcome {
     RunOutcome {
         exit: ExitCode::Failed,
-        stdout: String::new(),
-        listing: None,
         failure: Some(failure),
+        ..RunOutcome::default()
     }
 }
 

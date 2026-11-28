@@ -37,6 +37,7 @@ fn rule(id: &str, votes: u32, name_regex: Option<&str>) -> RuleFilter {
             name_regex: name_regex.map(str::to_owned),
             ..LanguageFilter::default()
         }],
+        ..RuleFilter::default()
     }
 }
 

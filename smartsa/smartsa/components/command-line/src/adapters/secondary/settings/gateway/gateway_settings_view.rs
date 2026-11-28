@@ -1,9 +1,12 @@
-use config_loader::{LanguageSetView, LineLimitView, MergedSettings, RuleView};
+use config_loader::{ExampleView, LanguageSetView, LineLimitView, MergedSettings, RuleView};
 
 use crate::core::application::settings_view::SettingsView;
+use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::rule_example::RuleExample;
 use crate::core::domain::rule_filter::RuleFilter;
+use crate::core::domain::rule_prompt::RulePrompt;
 
 /// The merged settings of Config loader's gateway, as the command line sees them.
 pub struct GatewaySettingsView {
@@ -37,6 +40,26 @@ impl SettingsView for GatewaySettingsView {
     fn rules(&self) -> Vec<RuleFilter> {
         self.merged.rules().iter().map(rule_filter).collect()
     }
+
+    fn check_config(&self) -> CheckConfig {
+        let llm = self.merged.llm();
+        let cache = self.merged.cache();
+        CheckConfig {
+            llm_url: llm.url,
+            model: llm.model,
+            temperature: llm.temperature,
+            api_key_env: llm.api_key_env,
+            timeout_seconds: llm.timeout_seconds,
+            retries: llm.retries,
+            parallel: llm.parallel,
+            cache: cache.enabled,
+            cache_dir: cache.dir,
+            prompt_template: self.merged.prompt_template(),
+            only_changed_lines: self.merged.only_changed_lines(),
+            fail_on: self.merged.fail_on().as_str().to_owned(),
+            color: self.merged.color().as_str().to_owned(),
+        }
+    }
 }
 
 fn limit(view: LineLimitView) -> LineLimit {
@@ -51,9 +74,16 @@ fn rule_filter(rule: &RuleView) -> RuleFilter {
         id: rule.id.clone(),
         name: rule.name.clone(),
         enabled: rule.enabled,
+        severity: rule.severity.clone(),
         scope: rule.scope.clone(),
         lines: rule.lines.map(limit),
         votes: rule.votes,
+        quote_required: rule.quote_required,
+        prompt: RulePrompt {
+            question: rule.prompt.question.clone(),
+            violation_if: rule.prompt.violation_if.clone(),
+            not_violation: rule.prompt.not_violation.clone(),
+        },
         language_sets: rule.language_sets.iter().map(language_filter).collect(),
     }
 }
@@ -65,5 +95,15 @@ fn language_filter(set: &LanguageSetView) -> LanguageFilter {
         name_regex: set.name_regex.clone(),
         body_regex: set.body_regex.clone(),
         skip_if_regex: set.skip_if_regex.clone(),
+        examples: set.examples.iter().map(example).collect(),
+    }
+}
+
+fn example(view: &ExampleView) -> RuleExample {
+    RuleExample {
+        verdict: view.verdict.clone(),
+        code: view.code.clone(),
+        quote: view.quote.clone(),
+        reason: view.reason.clone(),
     }
 }

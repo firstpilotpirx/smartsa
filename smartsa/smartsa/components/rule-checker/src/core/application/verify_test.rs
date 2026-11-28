@@ -1,0 +1,173 @@
+use super::verify;
+use crate::core::domain::answer::Answer;
+use crate::core::domain::check_pair::CheckPair;
+use crate::core::domain::piece_input::PieceInput;
+use crate::core::domain::rule_input::RuleInput;
+use crate::core::domain::severity::Severity;
+
+const METHOD: &str = "boolean isValid() {\n    if (ready) {\n        count = 0;\n    }\n    count = 0;\n    return true;\n}";
+
+fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
+    CheckPair {
+        piece: PieceInput {
+            path: "src/Login.java".to_owned(),
+            language: "java".to_owned(),
+            text: METHOD.to_owned(),
+            first_line: 40,
+            changed_lines,
+        },
+        rule: RuleInput {
+            id: "N01".to_owned(),
+            name: "Query method with a side effect".to_owned(),
+            severity: Severity::Error,
+            votes: 1,
+            quote_required,
+            question: "Does the method change state?".to_owned(),
+            violation_if: vec![],
+            not_violation: vec![],
+            examples: vec![],
+        },
+    }
+}
+
+fn all_lines() -> Vec<u32> {
+    (40..=46).collect()
+}
+
+fn violation(line: Option<u32>, quote: Option<&str>) -> Answer {
+    Answer {
+        violation: true,
+        line,
+        quote: quote.map(str::to_owned),
+        reason: Some("the check resets the counter".to_owned()),
+    }
+}
+
+#[test]
+fn the_line_is_counted_from_the_piece() {
+    let finding = verify(&violation(Some(3), None), &pair(false, all_lines()), false);
+
+    let finding = finding.map(|f| (f.line, f.rule_id, f.path, f.reason));
+    assert_eq!(
+        finding,
+        Some((
+            42,
+            "N01".to_owned(),
+            "src/Login.java".to_owned(),
+            "the check resets the counter".to_owned()
+        ))
+    );
+}
+
+#[test]
+fn a_no_violation_answer_gives_no_finding() {
+    let answer = Answer {
+        violation: false,
+        ..Answer::default()
+    };
+
+    assert_eq!(verify(&answer, &pair(false, all_lines()), false), None);
+}
+
+#[test]
+fn a_made_up_quote_is_dropped() {
+    let answer = violation(Some(3), Some("counter.reset();"));
+
+    assert_eq!(verify(&answer, &pair(true, all_lines()), false), None);
+}
+
+#[test]
+fn a_missing_quote_is_dropped_when_one_is_required() {
+    assert_eq!(
+        verify(&violation(Some(3), None), &pair(true, all_lines()), false),
+        None
+    );
+}
+
+#[test]
+fn the_quote_sets_the_line_and_column() {
+    let answer = violation(Some(1), Some("  return true;  "));
+
+    let finding = verify(&answer, &pair(true, all_lines()), false);
+
+    let at = finding.map(|f| (f.line, f.column, f.quote));
+    assert_eq!(at, Some((45, 5, "return true;".to_owned())));
+}
+
+#[test]
+fn the_models_line_wins_when_several_lines_hold_the_quote() {
+    let answer = violation(Some(5), Some("count = 0;"));
+
+    let finding = verify(&answer, &pair(true, all_lines()), false);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((44, 5)));
+}
+
+#[test]
+fn the_first_line_holding_the_quote_is_taken_when_the_model_names_another() {
+    let answer = violation(Some(1), Some("count = 0;"));
+
+    let finding = verify(&answer, &pair(true, all_lines()), false);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((42, 9)));
+}
+
+#[test]
+fn a_quote_over_several_lines_is_at_the_line_where_it_starts() {
+    let answer = violation(None, Some("count = 0;\n    return true;"));
+
+    let finding = verify(&answer, &pair(true, all_lines()), false);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((44, 5)));
+}
+
+#[test]
+fn the_column_counts_chars_on_a_non_ascii_line() {
+    let mut checked = pair(true, all_lines());
+    checked.piece.text = "void grüße() {\n    \"äöü\"; name = null;\n}".to_owned();
+    let answer = violation(Some(2), Some("name = null;"));
+
+    let finding = verify(&answer, &checked, false);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((41, 12)));
+}
+
+#[test]
+fn a_finding_on_an_unchanged_line_is_dropped() {
+    let answer = violation(Some(5), Some("count = 0;"));
+
+    assert_eq!(verify(&answer, &pair(true, vec![40, 41]), true), None);
+}
+
+#[test]
+fn a_finding_on_a_changed_line_is_kept() {
+    let answer = violation(Some(5), Some("count = 0;"));
+
+    let finding = verify(&answer, &pair(true, vec![44]), true);
+
+    assert_eq!(finding.map(|f| f.line), Some(44));
+}
+
+#[test]
+fn a_quote_is_not_checked_when_the_rule_does_not_require_one() {
+    let finding = verify(&violation(Some(2), None), &pair(false, all_lines()), false);
+
+    assert_eq!(
+        finding.map(|f| (f.line, f.column, f.quote)),
+        Some((41, 1, String::new()))
+    );
+}
+
+#[test]
+fn a_line_beyond_the_piece_is_clamped_to_its_last_line() {
+    let finding = verify(&violation(Some(99), None), &pair(false, all_lines()), false);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((46, 1)));
+}
+
+#[test]
+fn a_missing_line_without_a_required_quote_is_the_first_line() {
+    let finding = verify(&violation(None, None), &pair(false, all_lines()), false);
+
+    assert_eq!(finding.map(|f| f.line), Some(40));
+}

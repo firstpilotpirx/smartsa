@@ -13,7 +13,7 @@ blocks:
         source: |
           title: L3 Component
           level: component
-          caption: "The run goes left to right, then down: read the diff, cut whole methods, pick rules, ask the LLM, write the report. The config loader feeds the command line; the rule checker keeps verdicts in the result cache."
+          caption: "The run goes left to right, then down: read the diff, cut whole methods, pick rules, ask the LLM, write the report. The command line calls each component through its gateway and hands the pairs to the rule checker and the findings to the report writer. The config loader feeds the command line; the rule checker keeps verdicts in the result cache."
           cell: [200, 92]
           gap: [72, 64]
           nodes:
@@ -37,8 +37,8 @@ blocks:
             - {from: cmd, to: diff, text: mode}
             - {from: diff, to: cut, text: "changed files, lines and text"}
             - {from: cut, to: sel, text: pieces}
-            - {from: sel, to: chk, text: "piece + rule pairs"}
-            - {from: chk, to: rep, text: findings}
+            - {from: cmd, to: chk, text: "piece + rule pairs, LLM and cache settings"}
+            - {from: cmd, to: rep, text: "findings, counts, progress"}
             - {from: cfg, to: git, text: reads smartsa.yaml, tech: file}
             - {from: diff, to: git, text: "reads the diff and file text", tech: "git, files"}
             - {from: chk, to: llm, text: one question per pair, tech: "HTTP, OpenAI-compatible API"}

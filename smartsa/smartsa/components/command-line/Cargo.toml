@@ -18,6 +18,8 @@ clap.workspace = true
 code-cutter.workspace = true
 config-loader.workspace = true
 diff-reader.workspace = true
+report-writer.workspace = true
+rule-checker.workspace = true
 rule-selector.workspace = true
 owo-colors.workspace = true
 
@@ -27,6 +29,9 @@ cucumber.workspace = true
 futures.workspace = true
 mockall.workspace = true
 tempfile.workspace = true
+tokio.workspace = true
+wiremock.workspace = true
+serde_json.workspace = true
 
 [[bin]]
 name = "cli_it"

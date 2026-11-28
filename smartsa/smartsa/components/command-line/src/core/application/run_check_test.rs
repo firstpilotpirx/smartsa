@@ -1,19 +1,23 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use super::RunCheck;
 use crate::core::application::changed_code::MockChangedCode;
 use crate::core::application::check_run::CheckRun;
 use crate::core::application::chosen_mode::ChosenMode;
 use crate::core::application::code_cutting::MockCodeCutting;
-use crate::core::application::dry_run_ports::DryRunPorts;
+use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
+use crate::core::application::reporting::{ProgressSteps, ReportInput, Reporting, WrittenReport};
 use crate::core::application::rule_selection::MockRuleSelection;
 use crate::core::application::run_command::RunCommand;
 use crate::core::application::run_failure::RunFailure;
+use crate::core::application::run_ports::RunPorts;
 use crate::core::application::settings_source::MockSettingsSource;
 use crate::core::application::settings_view::{MockSettingsView, SettingsView};
 use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::exit_code::ExitCode;
+use crate::core::domain::finding::Finding;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
@@ -33,6 +37,13 @@ fn view(base: &str, origin: &str) -> MockSettingsView {
     view.expect_lines()
         .return_const(LineLimit { min: 3, max: 120 });
     view.expect_rules().returning(|| vec![rule("N01")]);
+    view.expect_check_config().returning(|| CheckConfig {
+        model: "qwen".into(),
+        api_key_env: "SMARTSA_API_KEY".into(),
+        fail_on: "error".into(),
+        color: "never".into(),
+        ..CheckConfig::default()
+    });
     view
 }
 
@@ -56,8 +67,8 @@ fn source_with(base: &'static str, origin: &'static str) -> MockSettingsSource {
     source
 }
 
-/// Ports a run without a dry run must never call.
-fn idle_ports() -> DryRunPorts {
+/// Ports a print-config run must never call.
+fn idle_ports() -> RunPorts {
     let mut changed = MockChangedCode::new();
     changed.expect_read().never();
     let mut cutting = MockCodeCutting::new();
@@ -71,11 +82,109 @@ fn ports(
     changed: MockChangedCode,
     cutting: MockCodeCutting,
     selection: MockRuleSelection,
-) -> DryRunPorts {
-    DryRunPorts {
+) -> RunPorts {
+    RunPorts {
         changed: Arc::new(changed),
         cutting: Arc::new(cutting),
         selection: Arc::new(selection),
+        checking: Arc::new(FakeChecking::answering(Ok(CheckOutput::default()))),
+        reporting: Arc::new(FakeReporting::default()),
+    }
+}
+
+/// A check that records its inputs and gives a canned result.
+struct FakeChecking {
+    result: Result<CheckOutput, RunFailure>,
+    seen: Mutex<Vec<CheckInput>>,
+}
+
+impl FakeChecking {
+    fn answering(result: Result<CheckOutput, RunFailure>) -> Self {
+        Self {
+            result,
+            seen: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn seen(&self) -> Vec<CheckInput> {
+        self.seen
+            .lock()
+            .map(|seen| seen.clone())
+            .unwrap_or_default()
+    }
+}
+
+impl PairChecking for FakeChecking {
+    fn check(
+        &self,
+        input: &CheckInput,
+        step: &mut dyn FnMut(&str, &str),
+    ) -> Result<CheckOutput, RunFailure> {
+        if let Ok(mut seen) = self.seen.lock() {
+            seen.push(input.clone());
+        }
+        for item in &input.items {
+            step(&item.rule.id, &item.piece.path);
+        }
+        self.result.clone()
+    }
+}
+
+/// A report writer that records what it is asked to write.
+#[derive(Default)]
+struct FakeReporting {
+    fails: bool,
+    written: Mutex<Vec<ReportInput>>,
+    steps: Arc<Mutex<Vec<String>>>,
+}
+
+impl FakeReporting {
+    fn written(&self) -> Vec<ReportInput> {
+        self.written.lock().map(|w| w.clone()).unwrap_or_default()
+    }
+
+    fn steps(&self) -> Vec<String> {
+        self.steps.lock().map(|s| s.clone()).unwrap_or_default()
+    }
+}
+
+struct RecordedSteps(Arc<Mutex<Vec<String>>>);
+
+impl RecordedSteps {
+    fn push(&self, line: String) {
+        if let Ok(mut steps) = self.0.lock() {
+            steps.push(line);
+        }
+    }
+}
+
+impl ProgressSteps for RecordedSteps {
+    fn start(&mut self, total: u64) {
+        self.push(format!("start {total}"));
+    }
+
+    fn step(&mut self, rule: &str, path: &str) {
+        self.push(format!("step {rule} {path}"));
+    }
+
+    fn finish(&mut self) {
+        self.push("finish".to_owned());
+    }
+}
+
+impl Reporting for FakeReporting {
+    fn progress(&self, _stderr_is_terminal: bool) -> Box<dyn ProgressSteps> {
+        Box::new(RecordedSteps(self.steps.clone()))
+    }
+
+    fn write(&self, input: &ReportInput) -> Result<WrittenReport, RunFailure> {
+        if let Ok(mut written) = self.written.lock() {
+            written.push(input.clone());
+        }
+        Ok(WrittenReport {
+            text: format!("report of {} findings\n", input.findings.len()),
+            fails: self.fails,
+        })
     }
 }
 
@@ -162,16 +271,157 @@ fn a_mode_option_prints_its_text_from_the_option() {
     );
 }
 
+/// Changed code with one Go method and the one pair of it with rule N01.
+fn one_pair_ports(checking: Arc<FakeChecking>, reporting: Arc<FakeReporting>) -> RunPorts {
+    let mut changed = MockChangedCode::new();
+    changed
+        .expect_read()
+        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    let mut selection = MockRuleSelection::new();
+    selection.expect_select().returning(|_, _| {
+        Ok(vec![Pair {
+            piece: 0,
+            rule_id: "N01".into(),
+            rule_name: "rule N01".into(),
+            votes: 1,
+        }])
+    });
+    RunPorts {
+        checking,
+        reporting,
+        ..ports(changed, cutting, selection)
+    }
+}
+
+fn found() -> Finding {
+    Finding {
+        path: "src/a.go".into(),
+        line: 4,
+        column: 2,
+        severity: "error".into(),
+        rule_id: "N01".into(),
+        rule_name: "rule N01".into(),
+        quote: "x = 0".into(),
+        reason: "resets x".into(),
+    }
+}
+
 #[test]
-fn a_passing_run_exits_zero_with_empty_output() {
-    let check = RunCheck::new(Arc::new(source_with("main", "default")), idle_ports());
+fn a_run_checks_each_pair_and_writes_the_report() {
+    let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput {
+        findings: vec![found()],
+        calls: 1,
+        warnings: vec!["the result cache is broken".into()],
+        ..CheckOutput::default()
+    })));
+    let reporting = Arc::new(FakeReporting {
+        fails: true,
+        ..FakeReporting::default()
+    });
+    let check = RunCheck::new(
+        Arc::new(source_with("main", "default")),
+        one_pair_ports(checking.clone(), reporting.clone()),
+    );
+
+    let outcome = check.run(&RunCommand {
+        cwd: PathBuf::from("/project"),
+        ..RunCommand::default()
+    });
+
+    assert_eq!(outcome.exit, ExitCode::Findings);
+    assert_eq!(outcome.failure, None);
+    assert_eq!(outcome.report, "report of 1 findings\n");
+    assert_eq!(outcome.warnings, ["the result cache is broken"]);
+    let seen = checking.seen();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].cwd, PathBuf::from("/project"));
+    assert_eq!(seen[0].items.len(), 1);
+    assert_eq!(seen[0].items[0].piece, method_piece());
+    assert_eq!(seen[0].items[0].rule.id, "N01");
+    let written = reporting.written();
+    assert_eq!(written.len(), 1);
+    assert_eq!(written[0].mode, "branch against main");
+    assert_eq!(
+        (written[0].files, written[0].pieces, written[0].rules),
+        (1, 1, 1)
+    );
+    assert_eq!(written[0].model, "qwen");
+    assert_eq!(written[0].findings, [found()]);
+    assert_eq!(written[0].calls, 1);
+    assert_eq!(
+        reporting.steps(),
+        ["start 1", "step N01 src/a.go", "finish"]
+    );
+}
+
+#[test]
+fn a_run_sends_the_key_from_the_named_environment_variable() {
+    let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));
+    let check = RunCheck::new(
+        Arc::new(source_with("main", "default")),
+        one_pair_ports(checking.clone(), Arc::new(FakeReporting::default())),
+    );
+
+    check.run(&RunCommand {
+        env: [("SMARTSA_API_KEY".to_owned(), "sk-test-0000".to_owned())].into(),
+        ..RunCommand::default()
+    });
+
+    assert_eq!(checking.seen()[0].api_key.as_deref(), Some("sk-test-0000"));
+}
+
+#[test]
+fn a_run_with_no_pair_asks_nothing_and_reports_no_findings() {
+    let mut changed = MockChangedCode::new();
+    changed.expect_read().returning(|_, _, _, _| Ok(Vec::new()));
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| Vec::new());
+    let mut selection = MockRuleSelection::new();
+    selection.expect_select().returning(|_, _| Ok(Vec::new()));
+    let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));
+    let reporting = Arc::new(FakeReporting::default());
+    let check = RunCheck::new(
+        Arc::new(source_with("main", "default")),
+        RunPorts {
+            checking: checking.clone(),
+            reporting: reporting.clone(),
+            ..ports(changed, cutting, selection)
+        },
+    );
 
     let outcome = check.run(&RunCommand::default());
 
     assert_eq!(outcome.exit, ExitCode::Passed);
-    assert_eq!(outcome.stdout, "");
-    assert_eq!(outcome.listing, None);
-    assert_eq!(outcome.failure, None);
+    assert_eq!(outcome.report, "report of 0 findings\n");
+    assert_eq!(checking.seen().len(), 0);
+    let written = reporting.written();
+    assert_eq!(written.len(), 1);
+    assert_eq!((written[0].pieces, written[0].calls), (0, 0));
+}
+
+#[test]
+fn a_check_failure_fails_the_run_with_its_text_and_hint() {
+    let checking = Arc::new(FakeChecking::answering(Err(failure(
+        "cannot reach the LLM server at http://localhost:11434/v1",
+    ))));
+    let reporting = Arc::new(FakeReporting::default());
+    let check = RunCheck::new(
+        Arc::new(source_with("main", "default")),
+        one_pair_ports(checking, reporting.clone()),
+    );
+
+    let outcome = check.run(&RunCommand::default());
+
+    assert_eq!(outcome.exit, ExitCode::Failed);
+    assert_eq!(
+        outcome.failure,
+        Some(failure(
+            "cannot reach the LLM server at http://localhost:11434/v1"
+        ))
+    );
+    assert_eq!(reporting.written().len(), 0);
 }
 
 #[test]

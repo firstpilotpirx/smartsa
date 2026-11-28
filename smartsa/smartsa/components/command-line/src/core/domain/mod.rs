@@ -1,10 +1,16 @@
+pub mod call_line;
 pub mod changed_file;
+pub mod check_config;
+pub mod check_item;
 pub mod dry_run_listing;
 pub mod exit_code;
+pub mod finding;
 pub mod language_filter;
 pub mod line_limit;
 pub mod mode;
 pub mod pair;
 pub mod piece;
+pub mod rule_example;
 pub mod rule_filter;
+pub mod rule_prompt;
 pub mod scope;

@@ -1,23 +1,26 @@
 //! The smartsa binary: wires the command line to the settings, the diff
-//! reader, the code cutter, the rule selector and the real process.
+//! reader, the code cutter, the rule selector, the rule checker, the report
+//! writer and the real process.
 
 use std::io::IsTerminal;
 use std::sync::Arc;
 
 use code_cutter::CodeCutterConfig;
 use command_line::{
-    CliIo, DryRunPorts, GatewayChangedCode, GatewayCodeCutting, GatewayRuleSelection,
-    GatewaySettingsSource, RunCheck, run,
+    CliIo, GatewayChangedCode, GatewayCodeCutting, GatewayPairChecking, GatewayReporting,
+    GatewayRuleSelection, GatewaySettingsSource, RunCheck, RunPorts, run,
 };
 use config_loader::ConfigLoaderConfig;
 use diff_reader::DiffReaderConfig;
 
 fn main() -> std::process::ExitCode {
     let settings = GatewaySettingsSource::new(ConfigLoaderConfig::real_gateway());
-    let ports = DryRunPorts {
+    let ports = RunPorts {
         changed: Arc::new(GatewayChangedCode::new(DiffReaderConfig::gateway())),
         cutting: Arc::new(GatewayCodeCutting::new(CodeCutterConfig::gateway())),
         selection: Arc::new(GatewayRuleSelection::new()),
+        checking: Arc::new(GatewayPairChecking::new()),
+        reporting: Arc::new(GatewayReporting::new()),
     };
     let use_case = RunCheck::new(Arc::new(settings), ports);
     let mut io = CliIo {

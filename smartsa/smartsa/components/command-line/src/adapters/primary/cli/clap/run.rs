@@ -9,7 +9,7 @@ use super::cli::Cli;
 use super::cli_io::CliIo;
 use super::color_policy::use_color;
 use super::dry_run_output::dry_run_text;
-use super::error_output::write_error;
+use super::error_output::{write_error, write_warning};
 use crate::core::application::check_run::CheckRun;
 use crate::core::application::run_command::RunCommand;
 use crate::core::application::run_failure::RunFailure;
@@ -30,22 +30,29 @@ pub fn run(args: Vec<OsString>, io: &mut CliIo, use_case: &dyn CheckRun) -> Exit
     match Cli::try_parse_from(args) {
         Ok(cli) => {
             let mut command = cli.to_command(io.cwd.clone(), io.env.clone());
+            command.stdout_is_terminal = io.stdout_is_terminal;
+            command.stderr_is_terminal = io.stderr_is_terminal;
             if let Err(failure) = read_stdin(&mut command, io) {
                 let _ = write_error(io.stderr.as_mut(), &failure, color);
                 return ExitCode::Failed;
             }
             let outcome = use_case.run(&command);
+            let warned = outcome
+                .warnings
+                .iter()
+                .try_for_each(|text| write_warning(io.stderr.as_mut(), text, color));
             let written = if let Some(failure) = &outcome.failure {
-                write_error(io.stderr.as_mut(), failure, color)
+                warned.and_then(|()| write_error(io.stderr.as_mut(), failure, color))
             } else {
                 let listing = outcome
                     .listing
                     .as_ref()
                     .map(|listing| dry_run_text(listing, stdout_color))
                     .unwrap_or_default();
-                io.stdout
-                    .write_all(outcome.stdout.as_bytes())
+                warned
+                    .and_then(|()| io.stdout.write_all(outcome.stdout.as_bytes()))
                     .and_then(|()| io.stdout.write_all(listing.as_bytes()))
+                    .and_then(|()| io.stdout.write_all(outcome.report.as_bytes()))
                     .and_then(|()| io.stdout.flush())
             };
             if written.is_err() {

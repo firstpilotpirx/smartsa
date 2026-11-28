@@ -9,8 +9,8 @@ use config_loader::core::application::load_request::LoadRequest;
 use config_loader::core::application::loaded::Loaded;
 use config_loader::core::domain::config_error::ConfigError;
 use config_loader::{
-    ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, RuleView,
-    SettingsFlag, SettingsGateway, SettingsRequest, TextSource,
+    ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, SettingsFlag,
+    SettingsGateway, SettingsRequest, TextSource,
 };
 
 const VALID: &str = include_str!("fixtures/valid.smartsa.yaml");
@@ -126,37 +126,73 @@ fn the_merged_settings_expose_the_exclude_paths_and_the_shared_lines() {
 #[test]
 fn the_merged_settings_expose_every_rule_in_file_order() {
     let rules = merged_fixture().unwrap().rules();
+    let filters: Vec<_> = rules
+        .iter()
+        .map(|rule| {
+            let sets: Vec<_> = rule
+                .language_sets
+                .iter()
+                .map(|set| LanguageSetView {
+                    examples: Vec::new(),
+                    ..set.clone()
+                })
+                .collect();
+            (
+                rule.id.as_str(),
+                rule.name.as_str(),
+                rule.enabled,
+                rule.scope.as_str(),
+                rule.lines,
+                rule.votes,
+                sets,
+            )
+        })
+        .collect();
     let expected = vec![
-        RuleView {
-            id: "N01".into(),
-            name: "Query method with a side effect".into(),
-            enabled: true,
-            scope: "method".into(),
-            lines: None,
-            votes: 1,
-            language_sets: vec![LanguageSetView {
+        (
+            "N01",
+            "Query method with a side effect",
+            true,
+            "method",
+            None,
+            1,
+            vec![LanguageSetView {
                 languages: vec!["java".into(), "typescript".into()],
                 paths: None,
                 name_regex: Some("^(get|find|is|has)[A-Z]".into()),
                 body_regex: None,
                 skip_if_regex: None,
+                examples: Vec::new(),
             }],
-        },
-        RuleView {
-            id: "D01".into(),
-            name: "Documentation contradicts the code".into(),
-            enabled: true,
-            scope: "method".into(),
-            lines: None,
-            votes: 1,
-            language_sets: vec![LanguageSetView {
+        ),
+        (
+            "D01",
+            "Documentation contradicts the code",
+            true,
+            "method",
+            None,
+            1,
+            vec![LanguageSetView {
                 languages: vec!["java".into()],
                 paths: None,
                 name_regex: None,
                 body_regex: None,
                 skip_if_regex: None,
+                examples: Vec::new(),
             }],
-        },
+        ),
     ];
-    assert_eq!(rules, expected);
+    assert_eq!(filters, expected);
+}
+
+#[test]
+fn the_rule_views_carry_what_the_checker_reads() {
+    let rules = merged_fixture().unwrap().rules();
+    let severities: Vec<_> = rules.iter().map(|rule| rule.severity.as_str()).collect();
+    assert_eq!(severities, ["error", "warning"]);
+    assert!(rules.iter().all(|rule| rule.quote_required));
+    assert_eq!(
+        rules[1].prompt.question,
+        "Does the doc comment say something the code does not do?"
+    );
 }

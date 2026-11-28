@@ -7,6 +7,8 @@ use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
 use super::code_pieces::CodeState;
+use super::rule_check::CheckState;
+use super::stub_llm::StubLlm;
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 
@@ -29,6 +31,10 @@ pub struct E2eWorld {
     pub last: Option<RunOutput>,
     /// The git repository, settings rules and expectations of a code-pieces scenario.
     pub code: CodeState,
+    /// The stub model server of a rule-check scenario.
+    pub llm: Option<StubLlm>,
+    /// What a rule-check scenario remembers between runs.
+    pub check: CheckState,
 }
 
 impl E2eWorld {
@@ -40,6 +46,8 @@ impl E2eWorld {
             stderr_to_file: false,
             last: None,
             code: CodeState::default(),
+            llm: None,
+            check: CheckState::default(),
         }
     }
 
@@ -94,6 +102,11 @@ impl E2eWorld {
 
     pub fn set_env(&mut self, key: &str, value: &str) {
         self.env.insert(key.to_owned(), value.to_owned());
+    }
+
+    /// The value the scenario set for the variable `key`.
+    pub fn env_value(&self, key: &str) -> Option<String> {
+        self.env.get(key).cloned()
     }
 
     /// Feeds the fixture `fixture` to the next run's standard input.

@@ -3,7 +3,7 @@ members = ["apps/*", "components/*"]
 resolver = "2"
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.99.0"
@@ -21,8 +21,15 @@ assert_cmd = "=2.2.2"
 tempfile = "=3.27.0"
 cucumber = "=0.23.0"
 futures = "=0.3.34"
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { version = "=1.54.1", default-features = false, features = ["rt-multi-thread", "time"] }
+serde_json = "=1.0.154"
+wiremock = "=0.6.5"
+sqlx = { version = "=0.9.1", default-features = false, features = ["sqlite-bundled", "runtime-tokio", "migrate", "macros"] }
 regex = "=1.13.2"
 globset = "=0.4.22"
+sha2 = "=0.11.2"
 tree-sitter = "=0.27.2"
 tree-sitter-java = "=0.23.5"
 tree-sitter-go = "=0.25.0"
@@ -35,6 +42,7 @@ config-loader = { path = "components/config-loader" }
 report-writer = { path = "components/report-writer" }
 diff-reader = { path = "components/diff-reader" }
 rule-selector = { path = "components/rule-selector" }
+rule-checker = { path = "components/rule-checker" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

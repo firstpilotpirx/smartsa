@@ -1,7 +1,8 @@
 /// How a run ends, as the process exit code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ExitCode {
     /// No finding at or above the failure level.
+    #[default]
     Passed,
     /// A finding at or above the failure level.
     Findings,

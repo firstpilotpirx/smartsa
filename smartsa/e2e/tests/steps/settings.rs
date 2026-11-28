@@ -108,7 +108,9 @@ fn merged_with_path(world: &mut E2eWorld) {
 
 #[when("the user starts a run with it")]
 fn run_with_it(world: &mut E2eWorld) {
-    run(world, &[]);
+    // --print-config loads and checks the file but asks no model: the temp
+    // folder is no git repository, so a full run would have nothing to read.
+    run(world, &["--print-config"]);
 }
 
 #[then(expr = "the model is {word}, from the environment")]

@@ -1,1 +1,3 @@
-//! Primary gateway and secondary adapters (added by later task groups).
+//! Primary gateway and secondary adapters.
+
+pub mod secondary;

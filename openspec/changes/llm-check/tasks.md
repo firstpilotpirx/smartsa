@@ -52,15 +52,15 @@ Needs: 2
 Files: `smartsa/smartsa/components/rule-checker/src/adapters/secondary/openai/`, `smartsa/smartsa/components/rule-checker/tests/openai_integration_test.rs`, `smartsa/smartsa/Cargo.toml`
 Needs: 3
 
-- [ ] 4.1 Add pinned `reqwest`, `tokio`, `serde`, `serde_json`, `wiremock` (dev) to the workspace
-- [ ] 4.2 Red: integration test for "The configured model is asked" (wiremock sees model, temperature, prompt)
-- [ ] 4.3 Green: `OpenAiClient::ask` posts one chat request
-- [ ] 4.4 Red: integration test for "The API key is sent from the environment" (bearer header; none when the key is absent)
-- [ ] 4.5 Green: send the key as the bearer token when given
-- [ ] 4.6 Red: integration test for "A fenced answer is read" (also text around the object, and plain text → unreadable)
-- [ ] 4.7 Green: strip the fence, take the first object, decode the answer
-- [ ] 4.8 Red: integration tests: 5xx and a timeout give retryable, other 4xx unreadable, a closed port unreachable, `models` lists ids and a 404 on it gives no list
-- [ ] 4.9 Green: map the errors and implement `models`
+- [x] 4.1 Add pinned `reqwest`, `tokio`, `serde`, `serde_json`, `wiremock` (dev) to the workspace
+- [x] 4.2 Red: integration test for "The configured model is asked" (wiremock sees model, temperature, prompt)
+- [x] 4.3 Green: `OpenAiClient::ask` posts one chat request
+- [x] 4.4 Red: integration test for "The API key is sent from the environment" (bearer header; none when the key is absent)
+- [x] 4.5 Green: send the key as the bearer token when given
+- [x] 4.6 Red: integration test for "A fenced answer is read" (also text around the object, and plain text → unreadable)
+- [x] 4.7 Green: strip the fence, take the first object, decode the answer
+- [x] 4.8 Red: integration tests: 5xx and a timeout give retryable, other 4xx unreadable, a closed port unreachable, `models` lists ids and a 404 on it gives no list
+- [x] 4.9 Green: map the errors and implement `models`
 - [ ] 4.10 Commit the group
 
 ## 5. SQLite result cache

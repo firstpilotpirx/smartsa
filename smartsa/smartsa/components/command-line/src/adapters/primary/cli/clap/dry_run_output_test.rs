@@ -124,7 +124,5 @@ fn a_count_of_one_is_singular() {
             files: 1,
         },
     };
-    assert!(
-        dry_run_text(&listing, false).ends_with("1 pair · 1 model call · 1 piece · 1 file\n")
-    );
+    assert!(dry_run_text(&listing, false).ends_with("1 pair · 1 model call · 1 piece · 1 file\n"));
 }

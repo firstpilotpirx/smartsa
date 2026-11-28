@@ -124,10 +124,7 @@ const RELEASE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[then(expr = "the output is the name {word} and the version of the release")]
 fn name_and_version(world: &mut CliWorld, name: String) {
-    assert_eq!(
-        world.stdout.trim_end(),
-        format!("{name} {RELEASE_VERSION}")
-    );
+    assert_eq!(world.stdout.trim_end(), format!("{name} {RELEASE_VERSION}"));
 }
 
 #[when("the user passes an option smartsa does not know")]

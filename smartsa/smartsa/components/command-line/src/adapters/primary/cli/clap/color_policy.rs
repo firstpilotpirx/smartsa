@@ -8,11 +8,7 @@ use std::collections::BTreeMap;
 /// `SMARTSA_COLOR`; `auto` in either falls through to `NO_COLOR` (off),
 /// `FORCE_COLOR=1` (on), `TERM=dumb` (off) and finally the terminal check.
 #[must_use]
-pub fn use_color(
-    args: &[String],
-    env: &BTreeMap<String, String>,
-    is_terminal: bool,
-) -> bool {
+pub fn use_color(args: &[String], env: &BTreeMap<String, String>, is_terminal: bool) -> bool {
     let var = |name: &str| env.get(name).map(String::as_str);
     let chosen = option_choice(args).or_else(|| var("SMARTSA_COLOR").and_then(forced));
     if let Some(on) = chosen {

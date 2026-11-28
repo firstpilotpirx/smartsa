@@ -14,5 +14,8 @@ fn a_type_declaration_is_named_after_its_first_spec() {
 #[test]
 fn a_function_literal_is_no_unit() {
     let text = "package p\n\nvar f = func() int { return 1 }\n";
-    assert_eq!(TreeSitterParser::new().units(Language::Go, text), Vec::new());
+    assert_eq!(
+        TreeSitterParser::new().units(Language::Go, text),
+        Vec::new()
+    );
 }

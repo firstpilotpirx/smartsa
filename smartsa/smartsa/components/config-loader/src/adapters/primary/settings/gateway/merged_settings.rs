@@ -69,6 +69,11 @@ impl MergedSettings {
     /// Every rule in file order.
     #[must_use]
     pub fn rules(&self) -> Vec<RuleView> {
-        self.loaded.config.rules.iter().map(RuleView::from).collect()
+        self.loaded
+            .config
+            .rules
+            .iter()
+            .map(RuleView::from)
+            .collect()
     }
 }

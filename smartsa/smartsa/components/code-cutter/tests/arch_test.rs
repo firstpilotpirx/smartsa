@@ -31,6 +31,10 @@ fn core_imports_no_parser() -> std::io::Result<()> {
             }
         }
     }
-    assert!(found.is_empty(), "core files use tree-sitter:\n{}", found.join("\n"));
+    assert!(
+        found.is_empty(),
+        "core files use tree-sitter:\n{}",
+        found.join("\n")
+    );
     Ok(())
 }

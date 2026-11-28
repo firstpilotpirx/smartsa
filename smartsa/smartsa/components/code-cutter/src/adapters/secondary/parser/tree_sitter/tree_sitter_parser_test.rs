@@ -24,5 +24,8 @@ fn a_blank_line_stops_the_comments() {
 
 #[test]
 fn an_empty_text_has_no_units() {
-    assert_eq!(TreeSitterParser::new().units(Language::Java, ""), Vec::new());
+    assert_eq!(
+        TreeSitterParser::new().units(Language::Java, ""),
+        Vec::new()
+    );
 }

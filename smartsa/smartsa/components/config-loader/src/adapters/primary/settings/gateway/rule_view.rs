@@ -64,7 +64,11 @@ impl From<&Rule> for RuleView {
             scope: rule.scope.as_str().to_owned(),
             lines: rule.lines.map(LineLimitView::from),
             votes: rule.votes,
-            language_sets: rule.language_sets.iter().map(LanguageSetView::from).collect(),
+            language_sets: rule
+                .language_sets
+                .iter()
+                .map(LanguageSetView::from)
+                .collect(),
         }
     }
 }

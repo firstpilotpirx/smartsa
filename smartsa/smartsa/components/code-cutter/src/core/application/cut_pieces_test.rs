@@ -168,7 +168,10 @@ fn a_whole_file_cuts_every_method_and_makes_no_diff_piece() {
         whole_file: true,
         ..file("src/shop.rs", Vec::new())
     };
-    let pieces = cut_with(vec![method("total", 1, 3), method("refund", 5, 7)], &[whole]);
+    let pieces = cut_with(
+        vec![method("total", 1, 3), method("refund", 5, 7)],
+        &[whole],
+    );
     assert_eq!(
         spans(&pieces, Scope::Method),
         [span("total", 1, 3), span("refund", 5, 7)]

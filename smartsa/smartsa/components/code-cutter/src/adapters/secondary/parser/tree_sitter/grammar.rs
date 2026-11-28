@@ -26,7 +26,8 @@ pub fn text(node: Node<'_>, source: &[u8]) -> String {
 /// The text of the `field` child of `node`.
 #[must_use]
 pub fn field_text(node: Node<'_>, field: &str, source: &[u8]) -> Option<String> {
-    node.child_by_field_name(field).map(|child| text(child, source))
+    node.child_by_field_name(field)
+        .map(|child| text(child, source))
 }
 
 /// The `name` field of `node` when its kind is in `methods` or `classes`.

@@ -67,9 +67,9 @@ fn kept_units(units: &[CodeUnit]) -> Vec<&CodeUnit> {
                 .iter()
                 .any(|other| other.kind == UnitKind::Method && other.holds(unit))
     });
-    let classes = units
-        .iter()
-        .filter(|unit| unit.kind == UnitKind::Class && !units.iter().any(|other| other.holds(unit)));
+    let classes = units.iter().filter(|unit| {
+        unit.kind == UnitKind::Class && !units.iter().any(|other| other.holds(unit))
+    });
     methods.chain(classes).collect()
 }
 

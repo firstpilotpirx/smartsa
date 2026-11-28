@@ -15,7 +15,10 @@ workspace = true
 
 [dependencies]
 clap.workspace = true
+code-cutter.workspace = true
 config-loader.workspace = true
+diff-reader.workspace = true
+rule-selector.workspace = true
 owo-colors.workspace = true
 
 [dev-dependencies]

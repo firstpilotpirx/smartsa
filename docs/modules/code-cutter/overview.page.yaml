@@ -7,7 +7,7 @@ sub: "the code elements of the Code cutter component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Code cutter component finds each file's language by extension, parses the file and cuts out whole every method that holds a changed line."
+    text: "The Code cutter component gets each changed file with its text from its caller, finds the language by extension, parses the file with tree-sitter and cuts diff, method, class and file pieces. It reads no file and runs no git."
     blocks:
       - kind: notation
         notation: class
@@ -15,17 +15,17 @@ blocks:
           title: L4 Code — Code cutter
           caption: "The main types, traits and functions of Code cutter, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: cc, at: [0, 0], name: "CodeCutter", stereotype: "struct", methods: ["+ cut(changes: &[FileChange]): Result<Vec<Piece>>"]}
-            - {id: sr, at: [0, 1], name: "SourceReader", stereotype: "trait · port", methods: ["+ text(path: &Path): Result<String>"]}
-            - {id: gsr, at: [0, 2], name: "GitSourceReader", stereotype: "struct · adapter", methods: ["+ text(path: &Path): Result<String>"]}
-            - {id: pa, at: [1, 1], name: "UnitParser", stereotype: "trait · port", methods: ["+ units(text: &str, lang: Language): Vec<CodeUnit>"]}
+            - {id: gw, at: [0, 0], name: "CutGateway", stereotype: "struct · primary adapter", methods: ["+ cut(files: &[SourceFile]): Vec<PieceView>"]}
+            - {id: cc, at: [0, 1], name: "CutPieces", stereotype: "struct · use case", methods: ["+ cut(files: &[ChangedFile]): Vec<Piece>"]}
+            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool"]}
+            - {id: pa, at: [1, 1], name: "UnitParser", stereotype: "trait · port", methods: ["+ units(language: Language, text: &str): Vec<CodeUnit>"]}
             - {id: pc, at: [1, 2], name: "TreeSitterParser", stereotype: "struct · adapter", fields: ["one tree-sitter grammar per language"]}
-            - {id: pi, at: [1, 0], name: "Piece", stereotype: "struct", fields: ["+ path: PathBuf", "+ language: Language", "+ scope: Scope", "+ name: String", "+ text: String", "+ first_line: u32", "+ changed: Vec<LineRange>"]}
-            - {id: lang, at: [2, 0], name: "Language", stereotype: "enum", fields: ["Java", "Go", "Rust", "Python", "TypeScript"]}
-            - {id: sc, at: [2, 1], name: "Scope", stereotype: "enum", fields: ["Method", "Class", "File", "Diff"]}
+            - {id: pi, at: [1, 0], name: "Piece", stereotype: "struct", fields: ["+ path: String", "+ language: Language", "+ scope: Scope", "+ name: String", "+ text: String", "+ first_line: u32", "+ last_line: u32", "+ changed_lines: Vec<u32>"]}
+            - {id: lang, at: [2, 0], name: "Language", stereotype: "enum", fields: ["Java", "Go", "Rust", "Python", "TypeScript", "Tsx"]}
+            - {id: sc, at: [2, 1], name: "Scope", stereotype: "enum", fields: ["Diff", "Method", "Class", "File"]}
           rels:
-            - {from: "cc", to: "sr", type: "depends", text: "reads"}
-            - {from: "gsr", to: "sr", type: "realizes"}
+            - {from: "gw", to: "cc", type: "depends", text: "calls"}
+            - {from: "cc", to: "cf", type: "depends", text: "reads"}
             - {from: "cc", to: "pa", type: "depends", text: "parses"}
             - {from: "pc", to: "pa", type: "realizes"}
             - {from: "cc", to: "pi", type: "depends", text: "returns"}

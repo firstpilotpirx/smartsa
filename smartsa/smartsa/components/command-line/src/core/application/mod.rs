@@ -1,6 +1,11 @@
+pub mod changed_code;
 pub mod check_run;
 pub mod chosen_mode;
+pub mod code_cutting;
+pub mod dry_run_ports;
 pub mod named_setting;
+pub mod rule_choice;
+pub mod rule_selection;
 pub mod run_check;
 pub mod run_command;
 pub mod run_failure;

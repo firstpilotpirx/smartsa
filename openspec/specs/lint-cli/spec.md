@@ -42,7 +42,7 @@ The command line SHALL print a help text that lists every option with one line o
 #### Scenario: Version is printed
 - **GIVEN** a folder with no settings file
 - **WHEN** the user asks for the version
-- **THEN** the output is the name smartsa and the version 0.1.0
+- **THEN** the output is the name smartsa and the version of the release
 - **AND** the run exits with code 0
 
 ### Requirement: Failed run output

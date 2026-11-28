@@ -15,6 +15,7 @@ pub fn process_run(use_case: &dyn CheckRun) -> u8 {
         stdout: Box::new(std::io::stdout()),
         stderr: Box::new(std::io::stderr()),
         stderr_is_terminal: std::io::stderr().is_terminal(),
+        stdout_is_terminal: std::io::stdout().is_terminal(),
     };
     run(std::env::args_os().collect(), &mut io, use_case).code()
 }

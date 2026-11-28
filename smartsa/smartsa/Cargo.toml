@@ -3,7 +3,7 @@ members = ["apps/*", "components/*"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.99.0"
@@ -21,9 +21,20 @@ assert_cmd = "=2.2.2"
 tempfile = "=3.27.0"
 cucumber = "=0.23.0"
 futures = "=0.3.34"
+regex = "=1.13.2"
+globset = "=0.4.22"
+tree-sitter = "=0.27.2"
+tree-sitter-java = "=0.23.5"
+tree-sitter-go = "=0.25.0"
+tree-sitter-rust = "=0.24.2"
+tree-sitter-python = "=0.25.0"
+tree-sitter-typescript = "=0.23.2"
+code-cutter = { path = "components/code-cutter" }
 command-line = { path = "components/command-line" }
 config-loader = { path = "components/config-loader" }
 report-writer = { path = "components/report-writer" }
+diff-reader = { path = "components/diff-reader" }
+rule-selector = { path = "components/rule-selector" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

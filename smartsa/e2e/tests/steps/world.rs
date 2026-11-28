@@ -6,6 +6,8 @@ use std::process::{Command, Stdio};
 
 use tempfile::TempDir;
 
+use super::code_pieces::CodeState;
+
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
 
 /// The output of one finished run of the binary under test.
@@ -25,6 +27,8 @@ pub struct E2eWorld {
     stdin: Option<String>,
     stderr_to_file: bool,
     pub last: Option<RunOutput>,
+    /// The git repository, settings rules and expectations of a code-pieces scenario.
+    pub code: CodeState,
 }
 
 impl E2eWorld {
@@ -35,6 +39,7 @@ impl E2eWorld {
             stdin: None,
             stderr_to_file: false,
             last: None,
+            code: CodeState::default(),
         }
     }
 
@@ -75,6 +80,16 @@ impl E2eWorld {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let text = fs::read_to_string(root.join(repo_path)).expect("read the repository file");
         self.write_file(name, &text);
+    }
+
+    /// The scenario folder.
+    pub fn path(&self) -> &Path {
+        self.dir.path()
+    }
+
+    /// Feeds `text` to the next run's standard input.
+    pub fn set_stdin(&mut self, text: &str) {
+        self.stdin = Some(text.to_owned());
     }
 
     pub fn set_env(&mut self, key: &str, value: &str) {

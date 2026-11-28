@@ -1,0 +1,41 @@
+package shop;
+
+/** A shop. */
+@Entity
+public class Shop {
+    // Builds a shop.
+    public Shop() {
+    }
+
+    /**
+     * The total.
+     */
+    @Override
+    public int total(int a) {
+        Runnable r = () -> {
+            helper();
+        };
+        return a + 1;
+    }
+
+    class Inner {
+        void deep() {
+        }
+    }
+}
+
+interface Priced {
+    int price();
+}
+
+enum Color {
+    RED;
+}
+
+record Point(int x, int y) {
+    Point {
+    }
+}
+
+@interface Marker {
+}

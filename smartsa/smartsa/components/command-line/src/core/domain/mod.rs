@@ -1,2 +1,10 @@
+pub mod changed_file;
+pub mod dry_run_listing;
 pub mod exit_code;
+pub mod language_filter;
+pub mod line_limit;
 pub mod mode;
+pub mod pair;
+pub mod piece;
+pub mod rule_filter;
+pub mod scope;

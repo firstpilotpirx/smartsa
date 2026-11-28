@@ -7,7 +7,7 @@ sub: "the code elements of the Diff reader component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Diff reader component turns the chosen mode into the list of changed files and line ranges; drops the files of exclude_paths."
+    text: "The Diff reader component turns the chosen mode into the changed files and lines, picks the revision the mode checks and returns each file with its text; it drops the files of exclude_paths, deleted and binary files. The git modes run the git command; a ready diff from a file or stdin runs no git."
     blocks:
       - kind: notation
         notation: class
@@ -15,15 +15,23 @@ blocks:
           title: L4 Code — Diff reader
           caption: "The main types, traits and functions of Diff reader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: rd, at: [0, 0], name: "DiffReader", stereotype: "struct", methods: ["+ read(mode: &Mode, exclude: &GlobSet): Result<Vec<FileChange>>"]}
-            - {id: src, at: [0, 1], name: "DiffSource", stereotype: "trait · port", methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
-            - {id: git, at: [1, 1], name: "GitDiffSource", stereotype: "struct · adapter", methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
-            - {id: patch, at: [1, 2], name: "PatchDiffSource", stereotype: "struct · adapter", fields: ["file or stdin"], methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}
-            - {id: fc, at: [1, 0], name: "FileChange", stereotype: "struct", fields: ["+ path: PathBuf", "+ changed: Vec<LineRange>", "+ whole_file: bool"]}
-            - {id: lr, at: [2, 0], name: "LineRange", stereotype: "struct", fields: ["+ start: u32", "+ end: u32"]}
+            - {id: gw, at: [0, 0], name: "DiffGateway", stereotype: "struct · primary adapter", methods: ["+ read(request: &DiffRequest): Result<Vec<ChangedFileView>, DiffError>"]}
+            - {id: rd, at: [0, 1], name: "ReadChanges", stereotype: "struct · use case", methods: ["+ read(cwd: &Path, mode: &DiffMode, exclude: &[String]): Result<Vec<ChangedFile>, DiffFailure>"]}
+            - {id: src, at: [1, 0], name: "DiffSource", stereotype: "trait · port", methods: ["+ diff(cwd: &Path, mode: &DiffMode): Result<SourceDiff, DiffFailure>"]}
+            - {id: txt, at: [1, 2], name: "TextSource", stereotype: "trait · port", methods: ["+ text(revision: &Revision, path: &str): Result<Option<Vec<u8>>, DiffFailure>"]}
+            - {id: git, at: [2, 0], name: "GitDiffSource", stereotype: "struct · adapter", fields: ["runs git diff, git show, git ls-files"]}
+            - {id: patch, at: [2, 1], name: "PatchDiffSource", stereotype: "struct · adapter", fields: ["a diff file or the stdin text, no git"]}
+            - {id: gtxt, at: [2, 2], name: "GitTextSource", stereotype: "struct · adapter", fields: ["git show for a commit or the index, the disk for the working tree"]}
+            - {id: ud, at: [1, 1], name: "UnifiedDiff", stereotype: "struct", methods: ["+ parse(text: &str): UnifiedDiff"]}
+            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool"]}
+            - {id: rev, at: [3, 2], name: "Revision", stereotype: "enum", fields: ["Commit", "Index", "WorkingTree"]}
           rels:
+            - {from: "gw", to: "rd", type: "depends", text: "calls"}
             - {from: "rd", to: "src", type: "depends", text: "asks"}
+            - {from: "rd", to: "txt", type: "depends", text: "reads text"}
+            - {from: "rd", to: "ud", type: "depends", text: "parses"}
+            - {from: "rd", to: "cf", type: "depends", text: "returns"}
             - {from: "git", to: "src", type: "realizes"}
             - {from: "patch", to: "src", type: "realizes"}
-            - {from: "rd", to: "fc", type: "depends", text: "returns"}
-            - {from: "fc", to: "lr", type: "composes"}
+            - {from: "gtxt", to: "txt", type: "realizes"}
+            - {from: "txt", to: "rev", type: "depends", text: "at"}

@@ -13,4 +13,6 @@ pub struct CliIo {
     pub stderr: Box<dyn Write>,
     /// Whether stderr is a terminal, for the colour choice.
     pub stderr_is_terminal: bool,
+    /// Whether stdout is a terminal, for the colour of the dry run listing.
+    pub stdout_is_terminal: bool,
 }

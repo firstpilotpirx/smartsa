@@ -1,0 +1,178 @@
+@code_pieces @e2e
+Feature: Code pieces and the dry run
+
+  Rule: Changed lines per mode
+
+    Scenario: The branch is checked against its base
+      Given a git repository whose branch left the base branch main and then changed one method in a new commit
+      And an uncommitted change to another method
+      When the user asks for a dry run with no check mode
+      Then the output lists the method changed in the commit
+      And the output does not list the method changed only in the working tree
+
+    Scenario: Two refs are checked
+      Given a git repository with three commits, each changing a different method
+      When the user asks for a dry run of the range from the first commit to the third
+      Then the output lists the methods changed by the second and third commits
+      And the output does not list the method changed by the first commit
+
+    Scenario: Uncommitted changes are checked
+      Given a git repository with one staged change and one unstaged change, each to a different method
+      When the user asks for a dry run of the uncommitted changes
+      Then the output lists both methods
+
+    Scenario: Staged changes are checked alone
+      Given a git repository with one staged change and one unstaged change, each to a different method
+      When the user asks for a dry run of the staged changes
+      Then the output lists only the method with the staged change
+
+    Scenario: Unstaged changes are checked alone
+      Given a git repository with one staged change and one unstaged change, each to a different method
+      When the user asks for a dry run of the unstaged changes
+      Then the output lists only the method with the unstaged change
+
+    Scenario: The last commit is checked
+      Given a git repository whose last two commits each change a different method
+      When the user asks for a dry run of the last commit
+      Then the output lists only the method changed by the last commit
+
+    Scenario: A ready diff file is checked
+      Given a git repository and a unified diff file that changes one method of a file in the working tree
+      When the user asks for a dry run of that diff file
+      Then the output lists that method
+
+    Scenario: A diff from standard input is checked
+      Given a git repository and a unified diff that changes one method of a file in the working tree
+      When the user asks for a dry run with that diff on standard input
+      Then the output lists that method
+
+    Scenario: Every file is checked
+      Given a git repository with no changes and two tracked files of one method each
+      When the user asks for a dry run of every file
+      Then the output lists both methods
+
+  Rule: A deletion marks the line above it
+
+    Scenario: A removed line marks its method
+      Given a git repository whose last commit only removed one line from inside a method
+      When the user asks for a dry run of the last commit
+      Then the output lists that method
+
+  Rule: Files that are not checked
+
+    Scenario: An excluded file is dropped
+      Given a git repository whose settings exclude the folder generated
+      And a commit that changes a method in a file under generated and a method in another file
+      When the user asks for a dry run of the last commit
+      Then the output lists only the method in the other file
+
+    Scenario: A file of another language is dropped
+      Given a git repository whose last commit changes a Kotlin file and a Go file
+      When the user asks for a dry run of the last commit
+      Then the output lists only pieces of the Go file
+
+    Scenario: A deleted file is dropped
+      Given a git repository whose last commit deletes a Java file
+      When the user asks for a dry run of the last commit
+      Then the output lists no piece of that file
+
+  Rule: Pieces at four scopes
+
+    Scenario: A changed method is cut whole in each language
+      Given a git repository with one Java, Go, Rust, Python and TypeScript file, each with two methods
+      And a commit that changes one line inside the first method of each file
+      When the user asks for a dry run of the last commit with a method rule for all five languages
+      Then the output lists the first method of each file from its first line to its last line
+      And the output lists no second method
+
+    Scenario: A changed class and file are pieces
+      Given a git repository whose last commit changes one line inside a method of a Java class
+      When the user asks for a dry run of the last commit with a class rule and a file rule for Java
+      Then the output lists the class from its first line to its last line with the class rule
+      And the output lists the whole file with the file rule
+
+  Rule: A piece holds its doc comment and annotations
+
+    Scenario: A skip regex sees the annotation
+      Given a method rule for Java whose skip regex matches the annotation Cacheable
+      And a git repository whose last commit changes a Java method with that annotation above it
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair of that method with the rule
+
+  Rule: Every-file mode cuts everything
+
+    Scenario: Every-file mode makes no diff pieces
+      Given a git repository with one tracked Rust file of two functions
+      When the user asks for a dry run of every file with a method rule and a diff rule for Rust
+      Then the output lists both functions with the method rule
+      And the output lists no pair with the diff rule
+
+  Rule: A rule fits a piece only when every filter passes
+
+    Scenario: The name regex picks the method
+      Given a git repository whose last commit changes the Go methods GetUser and SaveUser
+      And a method rule for Go whose name regex matches names that start with Get
+      When the user asks for a dry run of the last commit
+      Then the output pairs the rule with GetUser only
+
+  Rule: Rules chosen for the run
+
+    Scenario: Only the named rule runs
+      Given a git repository whose last commit changes a Go method that two method rules fit
+      When the user asks for a dry run of the last commit with only the first rule
+      Then the output pairs the method with the first rule only
+
+  Rule: Dry run output
+
+    Scenario: The pairs and the call count are listed
+      Given a git repository whose last commit changes one Go method
+      And two method rules for Go that fit it, the second with 3 votes
+      When the user asks for a dry run of the last commit
+      Then the output lists the file path, then one line per rule with the method's line range and name
+      And the summary line reads 2 pairs, 4 model calls, 3 pieces and 1 file
+      And the run exits with code 0
+
+    Scenario: Nothing changed
+      Given a git repository with no uncommitted changes
+      When the user asks for a dry run of the uncommitted changes
+      Then the summary line reads 0 pairs, 0 model calls, 0 pieces and 0 files
+      And the run exits with code 0
+
+  Rule: Dry run colour
+
+    Scenario: Piped dry run output has no colour
+      Given a git repository whose last commit changes one Go method
+      When the user asks for a dry run of the last commit with the output sent to a file
+      Then the output holds no colour codes
+
+    Scenario: Dry run colour can be forced
+      Given a git repository whose last commit changes one Go method
+      When the user asks for a dry run of the last commit with colour set to always and the output sent to a file
+      Then the output holds colour codes
+
+  Rule: A dry run that cannot read the code fails
+
+    Scenario: Outside a git repository the dry run fails
+      Given a folder with a valid settings file that is not a git repository
+      When the user asks for a dry run
+      Then the run fails with exit code 2
+      And the error output says the folder is not a git repository and has a hint line
+
+    Scenario: A diff file needs no git repository
+      Given a folder with a valid settings file that is not a git repository
+      And a unified diff file that changes one method of a file in that folder
+      When the user asks for a dry run of that diff file
+      Then the output lists that method
+      And the run exits with code 0
+
+    Scenario: An unknown base fails
+      Given a git repository with no branch named develop
+      When the user asks for a dry run of the branch against develop
+      Then the run fails with exit code 2
+      And the error output names develop and has a hint line
+
+    Scenario: A bad regex fails
+      Given a git repository whose settings file holds a rule N01 with a name regex that does not compile
+      When the user asks for a dry run
+      Then the run fails with exit code 2
+      And the error output names the rule N01 and its name regex key and has a hint line

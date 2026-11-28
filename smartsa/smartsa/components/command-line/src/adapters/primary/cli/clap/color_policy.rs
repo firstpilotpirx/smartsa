@@ -1,18 +1,14 @@
 use std::collections::BTreeMap;
 
-/// Whether the error output is coloured, decided from the raw arguments,
-/// the environment and whether stderr is a terminal — never from the
-/// settings file, which may be the broken part.
+/// Whether an output stream is coloured, decided from the raw arguments,
+/// the environment and whether that stream (stderr or stdout) is a
+/// terminal — never from the settings file, which may be the broken part.
 ///
 /// The colour option (`--color`, `--no-color`, the last one wins) beats
 /// `SMARTSA_COLOR`; `auto` in either falls through to `NO_COLOR` (off),
 /// `FORCE_COLOR=1` (on), `TERM=dumb` (off) and finally the terminal check.
 #[must_use]
-pub fn use_color(
-    args: &[String],
-    env: &BTreeMap<String, String>,
-    stderr_is_terminal: bool,
-) -> bool {
+pub fn use_color(args: &[String], env: &BTreeMap<String, String>, is_terminal: bool) -> bool {
     let var = |name: &str| env.get(name).map(String::as_str);
     let chosen = option_choice(args).or_else(|| var("SMARTSA_COLOR").and_then(forced));
     if let Some(on) = chosen {
@@ -27,7 +23,7 @@ pub fn use_color(
     if var("TERM") == Some("dumb") {
         return false;
     }
-    stderr_is_terminal
+    is_terminal
 }
 
 /// The last colour option: `Some(on)` for `always`/`never`/`--no-color`,

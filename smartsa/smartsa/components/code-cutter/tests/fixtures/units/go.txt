@@ -1,0 +1,24 @@
+package shop
+
+// Shop sells.
+type Shop struct {
+	items int
+}
+
+// Total sums.
+func (s *Shop) Total(a int) int {
+	add := func(b int) int {
+		return b + 1
+	}
+	return add(a)
+}
+
+func Refund(a int) int {
+	return a - 1
+}
+
+type (
+	Priced interface {
+		Price() int
+	}
+)

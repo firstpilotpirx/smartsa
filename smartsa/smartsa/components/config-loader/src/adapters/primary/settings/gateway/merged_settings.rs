@@ -1,3 +1,4 @@
+use super::rule_view::{LineLimitView, RuleView};
 use crate::core::application::loaded::Loaded;
 use crate::core::domain::color_choice::ColorChoice;
 use crate::core::domain::fail_on::FailOn;
@@ -51,5 +52,28 @@ impl MergedSettings {
     #[must_use]
     pub fn rule_ids(&self) -> Vec<String> {
         self.loaded.config.rule_ids()
+    }
+
+    /// `settings.exclude_paths`: the globs of files no mode checks.
+    #[must_use]
+    pub fn exclude_paths(&self) -> Vec<String> {
+        self.loaded.config.settings.exclude_paths.clone()
+    }
+
+    /// `settings.lines`: the shared size limit of a piece.
+    #[must_use]
+    pub fn lines(&self) -> LineLimitView {
+        self.loaded.config.settings.lines.into()
+    }
+
+    /// Every rule in file order.
+    #[must_use]
+    pub fn rules(&self) -> Vec<RuleView> {
+        self.loaded
+            .config
+            .rules
+            .iter()
+            .map(RuleView::from)
+            .collect()
     }
 }

@@ -8,8 +8,10 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+code-cutter = { workspace = true }
 command-line = { workspace = true }
 config-loader = { workspace = true }
+diff-reader = { workspace = true }
 
 [lints]
 workspace = true

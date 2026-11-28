@@ -35,13 +35,12 @@ blocks:
             - {from: ci, to: cmd, text: runs, tech: CLI}
             - {from: cmd, to: cfg, text: settings and rules}
             - {from: cmd, to: diff, text: mode}
-            - {from: diff, to: cut, text: changed lines}
+            - {from: diff, to: cut, text: "changed files, lines and text"}
             - {from: cut, to: sel, text: pieces}
             - {from: sel, to: chk, text: "piece + rule pairs"}
             - {from: chk, to: rep, text: findings}
             - {from: cfg, to: git, text: reads smartsa.yaml, tech: file}
-            - {from: diff, to: git, text: reads the diff, tech: git}
-            - {from: cut, to: git, text: reads file text, tech: "git, files"}
+            - {from: diff, to: git, text: "reads the diff and file text", tech: "git, files"}
             - {from: chk, to: llm, text: one question per pair, tech: "HTTP, OpenAI-compatible API"}
             - {from: chk, to: cache, text: "reads, writes verdicts", tech: file}
       - kind: table
@@ -49,7 +48,7 @@ blocks:
         rows:
           - ["Command line", "parses the mode (branch, refs, uncommitted, staged, unstaged, last commit, file or stdin, all code) and the flags; runs the steps; sets the exit code 0, 1 or 2", "—"]
           - ["Config loader", "reads smartsa.yaml and checks its fields", "—"]
-          - ["Diff reader", "gets the changed files and lines for the chosen mode; drops exclude_paths", "1, 2"]
+          - ["Diff reader", "gets the changed files and lines for the chosen mode and the text of the checked revision; drops exclude_paths", "1, 2"]
           - ["Code cutter", "finds each file's language; cuts the changed methods out whole", "2, 3"]
           - ["Rule selector", "picks the rules for each piece: enabled, scope, language set, paths, lines, name and body regexes, skip regex", "4"]
           - ["Rule checker", "builds the prompt from the template; asks the LLM as many times as votes says and takes the majority; parses the JSON; drops a finding whose quote is not in the piece or not on changed lines; uses the result cache", "5, 6, 7"]

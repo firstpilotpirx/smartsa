@@ -1,0 +1,22 @@
+//! Slice scenarios of the code-pieces capability for the rule selector: the
+//! gateway and the real core over pieces and rules in memory.
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unwrap_used,
+    reason = "test code: a failed step is a panic"
+)]
+#![allow(
+    clippy::needless_pass_by_value,
+    reason = "cucumber step parameters are owned values"
+)]
+
+mod steps;
+
+#[macro_use]
+#[path = "../../../test-support/features_main.rs"]
+mod features_main;
+
+use steps::world::SelectWorld;
+
+features_main!(SelectWorld, "slice");

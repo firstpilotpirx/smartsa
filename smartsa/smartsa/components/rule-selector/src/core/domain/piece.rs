@@ -1,0 +1,28 @@
+/// What the filters read of one piece of code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Piece {
+    /// Repository-relative, with `/`.
+    pub path: String,
+    /// A config language id: `go`, `java`, `python`, `rust`, `typescript`.
+    pub language: String,
+    /// `method`, `class`, `file` or `diff`.
+    pub scope: String,
+    pub name: String,
+    pub text: String,
+    pub first_line: u32,
+    pub last_line: u32,
+}
+
+impl Piece {
+    /// The number of lines from the first to the last, both included.
+    #[must_use]
+    pub fn line_count(&self) -> u32 {
+        self.last_line
+            .saturating_sub(self.first_line)
+            .saturating_add(1)
+    }
+}
+
+#[cfg(test)]
+#[path = "piece_test.rs"]
+mod piece_test;

@@ -1,0 +1,161 @@
+use super::file_diff::{FileDiff, FileStatus};
+use super::line_range::LineRange;
+
+const OLD_FILE: &str = "--- ";
+const NEW_FILE: &str = "+++ ";
+const HUNK: &str = "@@ ";
+const BINARY: &str = "Binary files ";
+const FILE_HEADER: &str = "diff ";
+const DEV_NULL: &str = "/dev/null";
+const OLD_PREFIX: &str = "a/";
+const NEW_PREFIX: &str = "b/";
+
+/// A unified diff as its files with their changed lines.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnifiedDiff {
+    pub files: Vec<FileDiff>,
+}
+
+impl UnifiedDiff {
+    /// Reads the files of `text` in diff order: the new path of each
+    /// `+++` line (the old one for `+++ /dev/null`), `Binary files … differ`
+    /// lines, and the new-side lines of each `@@` hunk. A file with no `+++`
+    /// line and no binary line (a pure rename or mode change) is not listed.
+    #[must_use]
+    pub fn parse(text: &str) -> Self {
+        let mut parser = Parser::default();
+        text.lines().for_each(|line| parser.line(line));
+        let mut files = parser.files;
+        for file in &mut files {
+            file.lines.sort_unstable();
+            file.lines.dedup();
+        }
+        Self { files }
+    }
+}
+
+/// The parse state: the files so far, the old path of the file being read
+/// and the hunk lines still to come on each side.
+#[derive(Default)]
+struct Parser {
+    files: Vec<FileDiff>,
+    old_path: Option<String>,
+    old_left: u32,
+    new_left: u32,
+}
+
+impl Parser {
+    fn line(&mut self, line: &str) {
+        if self.old_left > 0 || self.new_left > 0 {
+            self.body(line);
+        } else if let Some(rest) = line.strip_prefix(OLD_FILE) {
+            self.old_path = Some(path_of(rest, OLD_PREFIX));
+        } else if let Some(rest) = line.strip_prefix(NEW_FILE) {
+            let file = new_file(rest, self.old_path.take());
+            self.files.push(file);
+        } else if let Some(rest) = line.strip_prefix(HUNK) {
+            self.hunk(rest);
+        } else if let Some(rest) = line.strip_prefix(BINARY) {
+            self.files.extend(binary_file(rest));
+        } else if line.starts_with(FILE_HEADER) {
+            self.old_path = None;
+        }
+    }
+
+    /// A line inside a hunk: counts it against the side it belongs to.
+    fn body(&mut self, line: &str) {
+        match line.as_bytes().first() {
+            Some(b'-') => self.old_left = self.old_left.saturating_sub(1),
+            Some(b'+') => self.new_left = self.new_left.saturating_sub(1),
+            Some(b'\\') => {}
+            _ => {
+                self.old_left = self.old_left.saturating_sub(1);
+                self.new_left = self.new_left.saturating_sub(1);
+            }
+        }
+    }
+
+    fn hunk(&mut self, rest: &str) {
+        let Some(header) = HunkHeader::parse(rest) else {
+            return;
+        };
+        self.old_left = header.old_count;
+        self.new_left = header.new_count;
+        if let Some(file) = self.files.last_mut() {
+            let range = LineRange::from_hunk(header.new_start, header.new_count);
+            file.lines.extend(range.lines());
+        }
+    }
+}
+
+/// The numbers of `@@ -a,b +c,d @@`; a missing count is 1.
+struct HunkHeader {
+    old_count: u32,
+    new_start: u32,
+    new_count: u32,
+}
+
+impl HunkHeader {
+    fn parse(rest: &str) -> Option<Self> {
+        let mut parts = rest.split_whitespace();
+        let old = parts.next()?.strip_prefix('-')?;
+        let new = parts.next()?.strip_prefix('+')?;
+        let (_, old_count) = side(old)?;
+        let (new_start, new_count) = side(new)?;
+        Some(Self {
+            old_count,
+            new_start,
+            new_count,
+        })
+    }
+}
+
+fn side(text: &str) -> Option<(u32, u32)> {
+    match text.split_once(',') {
+        Some((start, count)) => Some((start.parse().ok()?, count.parse().ok()?)),
+        None => Some((text.parse().ok()?, 1)),
+    }
+}
+
+/// The path of a `---` or `+++` line: up to a tab (a timestamp follows),
+/// without the git prefix of that side.
+fn path_of(rest: &str, prefix: &str) -> String {
+    let path = rest.split('\t').next().unwrap_or_default().trim_end();
+    path.strip_prefix(prefix).unwrap_or(path).to_owned()
+}
+
+fn new_file(rest: &str, old_path: Option<String>) -> FileDiff {
+    let path = path_of(rest, NEW_PREFIX);
+    if path == DEV_NULL {
+        FileDiff {
+            path: old_path.unwrap_or_default(),
+            status: FileStatus::Deleted,
+            lines: Vec::new(),
+        }
+    } else {
+        FileDiff {
+            path,
+            status: FileStatus::Changed,
+            lines: Vec::new(),
+        }
+    }
+}
+
+/// The file of `a/<old> and b/<new> differ`.
+fn binary_file(rest: &str) -> Option<FileDiff> {
+    let (old, new) = rest.strip_suffix(" differ")?.rsplit_once(" and ")?;
+    let (path, status) = if new == DEV_NULL {
+        (path_of(old, OLD_PREFIX), FileStatus::Deleted)
+    } else {
+        (path_of(new, NEW_PREFIX), FileStatus::Binary)
+    };
+    Some(FileDiff {
+        path,
+        status,
+        lines: Vec::new(),
+    })
+}
+
+#[cfg(test)]
+#[path = "unified_diff_test.rs"]
+mod unified_diff_test;

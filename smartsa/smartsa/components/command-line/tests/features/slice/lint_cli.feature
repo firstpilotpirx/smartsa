@@ -36,7 +36,7 @@ Feature: The smartsa command line
     Scenario: Version is printed
       Given a folder with no settings file
       When the user asks for the version
-      Then the output is the name smartsa and the version 0.1.0
+      Then the output is the name smartsa and the version of the release
       And the run exits with code 0
 
   Rule: Failed run output

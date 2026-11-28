@@ -1,0 +1,23 @@
+[package]
+name = "rule-selector"
+description = "The smartsa rule selector: the rules whose filters all pass for each piece of code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+regex.workspace = true
+globset.workspace = true
+
+[dev-dependencies]
+cucumber.workspace = true
+futures.workspace = true
+
+[[test]]
+name = "slice_features"
+harness = false

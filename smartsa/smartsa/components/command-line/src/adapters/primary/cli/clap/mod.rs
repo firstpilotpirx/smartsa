@@ -3,6 +3,7 @@ pub mod cli;
 pub mod cli_io;
 pub mod color_arg;
 pub mod color_policy;
+pub mod dry_run_output;
 pub mod error_output;
 pub mod fail_on_arg;
 pub mod format_arg;

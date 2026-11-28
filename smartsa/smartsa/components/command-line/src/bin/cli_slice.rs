@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use command_line::RunCheck;
+use command_line::test_support::fixture_code::FixtureCode;
 use command_line::test_support::fixture_settings_source::FixtureSettingsSource;
 use command_line::test_support::process_run::process_run;
 
@@ -15,6 +16,9 @@ fn main() -> std::process::ExitCode {
         .ok()
         .and_then(|path| std::fs::read_to_string(path).ok());
     let source = FixtureSettingsSource::from_text(text.as_deref());
-    let use_case = RunCheck::new(Arc::new(source));
+    let use_case = RunCheck::new(
+        Arc::new(source),
+        FixtureCode::from_text(text.as_deref()).ports(),
+    );
     std::process::ExitCode::from(process_run(&use_case))
 }

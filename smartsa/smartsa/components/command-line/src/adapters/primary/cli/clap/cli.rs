@@ -158,6 +158,7 @@ impl Cli {
             verbose: self.verbose,
             cwd,
             env,
+            stdin: String::new(),
         }
     }
 

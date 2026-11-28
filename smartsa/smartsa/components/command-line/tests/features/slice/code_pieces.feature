@@ -1,0 +1,32 @@
+@code_pieces @slice
+Feature: Code pieces on the command line
+
+  Rule: Dry run output
+
+    Scenario: The pairs and the call count are listed
+      Given a git repository whose last commit changes one Go method
+      And two method rules for Go that fit it, the second with 3 votes
+      When the user asks for a dry run of the last commit
+      Then the output lists the file path, then one line per rule with the method's line range and name
+      And the summary line reads 2 pairs, 4 model calls, 3 pieces and 1 file
+      And the run exits with code 0
+
+    Scenario: Nothing changed
+      Given a git repository with no uncommitted changes
+      When the user asks for a dry run of the uncommitted changes
+      Then the summary line reads 0 pairs, 0 model calls, 0 pieces and 0 files
+      And the run exits with code 0
+
+  Rule: Dry run colour
+
+    Scenario: Piped dry run output has no colour
+      Given a git repository whose last commit changes one Go method
+      And two method rules for Go that fit it, the second with 3 votes
+      When the user asks for a dry run of the last commit with the output sent to a file
+      Then the output holds no colour codes
+
+    Scenario: Dry run colour can be forced
+      Given a git repository whose last commit changes one Go method
+      And two method rules for Go that fit it, the second with 3 votes
+      When the user asks for a dry run of the last commit with colour set to always and the output sent to a file
+      Then the output holds colour codes

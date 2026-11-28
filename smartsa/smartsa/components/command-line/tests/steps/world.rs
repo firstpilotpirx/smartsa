@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
+use command_line::test_support::fixture_code::FixtureCode;
 use command_line::test_support::fixture_settings_source::FixtureSettingsSource;
 use command_line::{CliIo, RunCheck, run};
 use tempfile::TempDir;
@@ -109,9 +110,13 @@ impl CliWorld {
             stdout: Box::new(stdout.clone()),
             stderr: Box::new(stderr.clone()),
             stderr_is_terminal: false,
+            stdout_is_terminal: false,
         };
         let source = FixtureSettingsSource::from_text(self.fixture.as_deref());
-        let use_case = RunCheck::new(Arc::new(source));
+        let use_case = RunCheck::new(
+            Arc::new(source),
+            FixtureCode::from_text(self.fixture.as_deref()).ports(),
+        );
         let argv = std::iter::once("smartsa".to_owned())
             .chain(self.args.iter().cloned())
             .map(Into::into)

@@ -75,3 +75,36 @@ pub fn core_violations(crate_dir: &Path) -> io::Result<Vec<String>> {
     }
     Ok(violations)
 }
+
+/// Every file under `<crate_dir>/src/core/` whose text holds `needle`.
+#[allow(dead_code, reason = "only crates with an extra purity rule call it")]
+pub fn core_files_holding(crate_dir: &Path, needle: &str) -> io::Result<Vec<String>> {
+    let mut files = Vec::new();
+    rust_files(&crate_dir.join("src/core"), &mut files)?;
+    files.sort();
+    let mut found = Vec::new();
+    for file in files {
+        if fs::read_to_string(&file)?.contains(needle) {
+            found.push(file.display().to_string());
+        }
+    }
+    Ok(found)
+}
+
+/// The purity test every component crate's `arch_test.rs` runs.
+#[macro_export]
+macro_rules! core_purity_test {
+    () => {
+        #[test]
+        fn core_imports_no_framework_decoder_colour_or_process() -> std::io::Result<()> {
+            let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+            let violations = core_purity::core_violations(crate_dir)?;
+            assert!(
+                violations.is_empty(),
+                "core files import banned paths:\n{}",
+                violations.join("\n")
+            );
+            Ok(())
+        }
+    };
+}

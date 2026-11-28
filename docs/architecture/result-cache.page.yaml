@@ -2,14 +2,14 @@ title: "Result cache — store and schema"
 template: board
 parent: "overview.page.yaml"
 review: true
-sub: "Proposal: where the verdicts are kept, the table, the key"
+sub: "where the verdicts are kept, the table, the key"
 blocks:
   - kind: box
     title: "Store"
-    text: "Proposal: SQLite, one file at <cache_dir>/verdicts.sqlite, opened through sqlx; the schema is created by sqlx migrate on the first run. This is the kit's pick for an embedded store in Rust. WAL mode lets several parallel calls write at once."
+    text: "SQLite, one file at <cache_dir>/verdicts.sqlite, opened through sqlx; the schema is created by sqlx migrate on the first run. This is the kit's pick for an embedded store in Rust. WAL mode lets several parallel calls write at once."
     blocks:
       - kind: table
-        columns: ["Need", "SQLite (proposed)", "A plain file (JSON lines)"]
+        columns: ["Need", "SQLite (chosen)", "A plain file (JSON lines)"]
         rows:
           - ["Look up one key", "an index, fast at any size", "read the whole file at start"]
           - ["Write while calls run in parallel", "safe (WAL)", "needs its own lock"]
@@ -23,7 +23,7 @@ blocks:
         notation: er
         source: |
           title: Result cache schema
-          caption: "Proposal: one table; the row keeps the model's parsed answer, not the finding, so the quote check runs again on every hit."
+          caption: "one table; the row keeps the model's parsed answer, not the finding, so the quote check runs again on every hit."
           entities:
             - id: verdict
               at: [0, 0]

@@ -29,7 +29,7 @@ blocks:
             - {id: chk, at: [2, 3], name: Rule checker, tech: Component, text: "builds the prompt, asks the LLM, votes, checks the quote", href: ../modules/rule-checker/overview.page.yaml}
             - {id: llm, at: [2, 4], type: external, name: LLM server, text: "local or cloud"}
             - {id: git, at: [3, 1], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
-            - {id: cache, at: [3, 3], type: cylinder, name: Result cache, tech: "Container · file or SQLite", text: "verdicts by hash of piece + rule + model", href: result-cache.page.yaml}
+            - {id: cache, at: [3, 3], type: cylinder, name: Result cache, tech: "Container · SQLite", text: "verdicts by hash of piece + rule + model", href: result-cache.page.yaml}
           links:
             - {from: dev, to: cmd, text: runs, tech: CLI}
             - {from: ci, to: cmd, text: runs, tech: CLI}

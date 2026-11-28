@@ -13,7 +13,7 @@ blocks:
         notation: class
         source: |
           title: L4 Code — Rule selector
-          caption: "Proposal: the main types, traits and functions of Rule selector, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          caption: "The main types, traits and functions of Rule selector, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: rs, at: [0, 0], name: "RuleSelector", stereotype: "struct", fields: ["- rules: Vec<CompiledRule>"], methods: ["+ new(rules: &[Rule]): Result<Self>", "+ select(piece: &Piece): Vec<Check>"]}
             - {id: cr, at: [0, 1], name: "CompiledRule", stereotype: "struct", fields: ["+ rule: Rule", "+ sets: Vec<CompiledSet>"], methods: ["+ applies(piece: &Piece): bool"]}

@@ -13,7 +13,7 @@ blocks:
         notation: class
         source: |
           title: L4 Code — Diff reader
-          caption: "Proposal: the main types, traits and functions of Diff reader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          caption: "The main types, traits and functions of Diff reader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: rd, at: [0, 0], name: "DiffReader", stereotype: "struct", methods: ["+ read(mode: &Mode, exclude: &GlobSet): Result<Vec<FileChange>>"]}
             - {id: src, at: [0, 1], name: "DiffSource", stereotype: "trait · port", methods: ["+ changes(mode: &Mode): Result<Vec<FileChange>>"]}

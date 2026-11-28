@@ -22,7 +22,7 @@ blocks:
             - {id: cli, at: [1, 1], name: smartsa CLI, tech: "Rust · clap", text: "one binary: picks rules, asks the LLM, prints the report", href: smartsa-cli.page.yaml}
             - {id: llm, at: [1, 2], type: external, name: LLM server, text: "local or cloud"}
             - {id: git, at: [2, 0], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
-            - {id: cache, at: [2, 1], type: cylinder, name: Result cache, tech: "file or SQLite, not decided", text: "key: hash of piece + rule + model; value: the verdict", href: result-cache.page.yaml}
+            - {id: cache, at: [2, 1], type: cylinder, name: Result cache, tech: "SQLite", text: "key: hash of piece + rule + model; value: the verdict", href: result-cache.page.yaml}
           groups:
             - {title: SmartSA, members: [cli, cache]}
           links:
@@ -35,4 +35,4 @@ blocks:
         columns: ["Container", "Kind", "Tech", "Does"]
         rows:
           - ["smartsa CLI", "app (one binary, runs and exits)", "Rust, clap", "reads the diff and code, cuts pieces, picks rules, asks the LLM, checks quotes, prints the report, sets the exit code"]
-          - ["Result cache", "store, ours", "file or SQLite, not decided", "skips a piece + rule pair already checked with the same model, so an unchanged method is not asked again"]
+          - ["Result cache", "store, ours", "SQLite (sqlx)", "skips a piece + rule pair already checked with the same model, so an unchanged method is not asked again"]

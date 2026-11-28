@@ -12,26 +12,25 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 - [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
 - [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
   - [ ] L3 Component — smartsa CLI — dialogue — [smartsa-cli](architecture/smartsa-cli.page.yaml)
-    - [ ] L4 Code — Command line — dialogue — [command-line](modules/command-line/overview.page.yaml)
-    - [ ] L4 Code — Config loader — dialogue — [config-loader](modules/config-loader/overview.page.yaml)
-    - [ ] L4 Code — Diff reader — dialogue — [diff-reader](modules/diff-reader/overview.page.yaml)
-    - [ ] L4 Code — Code cutter — dialogue — [code-cutter](modules/code-cutter/overview.page.yaml)
-    - [ ] L4 Code — Rule selector — dialogue — [rule-selector](modules/rule-selector/overview.page.yaml)
-    - [ ] L4 Code — Rule checker — dialogue — [rule-checker](modules/rule-checker/overview.page.yaml)
-    - [ ] L4 Code — Report writer — dialogue — [report-writer](modules/report-writer/overview.page.yaml)
+    - [x] L4 Code — Command line — [command-line](modules/command-line/overview.page.yaml)
+    - [x] L4 Code — Config loader — [config-loader](modules/config-loader/overview.page.yaml)
+    - [x] L4 Code — Diff reader — [diff-reader](modules/diff-reader/overview.page.yaml)
+    - [x] L4 Code — Code cutter — [code-cutter](modules/code-cutter/overview.page.yaml)
+    - [x] L4 Code — Rule selector — [rule-selector](modules/rule-selector/overview.page.yaml)
+    - [x] L4 Code — Rule checker — [rule-checker](modules/rule-checker/overview.page.yaml)
+    - [x] L4 Code — Report writer — [report-writer](modules/report-writer/overview.page.yaml)
     - [x] Input and output — [cli-io](architecture/cli-io.page.yaml)
+  - [x] Result cache — [result-cache](architecture/result-cache.page.yaml)
 
 ## To discuss
 
-1. Go and Rust language sets for the 10 start rules: their regexes and examples
-2. Run time budget: how long one run may take on a typical diff
-3. Scopes in v1: method only, or also class and file
-4. Result cache store: a plain file or SQLite
+1. Go and Rust language sets for each of the 10 start rules (Java, TypeScript and Python sets exist): regexes and examples, so every rule runs on all five languages
 
 ## Later, not now
 
 - Post findings as review comments on GitHub PRs and GitLab MRs (a later version)
 - Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer
+- Run time budget: measured on real runs later
 
 ## Decisions
 
@@ -54,6 +53,12 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — L3 of the smartsa CLI: command line, config loader, diff reader, code cutter, rule selector, rule checker (calls the LLM and the cache), report writer (L3 Component — smartsa CLI)
 
 2026-11-28 — Input and output: settings layers default < smartsa.yaml < SMARTSA_* env < flag, --set for any key; LLM by llm_url (OpenAI-compatible), API key only from an env variable; mode flags, no flag = branch against base; report to stdout, progress and errors to stderr; new settings llm_url, llm_api_key_env, llm_timeout_seconds, llm_retries, parallel, base, fail_on, color, cache, cache_dir (Input and output)
+2026-11-28 — Each of the 10 start rules runs on all five languages: Java, Go, Rust, TypeScript, Python (Rules)
+2026-11-28 — Run time budget: not set now, measured later (Rules)
+2026-11-28 — Scopes in v1: all of them: a fragment of changed lines inside a method (diff), a method or function, a class, a file (Code cutter)
+2026-11-28 — Code cutter parses with tree-sitter, one grammar per language (Code cutter)
+2026-11-28 — Result cache: SQLite through sqlx, one table verdict keyed by SHA-256 of the prompt + model + temperature + votes (Result cache)
+2026-11-28 — L4 Code of the 7 CLI components accepted (L4 Code)
 
 ## Review
 

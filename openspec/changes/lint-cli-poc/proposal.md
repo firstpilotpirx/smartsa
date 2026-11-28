@@ -32,7 +32,7 @@ smartsa is that linter. This change is its specification (the product brief): wh
   - language: J Java (Spring, JPA, Lombok), W TypeScript (React), Y Python, and new sections for Go and Rust;
   - K config and infrastructure files, with the formats of this stack (`Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json`, Maven and Gradle, Dockerfile, CI pipelines, SQL migrations and others).
 - Project rules: a user can add the team's own rules in the form "in such code X is forbidden or required, because …", with two examples.
-- The first version starts with the ten rules of `docs/smartsa.example.yaml`, on one method, whose violation almost always means a bug:
+- The first version starts with the ten rules of `docs/smartsa.example.yaml`, each with a language set for all five languages, whose violation almost always means a bug:
   - N01 a query method has a side effect;
   - D01 a doc comment contradicts the code;
   - L01 a message contradicts its condition;
@@ -43,6 +43,9 @@ smartsa is that linter. This change is its specification (the product brief): wh
   - S01 sensitive data goes into a log;
   - S03 a resource is changed without an owner or permission check;
   - T02 a test has no meaningful checks.
+- The first version cuts code at every scope: a fragment of changed lines inside a method (D), a method or function (M), a class (C) and a file (F).
+- Verdicts are cached in a local SQLite file, keyed by a hash of the prompt, the model, the temperature and the votes; the file never leaves the machine.
+- Settings come from `smartsa.yaml`, an environment variable `SMARTSA_<KEY>` overrides the file, and a command-line flag overrides both.
 - Precision is measured: run the rules on real code, label 50–100 results by hand, keep the rules above 70 % precision, rewrite the examples or the pre-filter of the rest. Groups are added one at a time, each with the same measurement; reliability-B rules start as warnings.
 - The repository is public from its first commit: no secrets, no personal data and no code or results from work or private projects go into it; examples and test fixtures use invented code and fake values only. Labeled results from private code stay outside the repository.
 
@@ -69,7 +72,6 @@ Interface: CLI.
 - Which model and size by default; proposed: decided by the precision measurement on the ten start rules.
 - Which rules go into the new Go and Rust sections; proposed: written during the research, in the same form as the other language sections.
 - Which public open-source code the precision is measured on, so the labeled results can be public; proposed: well-known open-source repositories in each of the five languages.
-- How code is cut into methods, classes and files for each language; proposed: tree-sitter, decided at design.
 - How a user adds project rules (a file in their repository); proposed: decided at design.
 - Whether the whole rule catalog lives in the specs or in a data file the specs point to; proposed: a data file in the repository, with the specs stating its required fields.
 

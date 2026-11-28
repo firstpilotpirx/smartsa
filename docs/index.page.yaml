@@ -7,16 +7,13 @@ blocks:
     source: |
       kind: focus
       text: "SmartSA: a CLI linter that asks a local LLM about code"
-      sub: "4 to discuss · 2 of 13 accepted"
+      sub: "1 to discuss · 10 of 14 accepted"
   - kind: box
     title: "To discuss"
     blocks:
       - kind: list
         items:
-          - title: "Go and Rust language sets for the 10 start rules: their regexes and examples"
-          - title: "Run time budget: how long one run may take on a typical diff"
-          - title: "Scopes in v1: method only, or also class and file"
-          - title: "Result cache store: a plain file or SQLite"
+          - title: "Go and Rust language sets for each of the 10 start rules, so every rule runs on all five languages"
   - kind: box
     title: "Later, not now"
     blocks:
@@ -24,6 +21,7 @@ blocks:
         items:
           - title: "Post findings as review comments on GitHub PRs and GitLab MRs (a later version)"
           - title: "Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer"
+          - title: "Run time budget: measured on real runs later"
   - kind: box
     title: "Data"
     blocks:

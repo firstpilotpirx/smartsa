@@ -13,7 +13,7 @@ blocks:
         notation: class
         source: |
           title: L4 Code — Report writer
-          caption: "Proposal: the main types, traits and functions of Report writer, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          caption: "The main types, traits and functions of Report writer, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: rw, at: [0, 0], name: "ReportWriter", stereotype: "trait · port", methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}
             - {id: tw, at: [1, 0], name: "TextWriter", stereotype: "struct · adapter · owo-colors", fields: ["- colors: ColorMode"], methods: ["+ write(findings: &[Finding], s: &Summary): Result<()>"]}

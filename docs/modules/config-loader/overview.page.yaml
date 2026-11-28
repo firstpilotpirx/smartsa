@@ -13,7 +13,7 @@ blocks:
         notation: class
         source: |
           title: L4 Code — Config loader
-          caption: "Proposal: the main types, traits and functions of Config loader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
+          caption: "The main types, traits and functions of Config loader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: ld, at: [0, 0], name: "ConfigLoader", stereotype: "struct", fields: ["- layers: Vec<Box<dyn ConfigLayer>>"], methods: ["+ load(): Result<Loaded, ConfigError>"]}
             - {id: lay, at: [0, 1], name: "ConfigLayer", stereotype: "trait · port", methods: ["+ origin(): Origin", "+ values(): Result<Values>"]}

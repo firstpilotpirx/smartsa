@@ -1,4 +1,10 @@
+use std::io::{self, Write};
+
+use super::report_request::ReportRequest;
+use crate::adapters::secondary::text::text_writer::TextWriter;
 use crate::core::application::decide_exit::decide_exit;
+use crate::core::application::layout::{ReportContent, layout};
+use crate::core::application::report_writer::ReportWriter;
 use crate::core::domain::fail_on::FailOn;
 use crate::core::domain::finding::Finding;
 use crate::core::domain::report_exit::ReportExit;
@@ -12,5 +18,22 @@ impl ReportGateway {
     #[must_use]
     pub fn exit(findings: &[Finding], fail_on: FailOn) -> ReportExit {
         decide_exit(findings, fail_on)
+    }
+
+    /// Writes the text report of a finished check to `out` and returns its
+    /// exit.
+    ///
+    /// # Errors
+    /// When `out` fails.
+    pub fn write(request: &ReportRequest, out: &mut dyn Write) -> io::Result<ReportExit> {
+        let content = ReportContent {
+            facts: &request.facts,
+            findings: &request.findings,
+            counts: request.counts,
+            duration: request.duration,
+            fail_on: request.fail_on,
+        };
+        TextWriter::plain().write(&layout(&content), out)?;
+        Ok(Self::exit(&request.findings, request.fail_on))
     }
 }

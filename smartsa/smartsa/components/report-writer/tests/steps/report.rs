@@ -1,8 +1,11 @@
 //! Steps of the report capability. Every name of a severity or level lives
 //! here, never in the `.feature` files.
 
+use std::collections::BTreeSet;
+use std::time::Duration;
+
 use cucumber::{given, then, when};
-use report_writer::{FailOn, ReportGateway, Severity};
+use report_writer::{FailOn, Finding, ReportGateway, Severity};
 
 use super::world::ReportWorld;
 
@@ -25,12 +28,77 @@ fn level_of(name: &str) -> FailOn {
     }
 }
 
+/// The severity as the plain report shows it.
+fn plain_label(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Error => "[error]",
+        Severity::Warning => "[warn]",
+        Severity::Hint => "[hint]",
+    }
+}
+
+fn plural(count: u64, word: &str) -> String {
+    if count == 1 {
+        format!("{count} {word}")
+    } else {
+        format!("{count} {word}s")
+    }
+}
+
+/// The line that starts the finding: `  <line>:<column>` and its severity.
+fn finding_line(lines: &[&str], finding: &Finding) -> usize {
+    let start = format!("  {}:{} ", finding.line, finding.column);
+    lines
+        .iter()
+        .position(|l| l.starts_with(&start))
+        .unwrap_or_else(|| panic!("no line starts with {start:?} in:\n{}", lines.join("\n")))
+}
+
 // ---- Given ----
 
 #[given(regex = r"^a finished check with one (error|warning|hint) and the failure level (error|warning|hint|never)$")]
 fn one_finding_and_level(world: &mut ReportWorld, severity: String, level: String) {
     world.add_finding(severity_of(&severity));
     world.fail_on = level_of(&level);
+}
+
+#[given("a finished check with two findings in one file and one finding in another file")]
+fn findings_in_two_files(world: &mut ReportWorld) {
+    // Out of order on purpose: the report sorts by path, then line.
+    world.add_finding_at(
+        "src/billing/invoice.go",
+        (15, 2),
+        Severity::Hint,
+        ("U02", "Mixed units of measurement"),
+        "timeout := 30 * time.Millisecond + retryDelaySec",
+        "milliseconds and seconds are added together",
+    );
+    world.add_finding_at(
+        "src/auth/login.rs",
+        (87, 12),
+        Severity::Warning,
+        ("C06", "Copy-paste with an incomplete replacement"),
+        "user.email = other.name",
+        "the copied line still uses name where email was meant",
+    );
+    world.add_finding_at(
+        "src/auth/login.rs",
+        (42, 5),
+        Severity::Error,
+        ("N01", "Query method with a side effect"),
+        "fn is_valid(&mut self)",
+        "the name promises a check, but the method also resets the counter",
+    );
+}
+
+#[given(regex = r"^a finished check with one error, two warnings and no hint, (\d+) model calls, (\d+) cache hits and (\d+) unchecked pairs, lasting (\d+) seconds$")]
+fn summary_check(world: &mut ReportWorld, calls: u64, cache_hits: u64, unchecked: u64, secs: u64) {
+    findings_in_two_files(world);
+    world.findings[0].severity = Severity::Warning;
+    world.counts.calls = calls;
+    world.counts.cache_hits = cache_hits;
+    world.counts.unchecked = unchecked;
+    world.duration = Duration::from_secs(secs);
 }
 
 // ---- When ----
@@ -40,10 +108,115 @@ fn exit_decided(world: &mut ReportWorld) {
     world.exit = Some(ReportGateway::exit(&world.findings, world.fail_on));
 }
 
+#[when("the report is written")]
+fn report_written(world: &mut ReportWorld) {
+    world.write();
+}
+
 // ---- Then ----
 
 #[then(regex = r"^the exit code is (\d+)$")]
 fn exit_code_is(world: &mut ReportWorld, code: i32) {
     let exit = world.exit.expect("the exit code was decided");
     assert_eq!(exit.code(), code, "the exit was {exit:?}");
+}
+
+#[then("the report starts with a header line naming smartsa, its version, the mode, the file, piece and rule counts and the model")]
+fn header_line(world: &mut ReportWorld) {
+    let facts = &world.facts;
+    let expected = format!(
+        "SmartSA {} · {} · {} · {} · {} · {}",
+        facts.version,
+        facts.mode,
+        plural(facts.files, "file"),
+        plural(facts.pieces, "piece"),
+        plural(facts.rules, "rule"),
+        facts.model
+    );
+    assert_eq!(world.lines()[0], expected);
+}
+
+#[then("each file path appears once, followed by its findings in line order")]
+fn paths_once_in_line_order(world: &mut ReportWorld) {
+    let lines = world.lines();
+    let paths: BTreeSet<&str> = world.findings.iter().map(|f| f.path.as_str()).collect();
+    let mut last_path_at = 0;
+    for path in paths {
+        let at: Vec<usize> = (0..lines.len()).filter(|&i| lines[i] == path).collect();
+        assert_eq!(at.len(), 1, "{path} is not shown once:\n{}", lines.join("\n"));
+        assert!(at[0] > last_path_at, "{path} is out of path order");
+        assert_eq!(lines[at[0] - 1], "", "no blank line before {path}");
+        last_path_at = at[0];
+        let mut own: Vec<&Finding> = world.findings.iter().filter(|f| f.path == path).collect();
+        own.sort_by_key(|f| (f.line, f.column));
+        let mut previous = at[0];
+        for finding in own {
+            let index = finding_line(&lines, finding);
+            assert!(index > previous, "finding at line {} is out of order", finding.line);
+            previous = index;
+        }
+        let next_blank = (at[0]..lines.len()).find(|&i| lines[i].is_empty()).unwrap_or(lines.len());
+        assert!(previous < next_blank, "a finding of {path} is outside its file block");
+    }
+}
+
+#[then("each finding shows its line and column, its severity, its rule id and name, its quote and its reason")]
+fn finding_parts(world: &mut ReportWorld) {
+    let lines = world.lines();
+    for finding in &world.findings {
+        let index = finding_line(&lines, finding);
+        let line = lines[index];
+        let rest = line[format!("  {}:{}", finding.line, finding.column).len()..].trim_start();
+        let label = plain_label(finding.severity);
+        assert!(rest.starts_with(label), "no {label} in {line:?}");
+        let rule = rest[label.len()..].trim_start();
+        assert_eq!(rule, format!("{}  {}", finding.rule_id, finding.rule_name));
+        assert_eq!(lines[index + 1].trim_start(), finding.quote);
+        assert_eq!(lines[index + 2].trim_start(), format!("→ {}", finding.reason));
+    }
+}
+
+#[then(regex = r"^after a separator line the summary shows (\d+) errors?, (\d+) warnings?, (\d+) hints?, (\d+) calls, (\d+) cache hits, (\d+) unchecked and the time (\S+)$")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one parameter per count the step names"
+)]
+fn summary_shows(
+    world: &mut ReportWorld,
+    errors: u64,
+    warnings: u64,
+    hints: u64,
+    calls: u64,
+    cached: u64,
+    unchecked: u64,
+    time: String,
+) {
+    let lines = world.lines();
+    let separator = lines
+        .iter()
+        .position(|l| *l == "─".repeat(60))
+        .unwrap_or_else(|| panic!("no separator line in:\n{}", lines.join("\n")));
+    assert_eq!(lines[separator - 1], "", "no blank line before the separator");
+    let files: BTreeSet<&str> = world.findings.iter().map(|f| f.path.as_str()).collect();
+    let expected = format!(
+        "[error] {}   [warn] {}   [hint] {}     {} · {} · {cached} cached · {unchecked} unchecked · {time}",
+        plural(errors, "error"),
+        plural(warnings, "warning"),
+        plural(hints, "hint"),
+        plural(files.len() as u64, "file"),
+        plural(calls, "call"),
+    );
+    assert_eq!(lines[separator + 1], expected);
+}
+
+#[then("the last line gives the exit code and the failure level that set it")]
+fn exit_line(world: &mut ReportWorld) {
+    let lines = world.lines();
+    let worst = world.findings.iter().map(|f| f.severity).max().expect("a finding");
+    assert_eq!(worst, Severity::Error, "this step expects an error finding");
+    let level = world.fail_on.as_str();
+    assert_eq!(
+        lines.last().copied(),
+        Some(format!("exit 1: an error finding (--fail-on {level})").as_str())
+    );
 }

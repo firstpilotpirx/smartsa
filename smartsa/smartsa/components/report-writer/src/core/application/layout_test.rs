@@ -1,0 +1,80 @@
+use std::time::Duration;
+
+use super::{ReportContent, layout};
+use crate::core::domain::fail_on::FailOn;
+use crate::core::domain::finding::Finding;
+use crate::core::domain::run_counts::RunCounts;
+use crate::core::domain::run_facts::RunFacts;
+use crate::core::domain::severity::Severity;
+
+fn facts() -> RunFacts {
+    RunFacts {
+        version: "0.2.0".into(),
+        mode: "main...feat/login".into(),
+        files: 2,
+        pieces: 3,
+        rules: 1,
+        model: "m".into(),
+    }
+}
+
+fn finding(path: &str, line: u32, severity: Severity) -> Finding {
+    Finding {
+        path: path.into(),
+        line,
+        column: 3,
+        severity,
+        rule_id: "N01".into(),
+        rule_name: "A rule".into(),
+        quote: "code".into(),
+        reason: "why".into(),
+    }
+}
+
+fn text(findings: &[Finding], counts: RunCounts) -> Vec<String> {
+    let facts = facts();
+    let content = ReportContent {
+        facts: &facts,
+        findings,
+        counts,
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+    };
+    layout(&content).lines_text()
+}
+
+fn counts(cache_hits: u64, unchecked: u64) -> RunCounts {
+    RunCounts {
+        calls: 5,
+        cache_hits,
+        unchecked,
+    }
+}
+
+#[test]
+fn positions_are_aligned() {
+    let findings = [
+        finding("a.rs", 7, Severity::Error),
+        finding("b.rs", 142, Severity::Hint),
+    ];
+    let lines = text(&findings, counts(0, 0));
+    let columns: Vec<usize> = lines
+        .iter()
+        .filter(|l| l.starts_with("  ") && l.contains('['))
+        .map(|l| l.find('[').unwrap_or(0))
+        .collect();
+    assert_eq!(columns.len(), 2, "two finding lines in:\n{}", lines.join("\n"));
+    assert_eq!(columns[0], columns[1], "severities not aligned:\n{}", lines.join("\n"));
+}
+
+#[test]
+fn nothing_cached_and_nothing_unchecked_is_left_out() {
+    let lines = text(&[finding("a.rs", 7, Severity::Error)], counts(0, 0));
+    let summary = lines
+        .iter()
+        .find(|l| l.contains(" calls"))
+        .unwrap_or_else(|| panic!("no summary in:\n{}", lines.join("\n")));
+    assert!(!summary.contains("cached"), "{summary}");
+    assert!(!summary.contains("unchecked"), "{summary}");
+    assert!(summary.ends_with("1 file · 5 calls · 48s"), "{summary}");
+}

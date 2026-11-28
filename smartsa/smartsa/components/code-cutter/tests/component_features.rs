@@ -13,15 +13,10 @@
 
 mod steps;
 
-use cucumber::World as _;
+#[macro_use]
+#[path = "../../../test-support/features_main.rs"]
+mod features_main;
+
 use steps::world::CutWorld;
 
-const FEATURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/features/component");
-
-fn main() {
-    futures::executor::block_on(
-        CutWorld::cucumber().filter_run_and_exit(FEATURES, |_, _, scenario| {
-            !scenario.tags.iter().any(|t| t == "wip")
-        }),
-    );
-}
+features_main!(CutWorld, "component");

@@ -35,15 +35,53 @@ blocks:
           - ["CI pipeline", "runs the CLI", "calls SmartSA", "the checked project"]
   - kind: box
     title: "Report and exit code"
-    text: "v1 prints plain text to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. Proposal: the exit codes and --fail-on below. Moves to the CLI container page once L2 is agreed."
+    text: "v1 prints a coloured, formatted text report to the terminal only. Every report goes through one report-writer interface (a Rust trait), so JSON, SARIF, YAML and other formats are added later as new writers, with no change to the checks. Proposal: the exit codes and --fail-on below. Moves to the CLI container page once L2 is agreed."
     blocks:
       - kind: table
         columns: ["Format", "Version", "For whom", "Shape"]
         rows:
-          - ["Text", "v1, the only one", "a developer at the terminal, a CI log", "one line per finding: path:line  id  severity  name — reason; a summary line at the end"]
+          - ["Text", "v1, the only one", "a developer at the terminal, a CI log", "coloured, grouped by file: line, severity, rule, quote, reason; a summary at the end (the mock below)"]
           - ["JSON", "later", "scripts and CI steps", "a list of findings: file, line, id, name, severity, reason, quote"]
           - ["SARIF 2.1.0", "later", "GitHub, GitLab and IDEs: they show findings as notes on the code lines", "the standard JSON shape for linter results, used by ESLint, Semgrep, CodeQL"]
           - ["YAML", "later", "people who read a saved report", "the same list as JSON"]
+      - kind: box
+        title: "Proposal: the v1 text report in the terminal"
+        text: "Colour and symbols follow the kit's terminal palette, through one colour library (owo-colors). Colour turns off by itself when the output is not a terminal (a pipe, a file, a CI log without colour), when NO_COLOR is set, or with --no-color; then the symbols become [error] [warn] [hint]. A progress bar runs while the model is asked."
+        blocks:
+          - kind: code-block
+            lang: markdown
+            code: |
+              SmartSA 0.1.0 · main...feat/login · 12 files · 34 pieces · 10 rules · qwen2.5-coder:14b
+              ⠋ checking  ██████░░░░  128/200  N01 · src/auth/login.rs  ETA 1m12s
+
+              src/auth/login.rs
+                42:5   ✗ error    N01  Query method with a side effect
+                       fn is_valid(&mut self)
+                       → the name promises a check, but the method also resets the counter
+                87:12  ⚠ warning  C06  Copy-paste with an incomplete replacement
+                       user.email = other.name
+                       → the copied line still uses name where email was meant
+
+              src/billing/invoice.go
+                15:2   ● hint     U02  Mixed units of measurement
+                       timeout := 30 * time.Millisecond + retryDelaySec
+                       → milliseconds and seconds are added together
+
+              ────────────────────────────────────────────────────────────
+              ✗ 1 error   ⚠ 1 warning   ● 1 hint     2 files · 200 calls · 2m05s
+              exit 1: an error finding (--fail-on error)
+          - kind: table
+            columns: ["Part", "Look"]
+            rows:
+              - ["Header line", "SmartSA and the version bold magenta; the rest dim"]
+              - ["File path", "bold cyan, a blank line before each file"]
+              - ["line:column", "dim, aligned in one column"]
+              - ["error · warning · hint", "✗ red bold · ⚠ yellow · ● blue"]
+              - ["Rule id and name", "id bold, name plain"]
+              - ["Quote", "the code itself, the quoted part underlined"]
+              - ["Reason", "after →, plain"]
+              - ["Summary", "a separator line, then counts in their colours, run facts dim"]
+              - ["No findings", "✓ green: no findings in N pieces"]
       - kind: table
         columns: ["Exit code", "Meaning", "When"]
         rows:

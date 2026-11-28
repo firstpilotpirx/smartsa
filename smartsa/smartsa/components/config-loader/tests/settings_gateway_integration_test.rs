@@ -9,8 +9,8 @@ use config_loader::core::application::load_request::LoadRequest;
 use config_loader::core::application::loaded::Loaded;
 use config_loader::core::domain::config_error::ConfigError;
 use config_loader::{
-    ColorChoice, ConfigLoaderConfig, FailOn, SettingsFlag, SettingsGateway, SettingsRequest,
-    TextSource,
+    ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, RuleView,
+    SettingsFlag, SettingsGateway, SettingsRequest, TextSource,
 };
 
 const VALID: &str = include_str!("fixtures/valid.smartsa.yaml");
@@ -105,4 +105,58 @@ fn the_merged_settings_expose_what_other_components_read() {
     let view = merged.print("branch against main", "smartsa.yaml");
     assert!(view.starts_with("mode: branch against main"), "{view}");
     assert!(view.contains("settings.base: main"), "{view}");
+}
+
+fn merged_fixture() -> config_loader::MergedSettings {
+    let fixture = loaded_fixture().unwrap();
+    let mut loader = MockLoader::new();
+    loader.expect_load().returning(move |_| Ok(fixture.clone()));
+    SettingsGateway::new(Arc::new(loader))
+        .load(&settings_request())
+        .unwrap()
+}
+
+#[test]
+fn the_merged_settings_expose_the_exclude_paths_and_the_shared_lines() {
+    let merged = merged_fixture();
+    assert_eq!(merged.exclude_paths(), ["**/generated/**", "**/build/**"]);
+    assert_eq!(merged.lines(), LineLimitView { min: 3, max: 120 });
+}
+
+#[test]
+fn the_merged_settings_expose_every_rule_in_file_order() {
+    let rules = merged_fixture().rules();
+    let expected = vec![
+        RuleView {
+            id: "N01".into(),
+            name: "Query method with a side effect".into(),
+            enabled: true,
+            scope: "method".into(),
+            lines: None,
+            votes: 1,
+            language_sets: vec![LanguageSetView {
+                languages: vec!["java".into(), "typescript".into()],
+                paths: None,
+                name_regex: Some("^(get|find|is|has)[A-Z]".into()),
+                body_regex: None,
+                skip_if_regex: None,
+            }],
+        },
+        RuleView {
+            id: "D01".into(),
+            name: "Documentation contradicts the code".into(),
+            enabled: true,
+            scope: "method".into(),
+            lines: None,
+            votes: 1,
+            language_sets: vec![LanguageSetView {
+                languages: vec!["java".into()],
+                paths: None,
+                name_regex: None,
+                body_regex: None,
+                skip_if_regex: None,
+            }],
+        },
+    ];
+    assert_eq!(rules, expected);
 }

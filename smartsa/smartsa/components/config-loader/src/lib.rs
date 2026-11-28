@@ -11,6 +11,9 @@ mod config_loader_config;
 pub mod core;
 
 pub use adapters::primary::settings::gateway::merged_settings::MergedSettings;
+pub use adapters::primary::settings::gateway::rule_view::{
+    LanguageSetView, LineLimitView, RuleView,
+};
 pub use adapters::primary::settings::gateway::settings_error::SettingsError;
 pub use adapters::primary::settings::gateway::settings_flag::SettingsFlag;
 pub use adapters::primary::settings::gateway::settings_gateway::SettingsGateway;

@@ -51,9 +51,9 @@ Needs: 2
 Files: smartsa/smartsa/components/config-loader/src/adapters/primary/settings/gateway/
 Needs: none
 
-- [ ] 4.1 Red: gateway integration tests for `MergedSettings::exclude_paths()`, `lines()` and `rules()` (each rule's id, name, enabled, scope, lines, votes and language sets) over the example settings file; verify they fail
-- [ ] 4.2 Green: add the methods and the public `RuleView` / `LanguageSetView` types, re-exported from `config_loader`; verify the tests pass
-- [ ] 4.3 Commit the group (`kit ship`)
+- [x] 4.1 Red: gateway integration tests for `MergedSettings::exclude_paths()`, `lines()` and `rules()` (each rule's id, name, enabled, scope, lines, votes and language sets) over the example settings file; verify they fail
+- [x] 4.2 Green: add the methods and the public `RuleView` / `LanguageSetView` types, re-exported from `config_loader`; verify the tests pass
+- [x] 4.3 Commit the group (`kit ship`)
 
 ## 5. Dry run in the command line
 

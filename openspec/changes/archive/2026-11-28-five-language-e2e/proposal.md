@@ -13,7 +13,7 @@ Current stage: PoC. Target stage: PoC.
 Scope: the sample code, the five end-to-end test sets, the manual run with a real model.
 Acceptance bar: the five end-to-end test sets pass; the manual run reports most planted violations.
 Out of scope: precision measurement on real open-source code; new rules.
-Interface: none — no new output or option; the change adds tests, sample code and fixes to the example rules file.
+Interface: none — no new output or option; the change adds tests and sample code; the example rules file needed no fix.
 
 ## Capabilities
 

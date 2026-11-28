@@ -17,16 +17,16 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-checker/src/core/`
 Needs: 1
 
-- [ ] 2.1 Red: unit test for "The line is counted from the piece"
-- [ ] 2.2 Green: core `verify` maps the piece line to the file line
-- [ ] 2.3 Red: unit test for "A made-up quote is dropped"
-- [ ] 2.4 Green: drop a violation whose trimmed quote is not in the piece when `quote_required`
-- [ ] 2.5 Red: unit test for "The quote sets the line and column" (also a non-ASCII line)
-- [ ] 2.6 Green: line from the quote, the model's line when several lines hold it, column in chars
-- [ ] 2.7 Red: unit test for "A finding on an unchanged line is dropped"
-- [ ] 2.8 Green: keep only changed lines with `only_changed_lines`
-- [ ] 2.9 Red: unit test for "A quote is not checked when the rule does not require one"
-- [ ] 2.10 Green: no quote check without `quote_required`; column 1, line clamped to the piece
+- [x] 2.1 Red: unit test for "The line is counted from the piece"
+- [x] 2.2 Green: core `verify` maps the piece line to the file line
+- [x] 2.3 Red: unit test for "A made-up quote is dropped"
+- [x] 2.4 Green: drop a violation whose trimmed quote is not in the piece when `quote_required`
+- [x] 2.5 Red: unit test for "The quote sets the line and column" (also a non-ASCII line)
+- [x] 2.6 Green: line from the quote, the model's line when several lines hold it, column in chars
+- [x] 2.7 Red: unit test for "A finding on an unchanged line is dropped"
+- [x] 2.8 Green: keep only changed lines with `only_changed_lines`
+- [x] 2.9 Red: unit test for "A quote is not checked when the rule does not require one"
+- [x] 2.10 Green: no quote check without `quote_required`; column 1, line clamped to the piece
 - [ ] 2.11 Commit the group
 
 ## 3. Checking pairs: votes, retries, calls at once, cache rules

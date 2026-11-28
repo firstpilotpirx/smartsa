@@ -1,6 +1,10 @@
 use std::io::{self, Write};
 
+use indicatif::TermLike;
+
+use super::progress_handle::ProgressHandle;
 use super::report_request::ReportRequest;
+use crate::adapters::secondary::progress::indicatif::indicatif_progress::IndicatifProgress;
 use crate::adapters::secondary::text::text_writer::TextWriter;
 use crate::core::application::color_decision::use_color;
 use crate::core::application::decide_exit::decide_exit;
@@ -43,5 +47,19 @@ impl ReportGateway {
         };
         writer.write(&layout(&content), out)?;
         Ok(Self::exit(&request.findings, request.fail_on))
+    }
+
+    /// The progress bar of the checks on the process's error stream, drawn
+    /// only when `stderr_is_terminal`; never on the standard output.
+    #[must_use]
+    pub fn progress(stderr_is_terminal: bool) -> ProgressHandle {
+        ProgressHandle::new(Box::new(IndicatifProgress::stderr(stderr_is_terminal)))
+    }
+
+    /// The progress bar on `term` in place of the error stream, for tests.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn progress_on(term: Box<dyn TermLike>, is_terminal: bool) -> ProgressHandle {
+        ProgressHandle::new(Box::new(IndicatifProgress::on_term(term, is_terminal)))
     }
 }

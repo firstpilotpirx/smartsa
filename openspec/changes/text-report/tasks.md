@@ -56,11 +56,11 @@ Needs: 3
 Files: `smartsa/smartsa/components/report-writer/src/core/application/progress.rs`, `src/adapters/secondary/progress/indicatif/`, `src/adapters/primary/report/gateway/`, `tests/progress_integration_test.rs`
 Needs: 4
 
-- [ ] 5.1 Red: integration test "Progress on a terminal" with indicatif's in-memory terminal (128/200, rule, file, ETA; nothing on stdout)
-- [ ] 5.2 Green: port `Progress { start, step, finish }`, the indicatif adapter with the mock's template, `ReportGateway::progress(stderr, is_terminal)`; the bar is cleared on finish
-- [ ] 5.3 Red: integration test "No progress in a pipe"
-- [ ] 5.4 Green: hidden draw target when stderr is not a terminal
-- [ ] 5.5 Commit the group
+- [x] 5.1 Red: integration test "Progress on a terminal" with indicatif's in-memory terminal (128/200, rule, file, ETA; nothing on stdout)
+- [x] 5.2 Green: port `Progress { start, step, finish }`, the indicatif adapter with the mock's template, `ReportGateway::progress(stderr, is_terminal)`; the bar is cleared on finish
+- [x] 5.3 Red: integration test "No progress in a pipe"
+- [x] 5.4 Green: hidden draw target when stderr is not a terminal
+- [x] 5.5 Commit the group
 
 ## 6. Quiet and verbose output
 

@@ -12,10 +12,12 @@ workspace = true
 
 [dependencies]
 owo-colors.workspace = true
+indicatif.workspace = true
 
 [dev-dependencies]
 cucumber.workspace = true
 futures.workspace = true
+indicatif = { workspace = true, features = ["in_memory"] }
 
 [[test]]
 name = "slice_features"

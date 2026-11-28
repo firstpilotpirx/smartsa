@@ -9,6 +9,7 @@ pub mod adapters;
 #[doc(hidden)]
 pub mod core;
 
+pub use adapters::primary::report::gateway::progress_handle::ProgressHandle;
 pub use adapters::primary::report::gateway::report_gateway::ReportGateway;
 pub use adapters::primary::report::gateway::report_request::ReportRequest;
 pub use core::domain::color_choice::ColorChoice;

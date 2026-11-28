@@ -31,6 +31,7 @@ tree-sitter-typescript = "=0.23.2"
 code-cutter = { path = "components/code-cutter" }
 command-line = { path = "components/command-line" }
 config-loader = { path = "components/config-loader" }
+diff-reader = { path = "components/diff-reader" }
 rule-selector = { path = "components/rule-selector" }
 
 [workspace.lints.rust]

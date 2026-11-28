@@ -1,0 +1,58 @@
+use super::changed_file_view::ChangedFileView;
+use super::diff_error::DiffError;
+use super::diff_mode_spec::DiffModeSpec;
+use super::diff_request::DiffRequest;
+use crate::core::application::read_changes::ReadChanges;
+use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::diff_mode::DiffMode;
+
+/// The diff reader as other components call it.
+pub struct DiffGateway {
+    changes: ReadChanges,
+}
+
+impl DiffGateway {
+    #[must_use]
+    pub fn new(changes: ReadChanges) -> Self {
+        Self { changes }
+    }
+
+    /// The changed files of the request's mode, by path.
+    ///
+    /// # Errors
+    ///
+    /// No repository, an unknown ref, an unreadable diff, a file missing
+    /// from the working tree or a bad exclude glob.
+    pub fn read(&self, request: &DiffRequest) -> Result<Vec<ChangedFileView>, DiffError> {
+        let files =
+            self.changes
+                .read(&request.cwd, &mode(&request.mode), &request.exclude_paths)?;
+        Ok(files.into_iter().map(view).collect())
+    }
+}
+
+fn mode(spec: &DiffModeSpec) -> DiffMode {
+    match spec {
+        DiffModeSpec::Branch { base } => DiffMode::Branch { base: base.clone() },
+        DiffModeSpec::Range { from, to } => DiffMode::Range {
+            from: from.clone(),
+            to: to.clone(),
+        },
+        DiffModeSpec::Uncommitted => DiffMode::Uncommitted,
+        DiffModeSpec::Staged => DiffMode::Staged,
+        DiffModeSpec::Unstaged => DiffMode::Unstaged,
+        DiffModeSpec::LastCommit => DiffMode::LastCommit,
+        DiffModeSpec::DiffFile(path) => DiffMode::DiffFile { path: path.clone() },
+        DiffModeSpec::Stdin(text) => DiffMode::Stdin { text: text.clone() },
+        DiffModeSpec::AllFiles => DiffMode::AllFiles,
+    }
+}
+
+fn view(file: ChangedFile) -> ChangedFileView {
+    ChangedFileView {
+        path: file.path,
+        text: file.text,
+        changed_lines: file.changed_lines,
+        whole_file: file.whole_file,
+    }
+}

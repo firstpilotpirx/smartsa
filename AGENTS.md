@@ -24,8 +24,9 @@ The repository is public open source from the first commit: never commit secrets
 Automated tests never call a real model: they use a stub OpenAI-compatible server. A manual run against a real model uses LM Studio on the developer's machine:
 
 - Server: [http://127.0.0.1:1234/v1](http://127.0.0.1:1234/v1), OpenAI-compatible, no API key.
-- Model: Qwen2.5-Coder-14B-Instruct, MLX 4-bit (`lmstudio-community`); Qwen2.5-7B-Instruct (MLX) is also loaded. Read the exact model ids with `curl -s http://127.0.0.1:1234/v1/models`; use an id from that list, never the Ollama tag.
-- Run smartsa with `SMARTSA_LLM_URL=http://127.0.0.1:1234/v1 SMARTSA_MODEL=<id from the list>`.
+- Model id: `qwen2.5-coder-14b-instruct-mlx` (Qwen2.5-Coder-14B-Instruct, MLX 4-bit). `qwen2.5-7b-instruct-mlx` is also downloaded, for comparison only. Check the ids with `curl -s http://127.0.0.1:1234/v1/models`.
+- The model wraps its JSON answer in a ```json code fence, even when told to answer with JSON only.
+- Run smartsa with `SMARTSA_LLM_URL=http://127.0.0.1:1234/v1 SMARTSA_MODEL=qwen2.5-coder-14b-instruct-mlx`.
 - When the server does not answer, ask the user to start it in LM Studio; never start, stop or download models yourself.
 
 ## Workflow — OpenSpec

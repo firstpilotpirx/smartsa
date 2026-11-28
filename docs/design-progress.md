@@ -9,9 +9,9 @@ Board format: 7
 Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] … — gate` waiting for acceptance, `- [x]` accepted; its pages follow as links. Nested as the C4 tree.
 
 - [x] L0 System Landscape — [landscape](architecture/landscape.page.yaml)
-- [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
-- [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
-  - [ ] L3 Component — smartsa CLI — dialogue — [smartsa-cli](architecture/smartsa-cli.page.yaml)
+- [x] L1 System Context — [context](architecture/context.page.yaml)
+- [x] L2 Container — [overview](architecture/overview.page.yaml)
+  - [x] L3 Component — smartsa CLI — [smartsa-cli](architecture/smartsa-cli.page.yaml)
     - [x] L4 Code — Command line — [command-line](modules/command-line/overview.page.yaml)
     - [x] L4 Code — Config loader — [config-loader](modules/config-loader/overview.page.yaml)
     - [x] L4 Code — Diff reader — [diff-reader](modules/diff-reader/overview.page.yaml)
@@ -25,6 +25,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 ## To discuss
 
 1. Go and Rust language sets for each of the 10 start rules (Java, TypeScript and Python sets exist): regexes and examples, so every rule runs on all five languages
+2. Built-in and user rules: how a rule shipped with smartsa and a rule the user writes are found, merged and overridden
 
 ## Later, not now
 
@@ -59,6 +60,8 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — Code cutter parses with tree-sitter, one grammar per language (Code cutter)
 2026-11-28 — Result cache: SQLite through sqlx, one table verdict keyed by SHA-256 of the prompt + model + temperature + votes (Result cache)
 2026-11-28 — L4 Code of the 7 CLI components accepted (L4 Code)
+2026-11-28 — L1, L2 and L3 accepted
+2026-11-28 — lint-cli-poc gets end-to-end tests per language: sample code in each of the five languages, the start rules run on it (lint-cli-poc)
 
 ## Review
 

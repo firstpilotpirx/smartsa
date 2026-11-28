@@ -1,0 +1,43 @@
+Smart Static Analyzer: asks an LLM one yes/no question per rule about changed code
+
+Usage: smartsa [OPTIONS]
+
+Mode (one at most; none = the branch against settings.base):
+      --base <REF>          Check the branch against the point where it left <REF>
+      --range <A..B>        Check the diff between two refs
+      --uncommitted         Check staged and unstaged changes against HEAD
+      --staged              Check only staged changes
+      --unstaged            Check only unstaged changes
+      --last-commit         Check HEAD against its parent
+      --diff-file <PATH>    Check a ready unified diff; - reads stdin
+      --all                 Check every file of the repository
+
+Settings:
+  -c, --config <PATH>       Settings file [default: ./smartsa.yaml] [env: SMARTSA_CONFIG]
+      --set <KEY=VALUE>     Set any key, e.g. rules.N01.enabled=false (repeat)
+      --model <NAME>        LLM model name
+      --temperature <T>     LLM temperature
+      --exclude <GLOB>      Skip files matching the glob (repeat)
+      --only-changed-lines  Report findings on changed lines only
+      --llm-url <URL>       OpenAI-compatible LLM server
+      --llm-timeout <SECS>  Timeout of one LLM call
+      --llm-retries <N>     Retries of a failed LLM call
+  -j, --parallel <N>        LLM calls at once
+      --fail-on <LEVEL>     Exit 1 at this severity [error, warning, hint, never]
+      --color <WHEN>        Colour the output [auto, always, never]
+      --no-color            Same as --color never
+      --no-cache            Do not use the result cache
+      --cache-dir <PATH>    Folder of the result cache
+
+Rules:
+      --rule <ID>           Run only this rule (repeat)
+      --skip-rule <ID>      Turn this rule off for this run (repeat)
+
+Output:
+      --print-config        Print the merged settings with the layer of each value
+      --dry-run             List the piece + rule pairs, ask nothing
+  -q, --quiet               Print only the summary line
+  -v, --verbose             Also print call times and cache hits
+      --format <FORMAT>     Report format [text]
+  -h, --help                Print help
+  -V, --version             Print version

@@ -36,17 +36,17 @@ Needs: 1
 Files: smartsa/smartsa/components/command-line/, smartsa/smartsa/Cargo.lock
 Needs: 2
 
-- [ ] 3.1 Red: unit tests (sibling `*_test.rs` files) for `Mode` text, `ExitCode`, the mapping of clap value enums to the gateway's `FailOn` and `ColorChoice`, the `<a>..<b>` parser, the hint per clap error kind and the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
-- [ ] 3.2 Green: domain `Mode`, `ExitCode`; the value enum mapping; the range parser; the colour choice
-- [ ] 3.3 Red: unit tests for `RunCheck` with a mocked `SettingsSource`: the mode line from the origin of `settings.base`, an `UnknownRuleId` from the source printed with its hint, `--print-config` output, exit 0 on a passing run, exit 2 on a settings error
-- [ ] 3.4 Green: `RunCheck` use case and `SettingsSource` port
-- [ ] 3.5 Red: `cli_integration_test.rs` running the `cli_it` binary with `assert_cmd` (mocked `RunCheck`): help and version on stdout with exit 0, unknown option, bad value, two modes, bad range, `--diff-file -` as stdin mode, error and hint lines on stderr with exit 2 and empty stdout
-- [ ] 3.6 Green: clap `Cli` with every flag of `docs/architecture/cli-io.page.yaml` and the mock's help text, clap colour and `env` off, `run(cli) -> ExitCode`, owo-colors error output; the `cli_it` test binary
-- [ ] 3.7 Red: `settings_gateway_integration_test.rs` for the secondary gateway against the real config-loader gateway over a temp folder
-- [ ] 3.8 Green: the secondary `settings/gateway` adapter
-- [ ] 3.9 Red: slice `tests/features/slice/lint_cli.feature` on the `cli_slice` binary (fake `SettingsSource` from a fixture) and component `tests/features/component/lint_cli.feature`, with the Command line scenarios of design § Tests except "Version is printed"
-- [ ] 3.10 Green: the `cli_slice` test binary; make them pass
-- [ ] 3.11 Commit the group
+- [x] 3.1 Red: unit tests (sibling `*_test.rs` files) for `Mode` text, `ExitCode`, the mapping of clap value enums to the gateway's `FailOn` and `ColorChoice`, the `<a>..<b>` parser, the hint per clap error kind and the colour choice (`--color`, `--no-color`, `SMARTSA_COLOR`, `NO_COLOR`, `TERM=dumb`, `FORCE_COLOR=1`, terminal or not)
+- [x] 3.2 Green: domain `Mode`, `ExitCode`; the value enum mapping; the range parser; the colour choice
+- [x] 3.3 Red: unit tests for `RunCheck` with a mocked `SettingsSource`: the mode line from the origin of `settings.base`, an `UnknownRuleId` from the source printed with its hint, `--print-config` output, exit 0 on a passing run, exit 2 on a settings error
+- [x] 3.4 Green: `RunCheck` use case and `SettingsSource` port
+- [x] 3.5 Red: `cli_integration_test.rs` running the `cli_it` binary with `assert_cmd` (mocked `RunCheck`): help and version on stdout with exit 0, unknown option, bad value, two modes, bad range, `--diff-file -` as stdin mode, error and hint lines on stderr with exit 2 and empty stdout
+- [x] 3.6 Green: clap `Cli` with every flag of `docs/architecture/cli-io.page.yaml` and the mock's help text, clap colour and `env` off, `run(cli) -> ExitCode`, owo-colors error output; the `cli_it` test binary
+- [x] 3.7 Red: `settings_gateway_integration_test.rs` for the secondary gateway against the real config-loader gateway over a temp folder
+- [x] 3.8 Green: the secondary `settings/gateway` adapter
+- [x] 3.9 Red: slice `tests/features/slice/lint_cli.feature` on the `cli_slice` binary (fake `SettingsSource` from a fixture) and component `tests/features/component/lint_cli.feature`, with the Command line scenarios of design § Tests except "Version is printed"
+- [x] 3.10 Green: the `cli_slice` test binary; make them pass
+- [x] 3.11 Commit the group
 
 ## 4. App wiring and E2E
 

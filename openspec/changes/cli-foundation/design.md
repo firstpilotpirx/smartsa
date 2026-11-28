@@ -34,7 +34,7 @@ smartsa/                             # namespace folder, not a workspace
       src/bin/cli_it.rs              #   test binary: clap adapter + mocked RunCheck (feature test-bins)
       src/bin/cli_slice.rs           #   test binary: clap adapter + real core + fake SettingsSource (feature test-bins)
     components/config-loader/        # L3 Config loader, lib crate
-      src/core/domain/               #   Value, KeyPath, Origin, Config, Settings, Rule, LanguageSet, Secret, ConfigError, checks
+      src/core/domain/               #   Value, KeyPath, Origin, Config, Settings, Rule, LanguageSet, Secret, FailOn, ColorChoice, ConfigError, checks
       src/core/application/          #   ConfigLoader use case, ConfigLayer port, ConfigDecoder port, Loaded, print
       src/adapters/primary/settings/gateway/  # in-process entry point other components call
       src/adapters/secondary/        #   defaults/, yaml_file/, env/, flags/, serde_decoder/

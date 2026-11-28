@@ -8,6 +8,7 @@ Board format: 7
 
 Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] … — gate` waiting for acceptance, `- [x]` accepted; its pages follow as links. Nested as the C4 tree.
 
+- [ ] L0 System Landscape — dialogue — [landscape](architecture/landscape.page.yaml)
 - [ ] L1 System Context — dialogue — [context](architecture/context.page.yaml)
 - [ ] L2 Container — dialogue — [overview](architecture/overview.page.yaml)
 
@@ -16,7 +17,8 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 1. Go and Rust language sets for the 10 start rules: their regexes and examples
 2. Run time budget: how long one run may take on a typical diff
 3. Scopes in v1: method only, or also class and file
-4. L2 Container: the apps and stores SmartSA runs as
+4. Result cache store: a plain file or SQLite
+5. L0 System Landscape: SmartSA among the regular linters, CI and the LLM server
 
 ## Later, not now
 
@@ -36,6 +38,8 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — v1 languages are the stack only: Java, Go, Rust, Python, TypeScript; Kotlin and C++ removed from smartsa.example.yaml (L1 System Context)
 2026-11-28 — the start rules are the 10 of smartsa.example.yaml (U02 and S03, not L09 and C12); the lint-cli-poc proposal now matches, and allows a cloud LLM (L1 System Context)
 2026-11-28 — the LLM is any server with an OpenAI-compatible API, local or cloud (L1 System Context)
+2026-11-28 — every C4 level is drawn, L0 and L2 too, even when it repeats the level above (system)
+2026-11-28 — L2: one smartsa CLI binary plus its own result cache; it reads smartsa.yaml and git from the checked project (L2 Container)
 
 ## Review
 

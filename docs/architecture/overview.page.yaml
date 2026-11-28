@@ -13,7 +13,7 @@ blocks:
         source: |
           title: L2 Container
           level: container
-          caption: "Proposal: SmartSA is one process, the smartsa CLI binary, plus its own result cache on disk. It reads smartsa.yaml and git from the checked project, asks the LLM server, and prints the report to the terminal."
+          caption: "SmartSA is one process, the smartsa CLI binary, plus its own result cache on disk. It reads smartsa.yaml and git from the checked project, asks the LLM server, and prints the report to the terminal."
           cell: [210, 96]
           gap: [96, 64]
           nodes:

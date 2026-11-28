@@ -55,6 +55,24 @@
         ["t/top/tr41", "2ad215244d", "row", "Calls for 20 changed methods × 10 rules | up to 200 | model calls"]
       ]
     },
+    "architecture/landscape.page.yaml": {
+      "source": "1a82f256cd",
+      "items": [
+        ["box-1/n/dev", "899949fa27", "box", "Developer"],
+        ["box-1/n/ci", "7cadb02f23", "box", "CI pipeline"],
+        ["box-1/n/lint", "70e7fd3bb5", "box", "Regular linters"],
+        ["box-1/n/sys", "deb76214ce", "box", "SmartSA"],
+        ["box-1/n/llm", "995d4e9dab", "box", "LLM server"],
+        ["box-1/n/git", "6943dde1db", "box", "Git repository"],
+        ["box-1/n/host", "88fe64d13b", "box", "GitHub · GitLab"],
+        ["box-1/l/dev>lint", "a9443ffd1d", "arrow", "Developer → Regular linters: 1. runs first [CLI]"],
+        ["box-1/l/dev>sys", "4802794816", "arrow", "Developer → SmartSA: 2. runs after [CLI]"],
+        ["box-1/l/ci>sys", "b33c3dcde8", "arrow", "CI pipeline → SmartSA: runs on a PR [CLI]"],
+        ["box-1/l/sys>llm", "40901d60c3", "arrow", "SmartSA → LLM server: asks [HTTP]"],
+        ["box-1/l/sys>git", "1dd55a876d", "arrow", "SmartSA → Git repository: reads [git]"],
+        ["box-1/l/ci>host", "56e1061f8f", "arrow", "CI pipeline → GitHub · GitLab: posts findings, later [SARIF]"]
+      ]
+    },
     "architecture/overview.page.yaml": {
       "source": "8eadbe48e4",
       "items": [

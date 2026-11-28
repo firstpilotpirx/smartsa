@@ -2,17 +2,17 @@ title: "Input and output of the smartsa CLI"
 template: board
 parent: "smartsa-cli.page.yaml"
 review: true
-sub: "Proposal: command-line options, settings and their overrides, the LLM connection, what the CLI prints"
+sub: "Command-line options, settings and their overrides, the LLM connection, what the CLI prints"
 blocks:
   - kind: box
     title: "Settings: three layers, the flag wins"
-    text: "Proposal: every setting has a built-in default. smartsa.yaml overrides the default, an environment variable overrides smartsa.yaml, and a command-line flag overrides everything. The Config loader merges the layers in this order (Rust: the figment library, proposed). --print-config shows the merged settings and the layer each value came from."
+    text: "every setting has a built-in default. smartsa.yaml overrides the default, an environment variable overrides smartsa.yaml, and a command-line flag overrides everything. The Config loader merges the layers in this order (Rust: the figment library, proposed). --print-config shows the merged settings and the layer each value came from."
     blocks:
       - kind: notation
         notation: pipeline
         source: |
           title: Settings layers, lowest to highest
-          caption: "Proposal: a later layer replaces the value of an earlier one, key by key."
+          caption: "a later layer replaces the value of an earlier one, key by key."
           steps:
             - {name: "1 · Default", text: "built into smartsa", kind: lowest}
             - {name: "2 · smartsa.yaml", text: "the project's file, in git", kind: file}
@@ -48,7 +48,7 @@ blocks:
           - ["An unknown key in any layer is an error, exit 2", "SMARTSA_MODLE=x → error: unknown setting MODLE"]
   - kind: box
     title: "LLM connection"
-    text: "Proposal: any server with an OpenAI-compatible API. smartsa sends POST <llm_url>/chat/completions with the model, the temperature and the prompt. The API key is read only from an environment variable, never from smartsa.yaml (it is in git) and never from a flag (it stays in the shell history)."
+    text: "any server with an OpenAI-compatible API. smartsa sends POST <llm_url>/chat/completions with the model, the temperature and the prompt. The API key is read only from an environment variable, never from smartsa.yaml (it is in git) and never from a flag (it stays in the shell history)."
     blocks:
       - kind: table
         columns: ["Server", "llm_url", "API key"]
@@ -65,7 +65,7 @@ blocks:
           - ["The model name is unknown to the server", "stops at once: error with the model name, exit 2"]
   - kind: box
     title: "Input: what to check"
-    text: "Proposal: one mode per run; the modes exclude each other (a clap argument group). With no mode flag, smartsa checks the current branch against settings.base."
+    text: "one mode per run; the modes exclude each other (a clap argument group). With no mode flag, smartsa checks the current branch against settings.base."
     blocks:
       - kind: table
         columns: ["Flag", "Checks", "Example"]
@@ -91,7 +91,7 @@ blocks:
           - ["-h, --help · -V, --version", "help and version"]
   - kind: box
     title: "Output"
-    text: "Proposal: the report goes to stdout, so it can be piped or saved; the progress bar, warnings and errors go to stderr. The look of the text report and the exit codes are on the L1 page (Report and exit code)."
+    text: "the report goes to stdout, so it can be piped or saved; the progress bar, warnings and errors go to stderr. The look of the text report and the exit codes are on the L1 page (Report and exit code)."
     blocks:
       - kind: table
         columns: ["Stream", "What", "When"]
@@ -118,7 +118,7 @@ blocks:
     text: "What I checked in docs/smartsa.example.yaml: every rule has the same fields, and each field has a place in the Config loader and the Rule selector. What is missing or off:"
     blocks:
       - kind: table
-        columns: ["Found", "Proposal"]
+        columns: ["Found", "Decision"]
         rows:
           - ["No LLM address, key, timeout or retries", "add llm_url, llm_api_key_env, llm_timeout_seconds, llm_retries to settings"]
           - ["No base branch, --fail-on, colour or cache settings", "add base, fail_on, color, cache, cache_dir to settings"]

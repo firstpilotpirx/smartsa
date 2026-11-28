@@ -19,7 +19,7 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
     - [ ] L4 Code — Rule selector — dialogue — [rule-selector](modules/rule-selector/overview.page.yaml)
     - [ ] L4 Code — Rule checker — dialogue — [rule-checker](modules/rule-checker/overview.page.yaml)
     - [ ] L4 Code — Report writer — dialogue — [report-writer](modules/report-writer/overview.page.yaml)
-    - [ ] Input and output — dialogue — [cli-io](architecture/cli-io.page.yaml)
+    - [x] Input and output — [cli-io](architecture/cli-io.page.yaml)
 
 ## To discuss
 
@@ -27,7 +27,6 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2. Run time budget: how long one run may take on a typical diff
 3. Scopes in v1: method only, or also class and file
 4. Result cache store: a plain file or SQLite
-5. Input and output: flags, settings layers (default < smartsa.yaml < env < flag), LLM connection, output streams
 
 ## Later, not now
 
@@ -53,6 +52,8 @@ Each element: `- [ ]` open, `- [ ] … — dialogue` items in progress, `- [ ] �
 2026-11-28 — L2 follows the C4 standard: only containers (the CLI, the result cache) inside the boundary; smartsa.yaml stays in the Git repository box (L2 Container)
 2026-11-28 — the user accepted the L2 picture with the result cache in v1 (L2 Container)
 2026-11-28 — L3 of the smartsa CLI: command line, config loader, diff reader, code cutter, rule selector, rule checker (calls the LLM and the cache), report writer (L3 Component — smartsa CLI)
+
+2026-11-28 — Input and output: settings layers default < smartsa.yaml < SMARTSA_* env < flag, --set for any key; LLM by llm_url (OpenAI-compatible), API key only from an env variable; mode flags, no flag = branch against base; report to stdout, progress and errors to stderr; new settings llm_url, llm_api_key_env, llm_timeout_seconds, llm_retries, parallel, base, fail_on, color, cache, cache_dir (Input and output)
 
 ## Review
 

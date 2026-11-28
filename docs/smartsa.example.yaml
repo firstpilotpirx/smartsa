@@ -8,6 +8,8 @@
 #   including its doc comment and annotations.
 # - paths in a language set: file globs; null = any file of these languages.
 # - A language may appear in only one language set within a rule.
+# - Every key can be overridden: an environment variable SMARTSA_<KEY> beats this file,
+#   and a command-line flag (--<key> or --set <path>=<value>) beats both.
 # - Only known placeholders are replaced in the prompt template:
 #   {name} {question} {violation_if} {not_violation} {examples} {language} {code}.
 #   Other curly braces (the JSON answer sample) are left as they are.
@@ -18,6 +20,19 @@ settings:
   exclude_paths: ["**/generated/**", "**/build/**", "**/node_modules/**"]
   lines: {min: 3, max: 120}
   only_changed_lines: false
+  # LLM server with an OpenAI-compatible API (Ollama, LM Studio, vLLM or a cloud provider).
+  llm_url: http://localhost:11434/v1
+  # Name of the environment variable that holds the API key; the key itself never goes in this file.
+  llm_api_key_env: SMARTSA_LLM_API_KEY
+  llm_timeout_seconds: 60
+  llm_retries: 2
+  parallel: 1
+  # Branch the current branch is compared with when no mode flag is given.
+  base: main
+  fail_on: error        # error | warning | hint | never
+  color: auto           # auto | always | never
+  cache: true
+  cache_dir: .smartsa/cache
 
 prompt_template: |
   You check code against one specific rule.

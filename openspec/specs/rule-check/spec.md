@@ -6,7 +6,7 @@ How smartsa asks an LLM one yes/no question per piece + rule pair: it builds the
 ## Requirements
 
 ### Requirement: Prompt from the template
-For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts — `{path}`, `{package}`, `{class}`, `{function}`, `{signature}`, `{scope}`, `{lines}` and `{changed_lines}`. The class SHALL be written as its chain joined by the language's separator, `::` for Rust and `.` for the other languages; the lines as `first-last`; the changed lines as ranges of adjacent lines, such as `42-44, 50`. A fact the piece does not have SHALL be filled with an empty text. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
+For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts of the next requirement. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
 
 #### Scenario: Placeholders are filled
 - **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code
@@ -15,6 +15,14 @@ For each piece + rule pair, smartsa SHALL build the prompt from the shared promp
 - **THEN** the model receives the rule's name, question and both violation signs on their own lines
 - **AND** it receives the Java examples, each followed by its sample answer
 - **AND** it receives the language name and the method's code
+
+#### Scenario: Other braces stay
+- **GIVEN** a template that holds a JSON answer sample in curly braces and an unknown placeholder
+- **WHEN** a piece is checked
+- **THEN** the model receives the JSON answer sample and the unknown placeholder unchanged
+
+### Requirement: Piece facts in the prompt
+The prompt SHALL be filled with the piece's facts: `{path}`, `{package}`, `{class}`, `{function}`, `{signature}`, `{scope}`, `{lines}` and `{changed_lines}`. The class SHALL be its chain joined by the language's separator (`::` for Rust, `.` else), the lines `first-last`, the changed lines runs such as `42-44, 50`. A fact the piece does not have SHALL be filled with an empty text.
 
 #### Scenario: Piece facts are filled
 - **GIVEN** a template that names the path, package, class, function, signature, scope, lines and changed lines
@@ -26,11 +34,6 @@ For each piece + rule pair, smartsa SHALL build the prompt from the shared promp
 - **GIVEN** a template that names the class and the function
 - **WHEN** a file piece is checked
 - **THEN** the model receives an empty text in place of both
-
-#### Scenario: Other braces stay
-- **GIVEN** a template that holds a JSON answer sample in curly braces and an unknown placeholder
-- **WHEN** a piece is checked
-- **THEN** the model receives the JSON answer sample and the unknown placeholder unchanged
 
 ### Requirement: Examples in the prompt
 Each example SHALL be written as its code, each line prefixed with its number counted from 1, followed by a sample answer in the answer format: built from its quote and reason, with the line that holds the quote, for a violation, and a plain no-violation answer for an allowed case.
@@ -76,7 +79,7 @@ When a rule asks for more than one vote, smartsa SHALL ask the model that many t
 - **THEN** no finding is reported
 
 ### Requirement: Quote and changed-line check
-When the rule requires a quote, smartsa SHALL keep a violation only when its quote, without surrounding spaces and without a line-number prefix the model copied from the code, appears word for word in the piece; the finding's line SHALL be the file line that holds the quote, the one the model named when several do, and its column SHALL be where the quote starts in that line. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
+When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line-number prefix, appears word for word in the piece; the finding's line SHALL be the file line holding the quote (the one the model named when several do), its column where the quote starts. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
 
 #### Scenario: A made-up quote is dropped
 - **GIVEN** a rule that requires a quote and a model that reports a violation with a quote that is not in the piece

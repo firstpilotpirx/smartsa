@@ -6,7 +6,7 @@ How smartsa shows the result of a check: the text report a developer reads in th
 ## Requirements
 
 ### Requirement: Findings grouped by file
-The text report SHALL start with a header line: the name and version, the check mode, and the counts of files, pieces and rules, and the model. It SHALL then list the findings grouped by file, files in path order, each file after a blank line; within a file, findings in line and column order. Each finding SHALL show its line:column, its severity, the rule id and name, the place it stands in, the quoted code and the reason. The place SHALL be the finding's package, class and function joined by the language's separator, `::` for Rust and `.` for the other languages, leaving out the parts the piece does not have and, for TypeScript, the package, which the file path already shows; a finding with no part SHALL show no place.
+The text report SHALL start with a header line: the name and version, the check mode, and the counts of files, pieces and rules, and the model. It SHALL then list the findings grouped by file, files in path order, each file after a blank line; within a file, findings in line and column order. Each finding SHALL show its line:column, its severity, the rule id and name, the quoted code and the reason.
 
 #### Scenario: Findings in two files
 - **GIVEN** a finished check with two findings in one file and one finding in another file
@@ -19,6 +19,9 @@ The text report SHALL start with a header line: the name and version, the check 
 - **GIVEN** a finished check with a finding at line 7 of one file and a finding at line 142 of another file
 - **WHEN** the report is written
 - **THEN** the severities of both findings start in the same column
+
+### Requirement: The place of a finding
+The first line of each finding SHALL end with the place it stands in. The place SHALL be the package, class and function joined by the language's separator (`::` for Rust, `.` else), without missing parts and, for TypeScript, without the package; with no part, no place.
 
 #### Scenario: A finding shows its place
 - **GIVEN** a finished check with a finding in the Java method total of the class Order in the package com.acme.billing

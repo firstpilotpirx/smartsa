@@ -35,4 +35,4 @@ Interface: CLI (the stats file format, the `--no-stats` option, the `stats` and 
 ## Release
 
 SemVer: MINOR — new settings, a new option and a new output file.
-Target version: 0.14.0.
+Target version: 0.15.0.

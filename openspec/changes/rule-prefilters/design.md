@@ -28,7 +28,7 @@ See proposal.md for the why. A run goes settings (config-loader) → changed fil
 | Port | command-line secondary port `StatsLog::append(&Path, &[StatsRecord]) -> Result<(), String>`; adapter `JsonLinesStatsLog` (serde_json) | file access stays in an adapter; core builds records | writing in core |
 | Settings | `settings.stats: bool` (default `true`), `settings.stats_dir: path` (default `.smartsa/stats`, relative to the run folder); env `SMARTSA_STATS`, `SMARTSA_STATS_DIR`; option `--no-stats` sets `stats` false in the flags layer; merged view rows | the same shape as `cache` and `--no-cache`; no `--stats-dir` flag: `--set settings.stats_dir=…` reaches it | a `--stats-dir` flag (rarely needed) |
 | Failure | a write error gives `warning: cannot write stats file <path>: <reason>` on stderr; report and exit code unchanged | stats must never break a lint run | failing the run |
-| Release | MINOR, 0.14.0 | new settings, option and file | |
+| Release | MINOR, 0.15.0 | new settings, option and file | |
 
 ### Test level per scenario
 

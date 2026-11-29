@@ -92,6 +92,11 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | The start two-file rule reports in each language | A test that does not check its method is reported in each language | E2E (`start_rules.feature`, one example row per language) |
 | The start two-file rule reports in each language | Both tests reach the model with their pair | E2E (`start_rules.feature`, stub server log) |
 
+## Dependencies
+
+- `rule-sets`: rule files and ids come from it (landed).
+- `piece-context`: the two-piece prompt and the quote check build on its numbered code lines, file-line answers and piece facts; this change waits for it.
+
 ## Recorded decisions this change updates
 
 - `docs/smartsa-spec.md` § 2 decision 1 (one piece per call): two-file rules get two pieces; the owner's decision is in the proposal.

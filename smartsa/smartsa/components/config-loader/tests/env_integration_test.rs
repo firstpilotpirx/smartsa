@@ -58,14 +58,25 @@ fn a_double_underscore_goes_one_level_down() {
 }
 
 #[test]
-fn a_rule_is_reached_by_its_id() {
+fn the_rules_variable_sets_the_rules_setting() {
     assert_eq!(
-        leaves(&[("SMARTSA_RULES__N01__ENABLED", "false")]),
+        leaves(&[("SMARTSA_RULES", "[D01]")]),
         [(
-            "rules.N01.enabled".to_owned(),
-            Value::Bool(false),
-            env("SMARTSA_RULES__N01__ENABLED")
+            "settings.rules".to_owned(),
+            Value::List(vec![Value::Str("D01".into())]),
+            env("SMARTSA_RULES")
         )]
+    );
+}
+
+#[test]
+fn a_rule_field_is_an_unknown_key() {
+    assert_eq!(
+        load(&[("SMARTSA_RULES__N01__SEVERITY", "hint")]),
+        Err(ConfigError::UnknownKey {
+            key: "RULES__N01__SEVERITY".into(),
+            origin: env("SMARTSA_RULES__N01__SEVERITY"),
+        })
     );
 }
 

@@ -36,7 +36,8 @@ fn cwd() -> PathBuf {
 
 /// A real merged result to hand back from the mock.
 fn loaded_fixture() -> Result<Loaded, ConfigError> {
-    let files = BTreeMap::from([(cwd().join("smartsa.yaml"), VALID.to_owned())]);
+    let text = VALID.replacen("  parallel: 1\n", "  parallel: 1\n  rules: [D01, N01]\n", 1);
+    let files = BTreeMap::from([(cwd().join("smartsa.yaml"), text)]);
     let loader = ConfigLoaderConfig::loader(Box::new(MemorySource(files)));
     let request = LoadRequest {
         cwd: cwd(),
@@ -124,62 +125,48 @@ fn the_merged_settings_expose_the_exclude_paths_and_the_shared_lines() {
 }
 
 #[test]
-fn the_merged_settings_expose_every_rule_in_file_order() {
+fn the_merged_settings_expose_every_turned_on_rule_in_start_rule_order() {
     let rules = merged_fixture().unwrap().rules();
     let filters: Vec<_> = rules
         .iter()
         .map(|rule| {
-            let sets: Vec<_> = rule
+            let languages: Vec<_> = rule
                 .language_sets
                 .iter()
-                .map(|set| LanguageSetView {
-                    examples: Vec::new(),
-                    ..set.clone()
-                })
+                .map(|set| set.languages.join(","))
                 .collect();
             (
                 rule.id.as_str(),
                 rule.name.as_str(),
-                rule.enabled,
                 rule.scope.as_str(),
                 rule.lines,
                 rule.votes,
-                sets,
+                languages,
             )
         })
         .collect();
+    let languages = vec![
+        "java,typescript".to_owned(),
+        "python".to_owned(),
+        "go".to_owned(),
+        "rust".to_owned(),
+    ];
     let expected = vec![
         (
             "N01",
             "Query method with a side effect",
-            true,
             "method",
             None,
             1,
-            vec![LanguageSetView {
-                languages: vec!["java".into(), "typescript".into()],
-                paths: None,
-                name_regex: Some("^(get|find|is|has)[A-Z]".into()),
-                body_regex: None,
-                skip_if_regex: None,
-                examples: Vec::new(),
-            }],
+            languages.clone(),
         ),
         (
             "D01",
             "Documentation contradicts the code",
-            true,
             "method",
             None,
             1,
-            vec![LanguageSetView {
-                languages: vec!["java".into()],
-                paths: None,
-                name_regex: None,
-                body_regex: None,
-                skip_if_regex: None,
-                examples: Vec::new(),
-            }],
+            languages,
         ),
     ];
     assert_eq!(filters, expected);
@@ -189,10 +176,9 @@ fn the_merged_settings_expose_every_rule_in_file_order() {
 fn the_rule_views_carry_what_the_checker_reads() {
     let rules = merged_fixture().unwrap().rules();
     let severities: Vec<_> = rules.iter().map(|rule| rule.severity.as_str()).collect();
-    assert_eq!(severities, ["error", "warning"]);
+    assert_eq!(severities, ["error", "error"]);
     assert!(rules.iter().all(|rule| rule.quote_required));
-    assert_eq!(
-        rules[1].prompt.question,
-        "Does the doc comment say something the code does not do?"
-    );
+    assert!(rules.iter().all(|rule| !rule.prompt.question.is_empty()));
+    let first_set: &LanguageSetView = &rules[0].language_sets[0];
+    assert!(!first_set.examples.is_empty());
 }

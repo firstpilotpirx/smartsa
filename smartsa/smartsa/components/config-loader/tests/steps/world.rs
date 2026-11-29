@@ -36,11 +36,17 @@ pub struct SettingsWorld {
     dir: TempDir,
     /// The settings file text and its path relative to the project folder.
     pub file: Option<(String, String)>,
+    /// A `smartsa.yaml` in the folder of the run besides `file`.
+    pub folder_file: Option<String>,
     pub config_flag: Option<String>,
     pub env: BTreeMap<String, String>,
     pub flags: Vec<SettingsFlag>,
     pub sets: Vec<String>,
     pub only_rules: Vec<String>,
+    /// Rule files of the scenario, by path relative to the project folder:
+    /// written to the temp folder at the component level, kept in memory at
+    /// the slice level.
+    pub rule_files: BTreeMap<String, String>,
     pub result: Option<Result<MergedSettings, SettingsError>>,
     /// What a Then step compares with, set by a Given or When step.
     pub expected: Vec<String>,
@@ -52,11 +58,13 @@ impl SettingsWorld {
             level: crate::LEVEL,
             dir: tempfile::tempdir().expect("temp folder for the scenario"),
             file: None,
+            folder_file: None,
             config_flag: None,
             env: BTreeMap::new(),
             flags: Vec::new(),
             sets: Vec::new(),
             only_rules: Vec::new(),
+            rule_files: BTreeMap::new(),
             result: None,
             expected: Vec::new(),
         }
@@ -79,22 +87,21 @@ impl SettingsWorld {
         *text = text.replacen(from, to, 1);
     }
 
-    /// Replaces the first line of rule `id` that starts with `prefix` by
-    /// `line` (no line: removes it).
-    pub fn edit_rule_line(&mut self, id: &str, prefix: &str, line: Option<&str>) {
+    /// Adds `more` at the end of the settings file text.
+    pub fn append_file(&mut self, more: &str) {
         let (_, text) = self.file.as_mut().expect("a settings file to edit");
-        let rule_start = text
-            .find(&format!("  - id: {id}\n"))
-            .unwrap_or_else(|| panic!("the fixture holds no rule {id}"));
-        let offset = text[rule_start..]
-            .find(&format!("\n{prefix}"))
-            .unwrap_or_else(|| panic!("rule {id} holds no line {prefix:?}"));
-        let start = rule_start + offset + 1;
-        let end = text[start..]
-            .find('\n')
-            .map_or(text.len(), |i| start + i + 1);
-        let replacement = line.map(|l| format!("{l}\n")).unwrap_or_default();
-        text.replace_range(start..end, &replacement);
+        text.push_str(more);
+    }
+
+    /// Keeps the settings file text as `smartsa.yaml` in the folder of the
+    /// run, so a later step can name another settings file.
+    pub fn keep_folder_file(&mut self) {
+        self.folder_file = Some(self.file_text().to_owned());
+    }
+
+    /// Adds a rule file at `path`, relative to the project folder.
+    pub fn add_rule_file(&mut self, path: &str, text: &str) {
+        self.rule_files.insert(path.to_owned(), text.to_owned());
     }
 
     /// The settings file text of the scenario.
@@ -133,18 +140,31 @@ impl SettingsWorld {
         let gateway = match self.level {
             Level::Slice => {
                 let mut files = BTreeMap::new();
+                if let Some(text) = &self.folder_file {
+                    files.insert(cwd.join("smartsa.yaml"), text.clone());
+                }
                 if let Some((name, text)) = &self.file {
                     files.insert(cwd.join(name), text.clone());
                 }
                 ConfigLoaderConfig::gateway(Box::new(MemorySource(files)))
             }
             Level::Component => {
+                if let Some(text) = &self.folder_file {
+                    fs::write(cwd.join("smartsa.yaml"), text).expect("folder settings file written");
+                }
                 if let Some((name, text)) = &self.file {
                     let path = cwd.join(name);
                     if let Some(parent) = path.parent() {
                         fs::create_dir_all(parent).expect("folder of the settings file");
                     }
                     fs::write(path, text).expect("settings file written");
+                }
+                for (name, text) in &self.rule_files {
+                    let path = cwd.join(name);
+                    if let Some(parent) = path.parent() {
+                        fs::create_dir_all(parent).expect("folder of the rule file");
+                    }
+                    fs::write(path, text).expect("rule file written");
                 }
                 ConfigLoaderConfig::real_gateway()
             }

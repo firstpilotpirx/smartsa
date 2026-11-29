@@ -1,7 +1,8 @@
 @settings @slice
 Feature: Settings
-  How smartsa gets its settings and rules: four layers merged key by key,
-  the format of the project's settings file and how a broken value is reported.
+  How smartsa gets its settings: four layers merged key by key, a settings
+  file that holds settings only, the built-in prompt template and how a broken
+  value is reported.
 
   Rule: Four settings layers
 
@@ -29,19 +30,19 @@ Feature: Settings
       Then the upper line limit is 80, from the command line
       And the lower line limit keeps its file value
 
-  Rule: Environment and set keys
-
-    Scenario: A rule is changed by its id
-      Given a settings file with the rules N01 and D01, both enabled
-      And the environment variable for the enabled field of rule N01 holds false
-      When the user asks for the merged settings
-      Then rule N01 is disabled, from the environment
-      And rule D01 stays enabled, from the settings file
+  Rule: Environment keys
 
     Scenario: A list is set as YAML
       Given a valid settings file
       When the user asks for the merged settings with the excluded paths set to a YAML list of two globs
       Then the excluded paths are those two globs, from the command line
+
+    Scenario: The turned-on rules come from the environment
+      Given a settings file that turns on the rule N01
+      And the rules environment variable holds a YAML list with the rule D01
+      When the user asks for the merged settings
+      Then the rule D01 is on, from the environment
+      And the rule N01 is off
 
     Scenario: An unknown environment key fails
       Given a valid settings file
@@ -50,7 +51,14 @@ Feature: Settings
       Then the run fails with exit code 2
       And the error output names the unknown key and the environment as its layer
 
-  Rule: Settings file check
+    Scenario: A rule field cannot be set from the environment
+      Given a valid settings file
+      And an environment variable that names the severity of the rule N01
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the unknown key and the environment as its layer
+
+  Rule: The settings file holds settings only
 
     Scenario: An unknown key fails
       Given a settings file with a misspelled settings key
@@ -58,29 +66,29 @@ Feature: Settings
       Then the run fails with exit code 2
       And the error output names the misspelled key and the settings file
 
-    Scenario: A missing rule field fails
-      Given a settings file whose rule N01 has no severity
-      When the user starts a run
-      Then the run fails with exit code 2
-      And the error output names the severity of rule N01 as missing
-
     Scenario: A bad value fails
-      Given a settings file whose rule N01 has the severity fatal
+      Given a settings file whose failure level is fatal
       When the user starts a run
       Then the run fails with exit code 2
-      And the error output names the bad value and lists error, warning and hint
+      And the error output names the bad value and lists error, warning, hint and never
 
-    Scenario: A language in two sets fails
-      Given a settings file whose rule N01 lists java in two language sets
+    Scenario: Rules inside the settings file fail
+      Given a settings file that holds a list of rule bodies, as earlier versions did
       When the user starts a run
       Then the run fails with exit code 2
-      And the error output names rule N01 and java
+      And the hint says that rules go into rule files and are turned on by the rules setting
 
-    Scenario: A duplicate rule id fails
-      Given a settings file with two rules of the id N01
-      When the user starts a run
-      Then the run fails with exit code 2
-      And the error output names the id N01
+  Rule: Built-in prompt template
+
+    Scenario: The built-in prompt template is used
+      Given a settings file with no prompt template
+      When the user asks for the merged settings
+      Then the output shows the prompt template from the default
+
+    Scenario: The settings file replaces the prompt template
+      Given a settings file with its own prompt template
+      When the user asks for the merged settings
+      Then the output shows the prompt template from the settings file
 
   Rule: The API key comes only from the environment
 

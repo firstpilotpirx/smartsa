@@ -25,8 +25,9 @@ pub enum ConfigError {
         language: String,
         origin: Origin,
     },
-    /// Two rules with one id.
-    DuplicateRuleId { id: String, origin: Origin },
+    /// Rule bodies under the top-level `rules` key of the settings file, the
+    /// form of earlier versions.
+    OldRulesForm { origin: Origin },
     /// An API key written in the settings file; `var` is where it belongs.
     ApiKeyInFile {
         key: String,
@@ -60,7 +61,9 @@ impl ConfigError {
                 language,
                 origin,
             } => format!("{origin}: rules.{rule}: language {language} is in two language sets"),
-            Self::DuplicateRuleId { id, origin } => format!("{origin}: two rules have the id {id}"),
+            Self::OldRulesForm { origin } => {
+                format!("{origin}: rules: rule bodies no longer live in the settings file")
+            }
             Self::ApiKeyInFile { key, origin, .. } => {
                 format!("{origin}: {key}: an API key does not belong in the settings file")
             }
@@ -91,7 +94,7 @@ impl ConfigError {
             Self::LanguageInTwoSets { rule, language, .. } => {
                 format!("list {language} in only one language set of rule {rule}")
             }
-            Self::DuplicateRuleId { .. } => "give each rule its own id".to_owned(),
+            Self::OldRulesForm { .. } => "move each rule to its own file under a folder in settings.rule_paths; turn rules on with settings.rules".to_owned(),
             Self::ApiKeyInFile { var, .. } => {
                 format!("put the key in the environment variable {var} (llm_api_key_env)")
             }

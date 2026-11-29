@@ -8,7 +8,6 @@ use super::rule_prompt::RulePrompt;
 pub struct RuleFilter {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     /// The severity as the settings file writes it: `error`, `warning`, `hint`.
     pub severity: String,
     /// The settings text of the scope: `method`, `class`, `file` or `diff`.

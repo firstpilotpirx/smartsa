@@ -31,6 +31,8 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
         [
             "settings.temperature",
             "settings.exclude_paths",
+            "settings.rule_paths",
+            "settings.rules",
             "settings.lines.min",
             "settings.lines.max",
             "settings.only_changed_lines",
@@ -44,17 +46,42 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
             "settings.color",
             "settings.cache",
             "settings.cache_dir",
+            "prompt_template",
         ]
     );
 }
 
 #[test]
+fn the_prompt_template_is_the_built_in_text() {
+    let all = leaves().unwrap();
+    let (_, template, _) = all.last().unwrap();
+    assert_eq!(
+        *template,
+        s(include_str!("../rules/prompt_template.txt"))
+    );
+}
+
+#[test]
+fn a_settings_path_is_a_key_or_a_map_of_keys() {
+    assert!(DefaultsLayer::is_settings_path("model"));
+    assert!(DefaultsLayer::is_settings_path("lines"));
+    assert!(DefaultsLayer::is_settings_path("lines.max"));
+    assert!(DefaultsLayer::is_settings_path("rules"));
+    assert!(!DefaultsLayer::is_settings_path("rules.n01.severity"));
+    assert!(!DefaultsLayer::is_settings_path("line"));
+    assert!(!DefaultsLayer::is_settings_path("modle"));
+}
+
+#[test]
 fn the_values_are_those_of_the_design() {
-    let values: Vec<Value> = leaves().unwrap().into_iter().map(|(_, v, _)| v).collect();
+    let mut values: Vec<Value> = leaves().unwrap().into_iter().map(|(_, v, _)| v).collect();
+    values.pop();
     assert_eq!(
         values,
         [
             n("0"),
+            Value::List(vec![]),
+            Value::List(vec![]),
             Value::List(vec![]),
             n("3"),
             n("120"),

@@ -11,6 +11,8 @@ pub enum Origin {
     Env(String),
     /// A command-line flag, by its long name with the dashes.
     Flag(String),
+    /// A rule file built into the binary, by its file name (`N01.yaml`).
+    BuiltInRule(String),
 }
 
 impl fmt::Display for Origin {
@@ -20,6 +22,7 @@ impl fmt::Display for Origin {
             Self::File(path) => f.write_str(path),
             Self::Env(var) => write!(f, "env {var}"),
             Self::Flag(flag) => write!(f, "flag {flag}"),
+            Self::BuiltInRule(name) => write!(f, "built-in {name}"),
         }
     }
 }

@@ -23,7 +23,7 @@ use crate::core::domain::scope::Scope;
 /// ```
 ///
 /// The changed files are the pieces' paths; the selection pairs each piece
-/// with every enabled rule of its scope that the only and skip lists keep.
+/// with every rule of its scope that the only and skip lists keep.
 #[derive(Debug, Clone, Default)]
 pub struct FixtureCode {
     pieces: Vec<Piece>,
@@ -144,7 +144,7 @@ impl RuleSelection for FixtureCode {
                     .rules
                     .iter()
                     .filter(move |rule| {
-                        rule.enabled && rule.scope == piece.scope.as_str() && runs(&rule.id)
+                        rule.scope == piece.scope.as_str() && runs(&rule.id)
                     })
                     .map(move |rule| Pair {
                         piece: index,

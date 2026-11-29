@@ -22,8 +22,6 @@ use crate::core::domain::severity::Severity;
 use crate::core::domain::value::Value;
 use crate::core::domain::verdict::Verdict;
 
-const RULES: &str = "rules";
-
 /// Decodes the merged tree through serde DTOs with `deny_unknown_fields`;
 /// `serde_path_to_error` gives the key path of a failure.
 #[derive(Debug, Default)]
@@ -38,9 +36,22 @@ impl SerdeDecoder {
 
 impl ConfigDecoder for SerdeDecoder {
     fn decode(&self, tree: &Value) -> Result<Config, DecodeError> {
-        let dto: ConfigDto = serde_path_to_error::deserialize(to_yaml(tree))
-            .map_err(|error| decode_error(tree, error.path(), &error.inner().to_string()))?;
+        let dto: ConfigDto = serde_path_to_error::deserialize(to_yaml(tree)).map_err(|error| {
+            decode_error(
+                tree,
+                &KeyPath::root(),
+                error.path(),
+                &error.inner().to_string(),
+            )
+        })?;
         to_config(dto)
+    }
+
+    fn decode_rule(&self, key: &KeyPath, tree: &Value) -> Result<Rule, DecodeError> {
+        let dto: RuleDto = serde_path_to_error::deserialize(to_yaml(tree)).map_err(|error| {
+            decode_error(tree, key, error.path(), &error.inner().to_string())
+        })?;
+        to_rule(dto, key)
     }
 }
 
@@ -61,9 +72,14 @@ fn to_yaml(value: &Value) -> yaml_serde::Value {
     }
 }
 
-/// Maps a serde failure to the key path at fault: a rule is named by its id.
-fn decode_error(tree: &Value, path: &serde_path_to_error::Path, message: &str) -> DecodeError {
-    let key = key_path(tree, path);
+/// Maps a serde failure to the key path at fault, placed under `prefix`.
+fn decode_error(
+    tree: &Value,
+    prefix: &KeyPath,
+    path: &serde_path_to_error::Path,
+    message: &str,
+) -> DecodeError {
+    let key = key_path(prefix, path);
     if let Some(field) = quoted_after(message, "unknown field `") {
         return DecodeError::Unknown {
             key: with_field(key, &field),
@@ -95,45 +111,23 @@ fn with_field(key: KeyPath, field: &str) -> KeyPath {
     }
 }
 
-fn key_path(tree: &Value, path: &serde_path_to_error::Path) -> KeyPath {
-    let mut key = KeyPath::root();
+fn key_path(prefix: &KeyPath, path: &serde_path_to_error::Path) -> KeyPath {
+    let mut key = prefix.clone();
     for segment in path {
         match segment {
             Segment::Map { key: name } => key = key.key(name),
-            Segment::Seq { index } => {
-                let rule_id = (key.segments() == [RULES])
-                    .then(|| rule_id(tree, *index))
-                    .flatten();
-                key = rule_id.map_or_else(|| key.index(*index), |id| key.key(&id));
-            }
+            Segment::Seq { index } => key = key.index(*index),
             Segment::Enum { .. } | Segment::Unknown => {}
         }
     }
     key
 }
 
-fn rule_id(tree: &Value, index: usize) -> Option<String> {
-    let Value::List(rules) = child(tree, RULES)? else {
-        return None;
-    };
-    match child(rules.get(index)?, "id")? {
-        Value::Str(id) => Some(id.clone()),
-        _ => None,
-    }
-}
-
-fn child<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
-    match value {
-        Value::Map(pairs) => pairs.iter().find(|(key, _)| key == name).map(|(_, v)| v),
-        _ => None,
-    }
-}
-
 fn value_at<'a>(tree: &'a Value, path: &serde_path_to_error::Path) -> Option<&'a Value> {
     let mut node = tree;
     for segment in path {
         node = match (segment, node) {
-            (Segment::Map { key }, _) => child(node, key)?,
+            (Segment::Map { key }, _) => node.child(key)?,
             (Segment::Seq { index }, Value::List(items)) => items.get(*index)?,
             _ => return None,
         };
@@ -165,18 +159,10 @@ fn pick<T>(
 }
 
 fn to_config(dto: ConfigDto) -> Result<Config, DecodeError> {
-    let rules_key = KeyPath::root().key(RULES);
     Ok(Config {
         settings: to_settings(dto.settings)?,
         prompt_template: dto.prompt_template,
-        rules: dto
-            .rules
-            .into_iter()
-            .map(|rule| {
-                let key = rules_key.key(&rule.id);
-                to_rule(rule, &key)
-            })
-            .collect::<Result<_, _>>()?,
+        rules: Vec::new(),
     })
 }
 
@@ -186,6 +172,8 @@ fn to_settings(dto: SettingsDto) -> Result<Settings, DecodeError> {
         model: dto.model,
         temperature: dto.temperature.to_string(),
         exclude_paths: dto.exclude_paths,
+        rule_paths: dto.rule_paths,
+        rules: dto.rules,
         lines: to_lines(dto.lines),
         only_changed_lines: dto.only_changed_lines,
         llm_url: dto.llm_url,
@@ -230,7 +218,6 @@ fn to_rule(dto: RuleDto, key: &KeyPath) -> Result<Rule, DecodeError> {
         scope: pick(&dto.scope, &key.key("scope"), Scope::parse, Scope::allowed)?,
         id: dto.id,
         name: dto.name,
-        enabled: dto.enabled,
         lines: dto.lines.map(to_lines),
         votes: dto.votes,
         quote_required: dto.quote_required,

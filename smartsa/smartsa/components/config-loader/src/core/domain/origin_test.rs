@@ -22,6 +22,14 @@ fn env_names_the_variable() {
 }
 
 #[test]
+fn built_in_rule_names_its_file() {
+    assert_eq!(
+        Origin::BuiltInRule("N01.yaml".into()).to_string(),
+        "built-in N01.yaml"
+    );
+}
+
+#[test]
 fn flag_names_the_flag() {
     assert_eq!(
         Origin::Flag("--llm-retries".into()).to_string(),

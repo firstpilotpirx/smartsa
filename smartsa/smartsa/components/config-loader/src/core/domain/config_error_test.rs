@@ -124,13 +124,16 @@ fn language_in_two_sets_names_the_rule_and_the_language() {
 }
 
 #[test]
-fn duplicate_rule_id_names_the_id() {
-    let error = ConfigError::DuplicateRuleId {
-        id: "N01".into(),
-        origin: file(),
-    };
-    assert_eq!(error.text(), "smartsa.yaml: two rules have the id N01");
-    assert_eq!(error.hint(), "give each rule its own id");
+fn old_rules_form_says_rules_live_in_rule_files() {
+    let error = ConfigError::OldRulesForm { origin: file() };
+    assert_eq!(
+        error.text(),
+        "smartsa.yaml: rules: rule bodies no longer live in the settings file"
+    );
+    assert_eq!(
+        error.hint(),
+        "move each rule to its own file under a folder in settings.rule_paths; turn rules on with settings.rules"
+    );
 }
 
 #[test]

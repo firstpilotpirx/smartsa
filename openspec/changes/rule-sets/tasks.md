@@ -3,18 +3,18 @@
 Files: smartsa/smartsa/components/config-loader, docs/smartsa.example.yaml
 Needs: none
 
-- [ ] 1.1 Move the ten start rule bodies of `docs/smartsa.example.yaml` into `components/config-loader/rules/<ID>.yaml` (without `enabled`) and its prompt template into `components/config-loader/rules/prompt_template.txt`; rewrite `docs/smartsa.example.yaml` as settings only with `rule_paths: []` and `rules` turning on the ten start rules
-- [ ] 1.2 Move every config-loader test fixture with rule bodies to rule files with invented ids (`P01`, `Q01`); add the in-memory `RuleFiles` fake for the slice level
-- [ ] 1.3 Red: slice and component scenarios "A list is set as YAML", "The turned-on rules come from the environment", "An unknown environment key fails", "A rule field cannot be set from the environment"
-- [ ] 1.4 Green: `settings.rules` and `settings.rule_paths` with empty defaults; drop the `RULES__<ID>` env branch and the top-level `rules` special case of `Value::flatten`/`unflatten`
-- [ ] 1.5 Red: component scenarios "Another settings file is used", "A named settings file replaces the one in the folder", "A missing settings file fails"
-- [ ] 1.6 Green: make the settings file location scenarios pass
-- [ ] 1.7 Red: slice and component scenarios "An unknown key fails", "A bad value fails", "Rules inside the settings file fail", "The example file passes the check"
-- [ ] 1.8 Green: `OldRulesForm` error with its hint; the example file passes
-- [ ] 1.9 Red: slice and component scenarios "The built-in prompt template is used", "The settings file replaces the prompt template"
-- [ ] 1.10 Green: the defaults layer gives `prompt_template` from the embedded text
-- [ ] 1.11 Red: component scenario "A built-in rule is turned on by its id"; unit tests for the built-in order of `Config.rules`
-- [ ] 1.12 Green: the `RuleFiles` port with the built-in adapter; decode each rule file under `rules.<id>` with the `BuiltInRule` origin; `Config.rules` holds only the rules `settings.rules` names; drop `enabled` from the rule
+- [x] 1.1 Move the ten start rule bodies of `docs/smartsa.example.yaml` into `components/config-loader/rules/<ID>.yaml` (without `enabled`) and its prompt template into `components/config-loader/rules/prompt_template.txt`; rewrite `docs/smartsa.example.yaml` as settings only with `rule_paths: []` and `rules` turning on the ten start rules
+- [x] 1.2 Move every config-loader test fixture with rule bodies to rule files with invented ids (`P01`, `Q01`); add the in-memory `RuleFiles` fake for the slice level
+- [x] 1.3 Red: slice and component scenarios "A list is set as YAML", "The turned-on rules come from the environment", "An unknown environment key fails", "A rule field cannot be set from the environment"
+- [x] 1.4 Green: `settings.rules` and `settings.rule_paths` with empty defaults; drop the `RULES__<ID>` env branch and the top-level `rules` special case of `Value::flatten`/`unflatten`
+- [x] 1.5 Red: component scenarios "Another settings file is used", "A named settings file replaces the one in the folder", "A missing settings file fails"
+- [x] 1.6 Green: make the settings file location scenarios pass
+- [x] 1.7 Red: slice and component scenarios "An unknown key fails", "A bad value fails", "Rules inside the settings file fail", "The example file passes the check"
+- [x] 1.8 Green: `OldRulesForm` error with its hint; the example file passes
+- [x] 1.9 Red: slice and component scenarios "The built-in prompt template is used", "The settings file replaces the prompt template"
+- [x] 1.10 Green: the defaults layer gives `prompt_template` from the embedded text
+- [x] 1.11 Red: component scenario "A built-in rule is turned on by its id"; unit tests for the built-in order of `Config.rules`
+- [x] 1.12 Green: the `RuleFiles` port with the built-in adapter; decode each rule file under `rules.<id>` with the `BuiltInRule` origin; `Config.rules` holds only the rules `settings.rules` names; drop `enabled` from the rule
 - [ ] 1.13 Commit the group (`kit ship`)
 
 ## 2. Rule paths, rule file checks and the rule view

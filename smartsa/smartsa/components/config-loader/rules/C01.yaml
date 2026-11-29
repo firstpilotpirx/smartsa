@@ -1,0 +1,109 @@
+# 5. Arguments of the same type are passed in the wrong order.
+id: C01
+name: Swapped arguments of the same type
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: true
+prompt:
+  question: >
+    Compare the names of the passed arguments with the parameter names
+    in the signatures of the called methods. Is there a call where
+    arguments of the same type are in the wrong positions?
+  violation_if:
+    - an argument name matches the meaning of a different parameter of the same signature
+    - a pair of opposite values is passed the other way round, for example from and to, source and target, width and height
+  not_violation:
+    - the argument names are neutral and say nothing about the order
+    - the signature of the called method is unknown
+    - the order is unusual, but argument names and parameter names agree
+language_sets:
+  - languages: [java, typescript, python]
+    paths: null
+    name_regex: null
+    body_regex: '\w+\s*\([^()]*,[^()]*\)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          // Signatures of called methods:
+          // void transfer(Account from, Account to, Money amount)
+
+          void refund(Payment p) {
+            Account customer = p.getCustomerAccount();
+            Account merchant = p.getMerchantAccount();
+            transfers.transfer(customer, merchant, p.getAmount());
+          }
+        quote: 'transfers.transfer(customer, merchant, p.getAmount());'
+        reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // void copy(Path source, Path target)
+
+          void backup(Path source, Path backupDir) {
+            Path target = backupDir.resolve(source.getFileName());
+            files.copy(source, target);
+          }
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '\w+\s*\([^()]*,[^()]*\)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          // Signatures of called methods:
+          // func (t *Transfers) Transfer(from, to Account, amount Money) error
+
+          func (s *Service) Refund(p Payment) error {
+              customer := p.CustomerAccount
+              merchant := p.MerchantAccount
+              return s.transfers.Transfer(customer, merchant, p.Amount)
+          }
+        quote: 'return s.transfers.Transfer(customer, merchant, p.Amount)'
+        reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // func Copy(source, target string) error
+
+          func Backup(source, backupDir string) error {
+              target := filepath.Join(backupDir, filepath.Base(source))
+              return files.Copy(source, target)
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '\w+\s*\([^()]*,[^()]*\)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          // Signatures of called methods:
+          // fn transfer(&self, from: &Account, to: &Account, amount: Money) -> Result<()>
+
+          fn refund(&self, p: &Payment) -> Result<()> {
+              let customer = &p.customer_account;
+              let merchant = &p.merchant_account;
+              self.transfers.transfer(customer, merchant, p.amount)
+          }
+        quote: 'self.transfers.transfer(customer, merchant, p.amount)'
+        reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // fn copy(source: &Path, target: &Path) -> Result<()>
+
+          fn backup(source: &Path, backup_dir: &Path) -> Result<()> {
+              let target = backup_dir.join(source.file_name().unwrap());
+              files::copy(source, &target)
+          }
+        quote: null
+        reason: null

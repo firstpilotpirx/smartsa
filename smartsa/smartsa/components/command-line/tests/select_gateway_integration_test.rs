@@ -28,7 +28,6 @@ fn rule(id: &str, votes: u32, name_regex: Option<&str>) -> RuleFilter {
     RuleFilter {
         id: id.into(),
         name: format!("rule {id}"),
-        enabled: true,
         scope: "method".into(),
         lines: None,
         votes,

@@ -105,7 +105,6 @@ fn rule_filter(value: &str) -> Option<RuleFilter> {
     Some(RuleFilter {
         id: (*id).to_owned(),
         name: (*name).to_owned(),
-        enabled: true,
         severity: "error".to_owned(),
         scope: (*scope).to_owned(),
         votes: votes.parse().ok()?,

@@ -11,6 +11,10 @@ pub struct Settings {
     /// The temperature as written (`0`, `0.2`): no float in the core.
     pub temperature: String,
     pub exclude_paths: Vec<String>,
+    /// The folders and files to read rule files from, as written.
+    pub rule_paths: Vec<String>,
+    /// The ids and id prefixes of the rules turned on.
+    pub rules: Vec<String>,
     pub lines: LineLimit,
     pub only_changed_lines: bool,
     pub llm_url: String,

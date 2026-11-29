@@ -51,7 +51,6 @@ fn rule(id: &str) -> RuleFilter {
     RuleFilter {
         id: id.into(),
         name: format!("rule {id}"),
-        enabled: true,
         scope: "method".into(),
         votes: 1,
         ..RuleFilter::default()

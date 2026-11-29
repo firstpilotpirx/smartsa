@@ -154,7 +154,6 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
         RuleFilter {
             id: "N01".into(),
             name: "Query method with a side effect".into(),
-            enabled: true,
             severity: "error".into(),
             scope: "method".into(),
             lines: None,

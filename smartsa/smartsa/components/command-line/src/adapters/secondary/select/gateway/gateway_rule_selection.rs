@@ -54,7 +54,8 @@ fn rule_spec(rule: &RuleFilter) -> RuleSpec {
     RuleSpec {
         id: rule.id.clone(),
         name: rule.name.clone(),
-        enabled: rule.enabled,
+        // The settings hand over only the rules turned on.
+        enabled: true,
         scope: rule.scope.clone(),
         lines: rule.lines.map(limit),
         votes: rule.votes,

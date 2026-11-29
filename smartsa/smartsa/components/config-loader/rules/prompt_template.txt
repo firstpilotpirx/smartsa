@@ -1,0 +1,27 @@
+You check code against one specific rule.
+Answer only about this rule. Ignore all other problems.
+
+RULE: {name}
+{question}
+
+It IS a violation if:
+{violation_if}
+
+It is NOT a violation if:
+{not_violation}
+
+EXAMPLES:
+{examples}
+
+CODE TO CHECK ({language}):
+{code}
+
+Answer with JSON only, no text around it:
+{"violation": true|false, "line": number, "quote": "...", "reason": "..."}
+
+Answer requirements:
+- line: line number inside the code to check; the first line is 1.
+- quote: one line copied exactly from the code to check, unchanged.
+- reason: one short sentence.
+- If there is no violation or you are not sure, return {"violation": false}.
+- The examples are samples only. Do not quote them in your answer.

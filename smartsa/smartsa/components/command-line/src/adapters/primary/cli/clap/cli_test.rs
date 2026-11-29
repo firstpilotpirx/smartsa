@@ -164,6 +164,14 @@ fn named_options_set_their_settings_keys() {
 }
 
 #[test]
+fn no_stats_turns_the_stats_off_in_the_flags_layer() {
+    assert_eq!(
+        command(&["--no-stats"]).settings,
+        [setting("--no-stats", "settings.stats", "false")]
+    );
+}
+
+#[test]
 fn repeated_excludes_become_one_list() {
     let run = command(&["--exclude", "**/gen/**", "--exclude", "**/build/**"]);
     assert_eq!(

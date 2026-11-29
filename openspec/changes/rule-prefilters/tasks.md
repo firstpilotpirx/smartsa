@@ -37,20 +37,20 @@ Needs: 1, 2
 - [x] 3.10 Green: make "Two runs append to one file" pass
 - [x] 3.11 Red: command-line slice scenario "A dry run keeps no record"
 - [x] 3.12 Green: make "A dry run keeps no record" pass
-- [ ] 3.13 Commit the group
+- [x] 3.13 Commit the group
 
 ## 4. Turning the stats off and write failures
 
 Files: `smartsa/smartsa/components/command-line/`
 Needs: 3
 
-- [ ] 4.1 Red: command-line slice scenario "Another stats folder is used"
-- [ ] 4.2 Green: make "Another stats folder is used" pass
-- [ ] 4.3 Red: command-line unit test that `--no-stats` sets `stats` false in the flags layer
-- [ ] 4.4 Green: add the `--no-stats` option
-- [ ] 4.5 Red: command-line slice scenario "A blocked stats folder warns"
-- [ ] 4.6 Green: print `warning: cannot write stats file <path>: <reason>` and keep the report and exit code
-- [ ] 4.7 Commit the group
+- [x] 4.1 Red: command-line slice scenario "Another stats folder is used"
+- [x] 4.2 Green: make "Another stats folder is used" pass
+- [x] 4.3 Red: command-line unit test that `--no-stats` sets `stats` false in the flags layer
+- [x] 4.4 Green: add the `--no-stats` option
+- [x] 4.5 Red: command-line slice scenario "A blocked stats folder warns"
+- [x] 4.6 Green: print `warning: cannot write stats file <path>: <reason>` and keep the report and exit code
+- [x] 4.7 Commit the group
 
 ## 5. End-to-end scenarios
 

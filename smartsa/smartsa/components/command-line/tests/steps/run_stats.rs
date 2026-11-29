@@ -8,6 +8,8 @@
 //! ```text
 //! name_regex: P01 | ^Get     # P01's Go language set has this name regex
 //! check: error               # the fake check answers every call with an error
+//! check: violation           # the fake check reports a violation for every pair
+//! stats_dir: build/stats     # the settings' stats folder
 //! ```
 
 use std::path::PathBuf;
@@ -82,9 +84,14 @@ fn check_last_commit_twice(world: &mut CliWorld) {
     world.run(&["--last-commit", "--no-cache"]);
 }
 
-/// The files of the stats folder, sorted.
+/// The files of the default stats folder, sorted.
 fn stats_files(world: &CliWorld) -> Vec<PathBuf> {
-    let dir = world.folder().join(STATS_DIR);
+    files_in(world, STATS_DIR)
+}
+
+/// The files of the folder `dir` under the run's folder, sorted.
+fn files_in(world: &CliWorld, dir: &str) -> Vec<PathBuf> {
+    let dir = world.folder().join(dir);
     let Ok(entries) = std::fs::read_dir(&dir) else {
         return Vec::new();
     };
@@ -171,6 +178,91 @@ fn two_records(world: &mut CliWorld) {
         assert_eq!(record["rule"], RULE.0, "{record}");
         assert_eq!(record["result"], "asked", "{record}");
     }
+}
+
+#[given(expr = "a settings file whose stats folder is {word}")]
+fn stats_folder(world: &mut CliWorld, dir: String) {
+    add_lines(world, &format!("stats_dir: {dir}\n"));
+}
+
+#[when("smartsa checks a change with one fitting pair")]
+fn check_one_fitting_pair(world: &mut CliWorld) {
+    fitting_go_method(world);
+    world.run(&["--last-commit"]);
+}
+
+#[then(expr = "the record is in the month's file under {word}")]
+fn record_under(world: &mut CliWorld, dir: String) {
+    let files = files_in(world, &dir);
+    let [path] = files.as_slice() else {
+        panic!("want one stats file in {dir}, found {files:?}; stderr: {}", world.stderr);
+    };
+    assert_eq!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("jsonl"),
+        "{path:?}"
+    );
+    let text = std::fs::read_to_string(path).expect("the stats file");
+    let all: Vec<Value> = text
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap_or_else(|error| panic!("{line:?}: {error}")))
+        .collect();
+    let [record] = all.as_slice() else {
+        panic!("want one record: {all:?}");
+    };
+    assert_eq!(record["piece"], "GetUser", "{record}");
+    assert_eq!(record["rule"], RULE.0, "{record}");
+    assert_eq!(stats_files(world), Vec::<PathBuf>::new(), "default folder unused");
+}
+
+/// The plain file the blocked stats folder setting names.
+const BLOCKED: &str = "blocked";
+
+#[given("a stats folder setting that names an existing plain file")]
+fn blocked_stats_folder(world: &mut CliWorld) {
+    std::fs::write(world.folder().join(BLOCKED), "not a folder\n").expect("the plain file");
+    add_lines(world, &format!("stats_dir: {BLOCKED}\n"));
+}
+
+#[given("a change with one pair that the stub model reports as a violation")]
+fn violating_pair(world: &mut CliWorld) {
+    fitting_go_method(world);
+    add_lines(world, "check: violation\n");
+}
+
+#[when("smartsa checks the change")]
+fn check_the_change(world: &mut CliWorld) {
+    world.run(&["--last-commit"]);
+}
+
+#[then("the error stream holds one warning that names the stats file")]
+fn one_stats_warning(world: &mut CliWorld) {
+    let warnings: Vec<&str> = world
+        .stderr
+        .lines()
+        .filter(|line| line.starts_with("warning:"))
+        .collect();
+    let [warning] = warnings.as_slice() else {
+        panic!("want one warning: {}", world.stderr);
+    };
+    assert!(
+        warning.starts_with("warning: cannot write stats file "),
+        "{warning}"
+    );
+    assert!(
+        warning.contains(&format!("{BLOCKED}/")) && warning.contains(".jsonl"),
+        "{warning} names the stats file"
+    );
+}
+
+#[then(expr = "the report lists the finding and the run exits with code {int}")]
+fn finding_and_exit(world: &mut CliWorld, code: i32) {
+    assert!(
+        world.stdout.contains(GO_FILE) && world.stdout.contains(RULE.0),
+        "the finding in the report: {}",
+        world.stdout
+    );
+    assert_eq!(world.code, Some(code), "stderr: {}", world.stderr);
 }
 
 #[then("each line of the file is one JSON object")]

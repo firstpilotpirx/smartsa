@@ -11,7 +11,8 @@ use crate::core::application::rule_choice::RuleChoice;
 use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::application::run_ports::RunPorts;
-use crate::core::domain::call_line::{CallKind, CallLine};
+use crate::core::domain::call_line::{Answer, CallKind, CallLine};
+use crate::core::domain::finding::Finding;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::decision::Decision;
 use crate::core::domain::mode::Mode;
@@ -31,6 +32,7 @@ use crate::core::domain::scope::Scope;
 /// file: billing/invoice.go
 /// tested: billing/invoice_test.go | TestTotal | billing/invoice.go | Total | 22 | 30
 /// check: error
+/// check: violation
 /// ```
 ///
 /// The changed files are the pieces' paths; the selection pairs each piece
@@ -44,6 +46,8 @@ pub struct FixtureCode {
     tested: Vec<(String, String, Piece)>,
     /// `check: error`: every call of the fake check fails.
     check_error: bool,
+    /// `check: violation`: the fake check reports a violation for every pair.
+    check_violation: bool,
 }
 
 impl FixtureCode {
@@ -62,6 +66,7 @@ impl FixtureCode {
             files: after("file: ").map(str::to_owned).collect(),
             tested: after("tested: ").filter_map(tested).collect(),
             check_error: after("check: ").any(|value| value == "error"),
+            check_violation: after("check: ").any(|value| value == "violation"),
         }
     }
 
@@ -83,7 +88,8 @@ impl FixtureCode {
 }
 
 /// The fake check: the model finds nothing; with `check: error` every
-/// call fails and every pair stays unchecked.
+/// call fails and every pair stays unchecked; with `check: violation` every
+/// pair is a violation at the piece's first line.
 impl PairChecking for FixtureCode {
     fn check(
         &self,
@@ -110,14 +116,49 @@ impl PairChecking for FixtureCode {
                 ..CheckOutput::default()
             });
         }
+        let calls = input
+            .items
+            .iter()
+            .map(|item| u64::from(item.rule.votes))
+            .sum();
+        if self.check_violation {
+            return Ok(CheckOutput {
+                calls,
+                findings: input.items.iter().map(violation).collect(),
+                calls_made: input
+                    .items
+                    .iter()
+                    .map(|item| CallLine {
+                        rule_id: item.rule.id.clone(),
+                        path: item.piece.path.clone(),
+                        line: item.piece.first_line,
+                        kind: CallKind::Took(std::time::Duration::from_millis(1)),
+                        answer: Some(Answer::Violation),
+                    })
+                    .collect(),
+                ..CheckOutput::default()
+            });
+        }
         Ok(CheckOutput {
-            calls: input
-                .items
-                .iter()
-                .map(|item| u64::from(item.rule.votes))
-                .sum(),
+            calls,
             ..CheckOutput::default()
         })
+    }
+}
+
+/// A violation of the item's rule at its piece's first line.
+fn violation(item: &crate::core::domain::check_item::CheckItem) -> Finding {
+    Finding {
+        path: item.piece.path.clone(),
+        line: item.piece.first_line,
+        column: 1,
+        severity: item.rule.severity.clone(),
+        rule_id: item.rule.id.clone(),
+        rule_name: item.rule.name.clone(),
+        place: item.piece.name.clone(),
+        quote: String::new(),
+        reason: "the fake model reports a violation".to_owned(),
+        pair: None,
     }
 }
 

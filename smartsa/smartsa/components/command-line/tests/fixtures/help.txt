@@ -28,6 +28,7 @@ Settings:
       --no-color            Same as --color never
       --no-cache            Do not use the result cache
       --cache-dir <PATH>    Folder of the result cache
+      --no-stats            Do not write the run stats
 
 Rules:
       --rule-path <PATH>    Read rule files from this folder or file (repeat)

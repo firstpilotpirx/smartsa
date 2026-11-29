@@ -32,3 +32,19 @@ Feature: Run stats on the command line
       When smartsa checks the last commit twice with the cache turned off
       Then the stats file of the month holds two records, one per run
       And each line of the file is one JSON object
+
+  Rule: Turning the stats off
+
+    Scenario: Another stats folder is used
+      Given a settings file whose stats folder is build/stats
+      When smartsa checks a change with one fitting pair
+      Then the record is in the month's file under build/stats
+
+  Rule: A stats file that cannot be written
+
+    Scenario: A blocked stats folder warns
+      Given a stats folder setting that names an existing plain file
+      And a change with one pair that the stub model reports as a violation
+      When smartsa checks the change
+      Then the error stream holds one warning that names the stats file
+      And the report lists the finding and the run exits with code 1

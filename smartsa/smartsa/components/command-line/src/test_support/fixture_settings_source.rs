@@ -18,6 +18,7 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// rule: T90 | method | 1 | Test checks nothing | tested_code
 /// rule: T91 | method | 1 | Test checks nothing | tested_code | {dir}/../impl/{stem}.{ext}
 /// name_regex: N01 | ^Get
+/// stats_dir: build/stats
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
 /// ```
@@ -25,7 +26,8 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// A `rule` line is one turned-on rule: id, scope, votes, name and, for a
 /// two-file rule, its pair kind and maybe the pair path patterns of its one
 /// Go language set; a `name_regex` line gives a rule's Go language set
-/// that name regex; its id joins
+/// that name regex; `stats_dir` is the stats folder (else `.smartsa/stats`),
+/// and `--no-stats` turns the stats off; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
 /// unknown id or prefix in the rule options fails as the real loader does;
 /// else the view prints the mode line and the base.
@@ -35,6 +37,7 @@ pub struct FixtureSettingsSource {
     base_origin: String,
     rules: Vec<String>,
     filters: Vec<RuleFilter>,
+    stats_dir: Option<String>,
     failure: Option<RunFailure>,
 }
 
@@ -83,6 +86,7 @@ impl FixtureSettingsSource {
                     }
                 }
                 "name_regex" => name_regexes.push(value),
+                "stats_dir" => source.stats_dir = Some(value),
                 "error" => error = Some(value),
                 "hint" => hint = value,
                 _ => {}
@@ -210,10 +214,19 @@ impl SettingsSource for FixtureSettingsSource {
             ),
             None => (self.base.clone(), self.base_origin.clone()),
         };
+        let stats = !command
+            .settings
+            .iter()
+            .any(|setting| setting.key == "settings.stats" && setting.value == "false");
         Ok(Box::new(FixtureView {
             base,
             base_origin,
             filters: self.filters.clone(),
+            stats,
+            stats_dir: self
+                .stats_dir
+                .clone()
+                .unwrap_or_else(|| ".smartsa/stats".to_owned()),
         }))
     }
 }
@@ -222,6 +235,8 @@ struct FixtureView {
     base: String,
     base_origin: String,
     filters: Vec<RuleFilter>,
+    stats: bool,
+    stats_dir: String,
 }
 
 impl SettingsView for FixtureView {
@@ -255,8 +270,8 @@ impl SettingsView for FixtureView {
             parallel: 1,
             fail_on: "error".to_owned(),
             color: "auto".to_owned(),
-            stats: true,
-            stats_dir: ".smartsa/stats".into(),
+            stats: self.stats,
+            stats_dir: self.stats_dir.clone().into(),
             ..CheckConfig::default()
         }
     }

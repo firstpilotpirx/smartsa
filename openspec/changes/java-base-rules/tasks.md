@@ -49,9 +49,9 @@ Needs: 4
 Files: `smartsa/e2e/tests/fixtures/base-rules/java/`, `smartsa/smartsa/components/config-loader/rules/`, the built-in list, `docs/smartsa.example.yaml`
 Needs: 5
 
-- [ ] 6.1 Red: add the samples and `expected.tsv` rows of T17 (each test with its tested method), T01, K14 (three CI files), K01 (three `application.yml` files), DD04, DD01, DD03; run the two base scenarios and see them fail
-- [ ] 6.2 Green: rewrite `T17` and `K14` to their narrowed meaning and add `T01`, `DD04`, `DD01` (warning), `DD03` (warning); add the new ones to the built-in list and the example settings
-- [ ] 6.3 Commit the group
+- [x] 6.1 Red: add the samples and `expected.tsv` rows of T17 (each test with its tested method), T01, K14 (three CI files), K01 (three `application.yml` files), DD04, DD01, DD03; run the two base scenarios and see them fail
+- [x] 6.2 Green: rewrite `T17` and `K14` to their narrowed meaning and add `T01`, `DD04`, `DD01` (warning), `DD03` (warning); add the new ones to the built-in list and the example settings
+- [x] 6.3 Commit the group
 
 ## 7. Change rules X01, X05, X08
 

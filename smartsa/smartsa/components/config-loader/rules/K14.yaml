@@ -1,4 +1,5 @@
-# K14. A CI pipeline step does not do what it says.
+# K14. A CI pipeline step does not do what it says. actionlint checks only the
+#      syntax of a workflow; nobody checks that a step's name matches its command.
 id: K14
 name: CI step that does not do what it says
 severity: error
@@ -12,16 +13,18 @@ pair: null
 prompt:
   question: >
     This is a CI pipeline file.
-    Does a step's name promise something its command does not do,
-    does a deploy run with no branch condition, or do tests run with `continue-on-error`?
+    Does a step or job do something other than what its name promises,
+    does a deploy run with no branch condition, or can a failing test step
+    leave the pipeline green?
   violation_if:
-    - a step's name says one thing and its command does another, such as a test step that only builds
-    - a deploy job or step runs on every branch, with no branch condition
-    - a test step sets `continue-on-error` or `allow_failure`, so a failing test does not fail the pipeline
+    - a step or job name promises tests, checks or a deploy, and its command does something else, such as a build that skips the tests
+    - a deploy job or step runs on every branch or every pull request, with no branch condition in its trigger or its if
+    - a test step sets continue-on-error or allow_failure, so a failing test does not fail the pipeline
   not_violation:
-    - a step whose name is short but matches its command
+    - a step whose name is short or general but matches its command
     - a deploy that runs only on a main or release branch, by its trigger or its condition
-    - a `continue-on-error` on a step that is not a test, such as an upload of a report
+    - continue-on-error or allow_failure on a step that is not a test, such as an upload of a report
+    - a syntax error or an unknown key, which actionlint already reports
 language_sets:
   - languages: [yaml]
     paths: [".github/workflows/**", "**/.gitlab-ci.yml", ".gitlab-ci.yml"]

@@ -89,7 +89,12 @@ fn asked_about_each_base(world: &mut E2eWorld) {
         .pieces
         .iter()
         .filter(|piece| {
-            let code = format!("CODE TO CHECK ({}, ", piece_language(&piece.file));
+            // A test of a two-file rule is asked with its tested method.
+            let code = if piece.pair_file.is_empty() {
+                format!("CODE TO CHECK ({}, ", piece_language(&piece.file))
+            } else {
+                format!("THE TESTED METHOD ({}, lines ", piece.pair_file)
+            };
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             !chats.iter().any(|r| {
                 r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)

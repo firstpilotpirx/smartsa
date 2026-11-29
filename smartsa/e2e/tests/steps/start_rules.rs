@@ -54,7 +54,7 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
 /// The start rules and the Java base rules these scenarios use: id and name.
-pub(super) const RULES: [(&str, &str); 29] = [
+pub(super) const RULES: [(&str, &str); 33] = [
     ("N01", "Query method with a side effect"),
     ("N03", "Boolean-named method that throws"),
     ("N04", "Method name hides what it does"),
@@ -80,6 +80,10 @@ pub(super) const RULES: [(&str, &str); 29] = [
     ("J12", "Repository method name contradicts its query"),
     ("J13", "Mapping or transaction annotation contradicts the method"),
     ("J16", "Value default hides a required setting"),
+    ("T01", "Test name says another behavior than it checks"),
+    ("DD04", "Entity state changed by public setters"),
+    ("DD01", "Entity logic in a service method"),
+    ("DD03", "Entity invariant checked outside the entity"),
     ("T17", "Test does not check its method's result"),
     ("K14", "CI step that does not do what it says"),
     ("K01", "Config value does not match its key"),
@@ -107,8 +111,8 @@ pub struct Piece {
     pub(super) line: u32,
     pub(super) quote: String,
     /// The tested method's file and name; empty for a one-piece rule.
-    pair_file: String,
-    pair_name: String,
+    pub(super) pair_file: String,
+    pub(super) pair_name: String,
 }
 
 /// What a start-rules scenario remembers between steps.

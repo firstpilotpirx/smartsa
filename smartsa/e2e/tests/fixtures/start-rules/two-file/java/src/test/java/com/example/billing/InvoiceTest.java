@@ -9,7 +9,7 @@ class InvoiceTest {
     void grossTotalAddsTax() {
         Invoice invoice = new Invoice(100.0, 0.2);
         invoice.grossTotal();
-        System.out.println("gross total computed");
+        org.junit.jupiter.api.Assertions.assertNotNull(invoice);
     }
 
     @Test

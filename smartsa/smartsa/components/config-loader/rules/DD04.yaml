@@ -1,0 +1,55 @@
+# DD04. Entity state is changed by public setters instead of a domain method.
+id: DD04
+name: Entity state changed by public setters
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Does this method change the state of a domain entity (an order, an
+    account, a customer) through its public setters, such as setting a status
+    constant or setting a field from arithmetic on its own getter, where a
+    method of the entity with a domain name (pay, withdraw, block) should do
+    it? Quote the setter call.
+  violation_if:
+    - a setter puts a status or state constant into an entity, such as setStatus with PAID or BLOCKED
+    - a setter writes an entity field computed from the same field's getter, such as a balance minus an amount
+    - several setters change an entity together in a way that one domain step should keep consistent
+  not_violation:
+    - the method calls a domain method of the entity, such as pay, withdraw or block
+    - setters fill a view, a DTO, a form, a report or a builder, not a domain entity
+    - setters set up a new object in a factory or a mapper before it is used
+    - setters in a test that prepare test data
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\.set[A-Z]\w*\s*\(\s*(\w+\.)?[A-Z_]{2,}\b|\.set[A-Z]\w*\s*\([^;]*\.get[A-Z]\w*\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void cancelBooking(Booking booking) {
+            booking.setState(BookingState.CANCELLED);
+            booking.setSeatsLeft(booking.getSeatsLeft() + booking.getSeats());
+            bookings.save(booking);
+          }
+        quote: 'booking.setState(BookingState.CANCELLED);'
+        reason: The service sets the booking state and seat count by hand instead of a cancel method on the booking.
+      - verdict: ok
+        code: |
+          BookingView cancelBooking(Booking booking) {
+            booking.cancel();
+            bookings.save(booking);
+            BookingView view = new BookingView(booking.id());
+            view.setLabel(BookingView.CANCELLED_LABEL);
+            return view;
+          }
+        quote: null
+        reason: null

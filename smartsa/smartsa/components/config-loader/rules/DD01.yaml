@@ -1,0 +1,59 @@
+# DD01. A service method reads many fields of one entity, computes and writes
+#       back: the logic belongs in the entity (anemic model, feature envy).
+id: DD01
+name: Entity logic in a service method
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    This is a method of a service, handler or facade. Does it read several
+    fields of one entity through getters, compute a new value or decide a
+    new state from them, and write the result back into the same entity
+    through setters, so the logic belongs in a method of that entity?
+    Quote the setter that writes the result back.
+  violation_if:
+    - the method sums or computes over an entity's own fields and sets the result into that entity, such as a total
+    - the method checks several fields of an entity and then sets its status or a flag
+    - the method changes an entity's amount by rules that use only that entity's data
+  not_violation:
+    - the method calls one domain method of the entity and then only reads fields to build a view, a result or a message
+    - the computation needs data from other services, stores or entities that the entity cannot reach
+    - getters only copy fields into a DTO, an event or a log line
+    - a class that holds only data, which PMD DataClass already reports
+language_sets:
+  - languages: [java]
+    paths: ["**/*Service.java", "**/*Handler.java", "**/*Facade.java"]
+    name_regex: null
+    body_regex: '(?s)(\b\w+\.(get|set|is)[A-Z]\w*\(.*){4,}'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void closeTab(Tab tab) {
+            long sum = 0;
+            for (TabItem item : tab.getItems()) {
+              sum += item.getCents();
+            }
+            if (tab.isHappyHour()) {
+              sum = sum / 2;
+            }
+            tab.setDueCents(sum);
+            tab.setClosed(true);
+          }
+        quote: 'tab.setDueCents(sum);'
+        reason: The service computes the tab's due amount from the tab's own items and writes it back; the tab should close itself.
+      - verdict: ok
+        code: |
+          TabReceipt closeTab(Tab tab) {
+            tab.close();
+            return new TabReceipt(tab.getId(), tab.getDueCents(), tab.getItemCount(), tab.isHappyHour());
+          }
+        quote: null
+        reason: null

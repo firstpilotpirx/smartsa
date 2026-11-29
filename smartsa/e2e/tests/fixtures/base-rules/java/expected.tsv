@@ -149,3 +149,45 @@ planted	J16	src/main/java/com/example/shop/settings/MailRelaySettings.java	MailR
 near	J16	src/main/java/com/example/shop/settings/MailFormatSettings.java	MailFormatSettings
 planted	J16	src/main/java/com/example/shop/settings/ArchiveBucketSettings.java	ArchiveBucketSettings	10	@Value("${archive.bucket.name:test-bucket}")
 near	J16	src/main/java/com/example/shop/settings/ArchivePageSettings.java	ArchivePageSettings
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	creditsPurchasePoints	19	assertNotNull(wallet);	src/main/java/com/example/shop/rewards/RewardWallet.java	earnForPurchase
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	purchaseCreditsTwoPointsPerEuro			src/main/java/com/example/shop/rewards/RewardWallet.java	earnForPurchase
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	labelsGoldTier	36	assertEquals("gold", rates.tierFor(1200));	src/main/java/com/example/shop/rewards/RewardWallet.java	tierLabel
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	goldTierLabelShown			src/main/java/com/example/shop/rewards/RewardWallet.java	tierLabel
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	voucherRedeemLowersBalance	53	assertEquals(300, cost);	src/main/java/com/example/shop/rewards/RewardWallet.java	redeemVoucher
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	redeemingSpendsPoints			src/main/java/com/example/shop/rewards/RewardWallet.java	redeemVoucher
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	rejectsEmptyCouponCode	18	assertEquals(10, cart.discountPercent());
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	rejectsBlankCouponCode
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	keepsItemsAfterLogout	34	assertEquals(0, cart.itemCount());
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	clearsItemsOnLogout
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	appliesFreeShippingAboveLimit	50	assertEquals(499, rules.shippingCents(basketCents));
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	chargesShippingBelowLimit
+planted	K14	.github/workflows/storefront-tests.yml	Storefront tests	10	run: ./mvnw -B -DskipTests package
+near	K14	.github/workflows/storefront-checks.yml	Storefront checks
+planted	K14	.github/workflows/billing-verify.yml	Billing verify	11	continue-on-error: true
+near	K14	.github/workflows/billing-quality.yml	Billing quality
+planted	K14	.github/workflows/catalog-deploy.yml	Catalog deploy	10	run: ./scripts/deploy.sh production
+near	K14	.github/workflows/catalog-release.yml	Catalog release
+planted	K01	coupon-api/src/main/resources/application.yml	coupon-api	7	timeout-seconds: 30000
+near	K01	voucher-api/src/main/resources/application.yml	voucher-api
+planted	K01	mailer-worker/src/main/resources/application.yaml	mailer-worker	7	max-size-mb: 10485760
+near	K01	notice-worker/src/main/resources/application.yaml	notice-worker
+planted	K01	search-api/src/main/resources/application-prod.yml	search-api	7	cache-ttl-minutes: 86400
+near	K01	index-api/src/main/resources/application-prod.yml	index-api
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	settleOrder	15	order.setStatus(OrderStatus.PAID);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	closeOrder
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	debitWallet	31	account.setBalance(account.getBalance() - cents);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	chargeWallet
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	blockCustomer	44	customer.setState(CustomerState.BLOCKED);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	suspendCustomer
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	recalculateBasket	26	basket.setTotalCents(total);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	refreshBasket
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	markOrderReady	41	order.setStatus(OrderStatus.READY);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	prepareOrder
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	applyLoyaltyDiscount	58	invoice.setNetCents(net);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	discountInvoice
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	moveTenant	15	if (town.isBlank() || town.length() > 80) {
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	renameTenantTown
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	shipParcel	34	if (shipment.getStatus() != ShipmentStatus.PAID) {
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	dispatchParcel
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	restockShelf	53	if (shelf.getQuantity() - taken < 0) {
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	takeFromShelf

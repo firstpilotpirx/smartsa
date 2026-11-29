@@ -76,6 +76,6 @@ Needs: 1, 2, 3, 4, 5
 Files: `docs/smartsa-spec.md`, `docs/modules/`, `docs/smartsa.example.yaml`, `CLAUDE.md`, `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`, `smartsa/e2e/Cargo.lock`
 Needs: 6
 
-- [ ] 7.1 Text: update the docs `design.md` § Recorded decisions names: `docs/smartsa-spec.md` (`{scope}`, `{package}`, `{before}` rows, change template paragraph, rule field table, § 4 steps 4 and 7), the L4 pages under `docs/modules/` (code-cutter, command-line, diff-reader, config-loader, rule-checker, rule-selector), `docs/smartsa.example.yaml` comments if they list scopes or rule fields, and the version line of `CLAUDE.md` § Release
+- [ ] 7.1 Text: update the docs `design.md` § Recorded decisions names: `docs/smartsa-spec.md` (`{scope}`, `{package}`, `{before}` rows, change template paragraph, rule field table, § 3.1 `only_changed_lines` row, § 3.4 `name_regex` row, the answer-line note, § 4 steps 4 and 7), the L4 pages under `docs/modules/` (code-cutter, command-line, diff-reader, config-loader, rule-checker, rule-selector), `docs/smartsa.example.yaml` comments if they list scopes or rule fields, and the version line of `CLAUDE.md` § Release
 - [ ] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.16.0 and refresh the lock files
 - [ ] 7.3 Commit the group

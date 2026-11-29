@@ -69,7 +69,9 @@ async fn pair_checked_once(world: &mut CheckWorld) {
     );
 }
 
-#[given("a cached violation on a line the diff did not change, kept by a run that reported every line")]
+#[given(
+    "a cached violation on a line the diff did not change, kept by a run that reported every line"
+)]
 async fn cached_violation_on_unchanged_line(world: &mut CheckWorld) {
     // The changed lines are marked in the prompt, so the diff stays the same
     // and the first check reports every line to fill the cache.

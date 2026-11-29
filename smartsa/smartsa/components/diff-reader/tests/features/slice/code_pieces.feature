@@ -17,3 +17,11 @@ Feature: Code pieces
       When the user asks for a dry run of the last commit
       Then the output lists no piece of that file
       And the output lists the method in the other file
+
+  Rule: Untracked files in the uncommitted mode
+
+    Scenario: An excluded untracked file is not checked
+      Given a git repository whose settings exclude the folder generated
+      And an untracked Go file under generated and an untracked Go file outside it
+      When the user asks for a dry run of the uncommitted changes
+      Then the output lists only the function of the file outside generated

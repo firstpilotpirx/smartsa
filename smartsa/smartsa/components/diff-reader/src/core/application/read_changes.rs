@@ -34,8 +34,8 @@ impl ReadChanges {
     ///
     /// # Errors
     ///
-    /// A bad exclude glob, a failed source or a file missing from the
-    /// checked version.
+    /// A bad exclude glob, a failed source or a file a diff names that is
+    /// missing from the checked version.
     pub fn read(
         &self,
         cwd: &Path,
@@ -54,10 +54,12 @@ impl ReadChanges {
             if exclude.matches(&candidate.path) {
                 continue;
             }
-            let bytes = self
-                .text
-                .text(&diff.revision, &candidate.path)?
-                .ok_or_else(|| DiffFailure::missing_file(&candidate.path))?;
+            let Some(bytes) = self.text.text(&diff.revision, &candidate.path)? else {
+                if candidate.must_exist() {
+                    return Err(DiffFailure::missing_file(&candidate.path));
+                }
+                continue;
+            };
             let Some(text) = file_text::decode(bytes) else {
                 continue;
             };
@@ -68,20 +70,38 @@ impl ReadChanges {
     }
 }
 
-/// A file the diff names, before its text is read.
+/// Which lines of a candidate count as changed.
+enum Lines {
+    /// The lines a diff names; the file must exist in the checked version.
+    Diff(Vec<u32>),
+    /// Every line of an untracked file, with diff pieces.
+    Untracked,
+    /// Every line of a file of the every-file mode, with no diff pieces.
+    WholeFile,
+}
+
+/// A file the source names, before its text is read.
 struct Candidate {
     path: String,
-    /// The changed lines; `None` when every line counts.
-    lines: Option<Vec<u32>>,
+    lines: Lines,
 }
 
 impl Candidate {
+    /// A diff names its files as present; a listed path may be gone.
+    fn must_exist(&self) -> bool {
+        matches!(self.lines, Lines::Diff(_))
+    }
+
     fn into_file(self, text: String) -> ChangedFile {
-        let whole_file = self.lines.is_none();
-        let changed_lines = self.lines.unwrap_or_else(|| {
+        let every_line = || {
             let count = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
             (1..=count).collect()
-        });
+        };
+        let (changed_lines, whole_file) = match self.lines {
+            Lines::Diff(lines) => (lines, false),
+            Lines::Untracked => (every_line(), false),
+            Lines::WholeFile => (every_line(), true),
+        };
         ChangedFile {
             path: self.path,
             text,
@@ -91,23 +111,32 @@ impl Candidate {
     }
 }
 
+/// Listed paths that may be files: a path ending in `/` is a folder.
+fn listed(paths: Vec<String>, lines: fn() -> Lines) -> impl Iterator<Item = Candidate> {
+    paths
+        .into_iter()
+        .filter(|path| !path.ends_with('/'))
+        .map(move |path| Candidate {
+            path,
+            lines: lines(),
+        })
+}
+
 /// The files of a source's answer that may hold text: deleted and binary
 /// files of a diff are dropped.
 fn candidates(content: DiffContent) -> Vec<Candidate> {
     match content {
-        DiffContent::Patch(text) => UnifiedDiff::parse(&text)
+        DiffContent::Patch { text, untracked } => UnifiedDiff::parse(&text)
             .files
             .into_iter()
             .filter(|file| file.status == FileStatus::Changed)
             .map(|file| Candidate {
                 path: file.path,
-                lines: Some(file.lines),
+                lines: Lines::Diff(file.lines),
             })
+            .chain(listed(untracked, || Lines::Untracked))
             .collect(),
-        DiffContent::Tracked(paths) => paths
-            .into_iter()
-            .map(|path| Candidate { path, lines: None })
-            .collect(),
+        DiffContent::WholeFiles(paths) => listed(paths, || Lines::WholeFile).collect(),
     }
 }
 

@@ -61,13 +61,12 @@ const RULES: [(&str, &str); 13] = [
 fn config_language(file: &str) -> &'static str {
     let name = file.rsplit('/').next().unwrap_or(file);
     if name.starts_with("Dockerfile") {
-        "dockerfile"
-    } else if name.ends_with(".toml") {
-        "toml"
-    } else if name.ends_with(".yml") || name.ends_with(".yaml") {
-        "yaml"
-    } else {
-        panic!("no config language for the sample {file}")
+        return "dockerfile";
+    }
+    match Path::new(name).extension().and_then(|ext| ext.to_str()) {
+        Some("toml") => "toml",
+        Some("yml" | "yaml") => "yaml",
+        _ => panic!("no config language for the sample {file}"),
     }
 }
 

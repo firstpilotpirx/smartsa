@@ -76,13 +76,13 @@ fn changes_file_of(world: &mut SelectWorld, lang: String, name: String, lines: u
 #[given(expr = "a file rule {string} for {word}")]
 #[given(expr = "a file rule {string} whose only language set is {word}")]
 fn file_rule(world: &mut SelectWorld, id: String, lang: String) {
-    world.add_rule(&id, &lang, |rule| rule.scope = FILE_SCOPE.to_owned());
+    world.add_rule(&id, &lang, |rule| FILE_SCOPE.clone_into(&mut rule.scope));
 }
 
 #[given(expr = "a file rule {string} for {word} with a size limit of {int} to {int} lines")]
 fn file_rule_with_limit(world: &mut SelectWorld, id: String, lang: String, min: u32, max: u32) {
     world.add_rule(&id, &lang, |rule| {
-        rule.scope = FILE_SCOPE.to_owned();
+        FILE_SCOPE.clone_into(&mut rule.scope);
         rule.lines = Some(LineLimitSpec { min, max });
     });
 }

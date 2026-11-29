@@ -6,18 +6,18 @@ Needs: none
 - [x] 1.1 Text: add `report_unchanged_lines: false` to every rule file (built-in rules, test fixtures, E2E rule files)
 - [x] 1.2 Red: component scenarios "A rule file with no report-unchanged-lines field fails" and "The new scopes are accepted" in `settings.feature`; keep the other "Rule file format" scenarios green
 - [x] 1.3 Green: decode the required `report_unchanged_lines` (bool) with the file and field named on a miss; accept the scopes `class_change` and `package`; `RuleView.report_unchanged_lines`
-- [ ] 1.4 Commit the group
+- [x] 1.4 Commit the group
 
 ## 2. Deleted and renamed files in diff-reader
 
 Files: `smartsa/smartsa/components/diff-reader/`, `smartsa/smartsa/components/command-line/src/` (neutral values for the new fields)
 Needs: 1
 
-- [ ] 2.1 Red: unit tests of `ReadChanges`: a deleted code file is returned in the deleted paths and not in the files; a renamed file keeps its old path
-- [ ] 2.2 Green: `ChangedFileView.old_path`; `DiffGateway::read` returns `ChangedFiles { files, deleted }`
-- [ ] 2.3 Red: adapter integration test of the folder listing under the working-tree root (git mode and ready diff), not recursive
-- [ ] 2.4 Green: gateway function to list a folder's files beside `worktree_file`: files git does not ignore in a git mode, the plain folder with a ready diff
-- [ ] 2.5 Commit the group
+- [x] 2.1 Red: unit tests of `ReadChanges`: a deleted code file is returned in the deleted paths and not in the files; a renamed file keeps its old path
+- [x] 2.2 Green: `ChangedFileView.old_path`; `DiffGateway::read` returns `ChangedFiles { files, deleted }`
+- [x] 2.3 Red: adapter integration test of the folder listing under the working-tree root (git mode and ready diff), not recursive
+- [x] 2.4 Green: gateway function to list a folder's files beside `worktree_file`: files git does not ignore in a git mode, the plain folder with a ready diff
+- [x] 2.5 Commit the group
 
 ## 3. New pieces in code-cutter
 

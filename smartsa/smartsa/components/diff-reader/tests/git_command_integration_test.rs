@@ -89,6 +89,7 @@ fn read_in(cwd: &Path, mode: DiffModeSpec) -> Result<Vec<ChangedFileView>, DiffE
         mode,
         exclude_paths: Vec::new(),
     })
+    .map(|changes| changes.files)
 }
 
 fn read(repo: &Repo, mode: DiffModeSpec) -> Vec<ChangedFileView> {

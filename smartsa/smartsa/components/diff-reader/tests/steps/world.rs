@@ -3,9 +3,11 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use diff_reader::core::application::diff_source::DiffSource;
+use diff_reader::core::application::folder_source::FolderSource;
 use diff_reader::core::application::read_changes::ReadChanges;
 use diff_reader::core::application::read_top_commit::ReadTopCommit;
 use diff_reader::core::application::read_worktree_file::ReadWorktreeFile;
+use diff_reader::core::application::read_worktree_folder::ReadWorktreeFolder;
 use diff_reader::core::application::repository_root::RepositoryRoot;
 use diff_reader::core::application::text_source::TextSource;
 use diff_reader::core::domain::commit_range::CommitRange;
@@ -86,6 +88,15 @@ impl RepositoryRoot for NoRoot {
 
     fn commit(&self, _cwd: &Path, _name: &str) -> Option<String> {
         None
+    }
+}
+
+/// No folder: the slice never lists a working-tree folder.
+struct NoFolder;
+
+impl FolderSource for NoFolder {
+    fn files(&self, _root: &Path, _folder: &str) -> Result<Vec<String>, DiffFailure> {
+        Ok(Vec::new())
     }
 }
 
@@ -172,8 +183,17 @@ impl DiffWorld {
         };
         let worktree =
             ReadWorktreeFile::new(Box::new(NoRoot), Box::new(FakeText(self.texts.clone())));
+        let folder = ReadWorktreeFolder::new(
+            Box::new(NoRoot),
+            Box::new(NoFolder),
+            Box::new(NoFolder),
+        );
         let top_commit = ReadTopCommit::new(Box::new(NoRoot));
-        self.result = Some(DiffGateway::new(changes, worktree, top_commit).read(&request));
+        self.result = Some(
+            DiffGateway::new(changes, worktree, folder, top_commit)
+                .read(&request)
+                .map(|changes| changes.files),
+        );
     }
 
     /// The output file `path`; fails the step when it is not listed.

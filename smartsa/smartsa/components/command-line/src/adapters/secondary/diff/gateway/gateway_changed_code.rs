@@ -34,7 +34,7 @@ impl ChangedCode for GatewayChangedCode {
         };
         self.gateway
             .read(&request)
-            .map(|files| files.into_iter().map(changed_file).collect())
+            .map(|changes| changes.files.into_iter().map(changed_file).collect())
             .map_err(|error| failure(&error))
     }
 

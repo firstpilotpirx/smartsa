@@ -130,6 +130,7 @@ fn read(repo: &Repo, mode: DiffModeSpec) -> Vec<ChangedFileView> {
             exclude_paths: Vec::new(),
         })
         .unwrap_or_else(|error| panic!("the read failed: {} / {}", error.text(), error.hint()))
+        .files
 }
 
 fn file<'a>(files: &'a [ChangedFileView], path: &str) -> &'a ChangedFileView {

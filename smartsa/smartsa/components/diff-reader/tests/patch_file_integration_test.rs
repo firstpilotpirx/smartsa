@@ -35,6 +35,7 @@ fn read(cwd: &Path, mode: DiffModeSpec) -> Result<Vec<ChangedFileView>, DiffErro
         mode,
         exclude_paths: Vec::new(),
     })
+    .map(|changes| changes.files)
 }
 
 fn assert_app_changed(result: Result<Vec<ChangedFileView>, DiffError>) {
@@ -48,6 +49,7 @@ fn assert_app_changed(result: Result<Vec<ChangedFileView>, DiffError>) {
             whole_file: false,
             before_text: Some(OLD_CODE.into()),
             message: None,
+            old_path: None,
         }]
     );
 }

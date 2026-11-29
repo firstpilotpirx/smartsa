@@ -24,7 +24,8 @@ fn java_method() -> PieceInput {
         before: None,
         before_first_line: 0,
         message: None,
-        is_change: false,
+        line_numbers: None,
+        before_line_numbers: None,
     }
 }
 
@@ -152,7 +153,8 @@ fn invoice_total() -> PieceInput {
         before: None,
         before_first_line: 0,
         message: None,
-        is_change: false,
+        line_numbers: None,
+        before_line_numbers: None,
     }
 }
 
@@ -213,6 +215,7 @@ fn query_rule() -> RuleInput {
         severity: Severity::Error,
         votes: 1,
         quote_required: true,
+        report_unchanged_lines: false,
         question: "Does the method change state?".to_owned(),
         violation_if: vec![
             "it assigns a field".to_owned(),
@@ -328,4 +331,64 @@ fn the_reason_comes_before_the_verdict() {
     let reason = prompt.find("\"reason\"").unwrap();
     let verdict = prompt.find("\"violation\": true").unwrap();
     assert!(reason < verdict, "{prompt}");
+}
+
+/// The short form of the Java class Order: its lines 12, 40 and 95, line 40 changed.
+fn order_short_form() -> PieceInput {
+    PieceInput {
+        scope: "class".to_owned(),
+        text: "public class Order {\n    private int total;\n    public int sum() {".to_owned(),
+        first_line: 12,
+        last_line: 95,
+        changed_lines: vec![40],
+        line_numbers: Some(vec![12, 40, 95]),
+        ..java_method()
+    }
+}
+
+#[test]
+fn a_short_form_keeps_its_file_lines() {
+    let prompt = build_for("{code}", &order_short_form(), &query_rule());
+
+    assert_eq!(
+        prompt,
+        "  12 | public class Order {\n> 40 |     private int total;\n  95 |     public int sum() {"
+    );
+}
+
+#[test]
+fn the_code_before_of_a_short_form_keeps_its_old_file_lines() {
+    let piece = PieceInput {
+        before: Some("public class Order {\n    private int sum;".to_owned()),
+        before_first_line: 5,
+        before_line_numbers: Some(vec![5, 30]),
+        ..order_short_form()
+    };
+
+    let prompt = PromptBuilder::new("shared")
+        .with_change("{before}")
+        .build(&piece, &query_rule())
+        .as_str()
+        .to_owned();
+
+    assert_eq!(prompt, "   5 | public class Order {\n  30 |     private int sum;");
+}
+
+#[test]
+fn a_class_change_piece_uses_the_change_template() {
+    let piece = PieceInput {
+        scope: "class_change".to_owned(),
+        before: Some("public class Order {\n}".to_owned()),
+        before_first_line: 12,
+        ..java_method()
+    };
+
+    let prompt = PromptBuilder::new("shared {code}")
+        .with_change("BEFORE\n{before}\nAFTER\n{after}")
+        .build(&piece, &query_rule())
+        .as_str()
+        .to_owned();
+
+    assert!(prompt.starts_with("BEFORE\n  12 | public class Order {"), "{prompt}");
+    assert!(prompt.contains("AFTER\n> 40 | boolean isValid() {"), "{prompt}");
 }

@@ -22,13 +22,18 @@ pub struct PieceInput {
     pub last_line: u32,
     /// The file lines the diff changed inside the piece.
     pub changed_lines: Vec<u32>,
-    /// The method's code before the change; `None` for any piece that is not
-    /// a change piece.
+    /// The method's or class's code before the change; `None` for any piece
+    /// that is not a change or class change piece. A piece with it is asked
+    /// with the change template.
     pub before: Option<String>,
     /// The old file's line of the first line of `before`, 1-based.
     pub before_first_line: u32,
     /// The commit messages of the change; `None` when there is no commit.
     pub message: Option<String>,
-    /// Whether the piece is a change piece, asked with the change template.
-    pub is_change: bool,
+    /// The file line of each line of `text`, for a piece whose lines are not
+    /// one run (a short form); `None` numbers them from `first_line`.
+    pub line_numbers: Option<Vec<u32>>,
+    /// The old file line of each line of `before`; `None` numbers them from
+    /// `before_first_line`.
+    pub before_line_numbers: Option<Vec<u32>>,
 }

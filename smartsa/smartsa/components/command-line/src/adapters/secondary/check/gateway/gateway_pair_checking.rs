@@ -12,7 +12,6 @@ use crate::core::domain::check_item::CheckItem;
 use crate::core::domain::finding::{Finding as RunFinding, FindingPair};
 use crate::core::domain::piece::Piece;
 use crate::core::domain::rule_example::RuleExample;
-use crate::core::domain::scope::Scope;
 
 /// The checks of the Rule checker's gateway, as the command line asks them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -89,7 +88,8 @@ fn piece_input(piece: &Piece) -> PieceInput {
         before: piece.before.as_ref().map(|before| before.text.clone()),
         before_first_line: piece.before.as_ref().map_or(0, |before| before.first_line),
         message: piece.message.clone(),
-        is_change: piece.scope == Scope::Change,
+        line_numbers: None,
+        before_line_numbers: None,
     }
 }
 
@@ -103,6 +103,7 @@ fn pair(item: &CheckItem) -> CheckPair {
             severity: severity(&rule.severity),
             votes: rule.votes,
             quote_required: rule.quote_required,
+            report_unchanged_lines: false,
             question: rule.prompt.question.clone(),
             violation_if: rule.prompt.violation_if.clone(),
             not_violation: rule.prompt.not_violation.clone(),

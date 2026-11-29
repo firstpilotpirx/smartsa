@@ -48,13 +48,13 @@ Needs: 3
 Files: `smartsa/smartsa/components/rule-checker/`, `smartsa/smartsa/components/command-line/src/` (neutral values for the new fields)
 Needs: 4
 
-- [ ] 5.1 Red: unit tests of `prompt_builder` and `verify` for "A short form keeps its file lines" (numbers from the line map, finding at the mapped line); keep "File lines and changed marks" green
-- [ ] 5.2 Green: `PieceInput.line_numbers` and `before_line_numbers`; `numbered` and `verify` read the map when set
-- [ ] 5.3 Red: unit test of `verify` for "A rule that reports unchanged lines keeps the name line"; keep "A finding on an unchanged line is dropped" green
-- [ ] 5.4 Green: `CheckRule.report_unchanged_lines`; `verify` skips the changed-line drop when it is true
-- [ ] 5.5 Red: unit test of `prompt_builder` for "A class change piece uses the change template" and of `verify` for "A quote from the old class code is dropped" and "A line missing from a short form is its first line"; keep "Other pieces keep the shared template" green
-- [ ] 5.6 Green: the change template for any piece with code before the change; a line not in the line map counts as no line
-- [ ] 5.7 Commit the group
+- [x] 5.1 Red: unit tests of `prompt_builder` and `verify` for "A short form keeps its file lines" (numbers from the line map, finding at the mapped line); keep "File lines and changed marks" green
+- [x] 5.2 Green: `PieceInput.line_numbers` and `before_line_numbers`; `numbered` and `verify` read the map when set
+- [x] 5.3 Red: unit test of `verify` for "A rule that reports unchanged lines keeps the name line"; keep "A finding on an unchanged line is dropped" green
+- [x] 5.4 Green: `CheckRule.report_unchanged_lines`; `verify` skips the changed-line drop when it is true
+- [x] 5.5 Red: unit test of `prompt_builder` for "A class change piece uses the change template" and of `verify` for "A quote from the old class code is dropped" and "A line missing from a short form is its first line"; keep "Other pieces keep the shared template" green
+- [x] 5.6 Green: the change template for any piece with code before the change; a line not in the line map counts as no line
+- [x] 5.7 Commit the group
 
 ## 6. Package pieces, short forms and the dry run in a run
 

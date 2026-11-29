@@ -28,7 +28,8 @@ fn go_change_piece() -> PieceInput {
         before: Some("func Total(a, b int) int {\n\treturn a - b\n}".to_owned()),
         before_first_line: 10,
         message: Some(MESSAGE.to_owned()),
-        is_change: true,
+        line_numbers: None,
+        before_line_numbers: None,
     }
 }
 

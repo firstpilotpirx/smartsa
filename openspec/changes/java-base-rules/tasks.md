@@ -13,9 +13,9 @@ Needs: none
 Files: `openspec/changes/java-base-rules/sources.md`
 Needs: none
 
-- [ ] 2.1 Search, with a small budget (a few searches per rule group, no full reading of projects), bug-fix commits, issues and pull requests of popular open-source Java and Spring Boot projects for real violations of the 35 rules and their fixed forms
-- [ ] 2.2 Write `sources.md`: per rule, the case links found and which sample each one shapes, or "invented"
-- [ ] 2.3 Commit the group
+- [x] 2.1 Search, with a small budget (a few searches per rule group, no full reading of projects), bug-fix commits, issues and pull requests of popular open-source Java and Spring Boot projects for real violations of the 35 rules and their fixed forms
+- [x] 2.2 Write `sources.md`: per rule, the case links found and which sample each one shapes, or "invented"
+- [x] 2.3 Commit the group
 
 ## 3. The base rules test and the naming rules
 

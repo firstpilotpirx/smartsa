@@ -20,8 +20,7 @@ fn the_built_in_template_asks_for_the_reason_first() {
     );
 }
 
-const REASON_FIRST: &str =
-    "- reason: write it first: one or two short sentences checking the code against the rule; then set violation from it.\n";
+const REASON_FIRST: &str = "- reason: write it first: one or two short sentences checking the code against the rule; then set violation from it.\n";
 
 #[test]
 fn the_built_in_change_template_asks_for_the_reason_first() {
@@ -33,7 +32,10 @@ fn the_built_in_change_template_asks_for_the_reason_first() {
         "{template}"
     );
     assert!(template.contains(REASON_FIRST), "{template}");
-    assert!(template.contains("return {\"violation\": false}."), "{template}");
+    assert!(
+        template.contains("return {\"violation\": false}."),
+        "{template}"
+    );
 }
 
 #[test]
@@ -46,5 +48,8 @@ fn the_built_in_pair_template_asks_for_the_reason_first() {
         "{template}"
     );
     assert!(template.contains(REASON_FIRST), "{template}");
-    assert!(template.contains("return {\"violation\": false}."), "{template}");
+    assert!(
+        template.contains("return {\"violation\": false}."),
+        "{template}"
+    );
 }

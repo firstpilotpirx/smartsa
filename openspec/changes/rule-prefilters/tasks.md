@@ -16,9 +16,9 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-checker/`
 Needs: none
 
-- [ ] 2.1 Red: rule-checker unit test that `PairCall.answer` holds the voted verdict, `None` for an unchecked pair, and the cached verdict for a cached pair
-- [ ] 2.2 Green: add `answer: Option<Verdict>` to `PairCall` and set it from the vote and the cache
-- [ ] 2.3 Commit the group
+- [x] 2.1 Red: rule-checker unit test that `PairCall.answer` holds the voted verdict, `None` for an unchecked pair, and the cached verdict for a cached pair
+- [x] 2.2 Green: add `answer: Option<Verdict>` to `PairCall` and set it from the vote and the cache
+- [x] 2.3 Commit the group
 
 ## 3. Records and the stats file
 

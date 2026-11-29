@@ -1,0 +1,52 @@
+# An invented two-file rule of the tests.
+id: P02
+name: Test ignores the result of its method
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+pair: tested_code
+prompt:
+  question: Does the test check what its tested method returns?
+  violation_if:
+    - the test calls the method and never checks its result
+  not_violation:
+    - the test compares the result with an expected value
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@Test'
+    skip_if_regex: null
+    pair_paths: null
+    examples: []
+  - languages: [go]
+    paths: null
+    name_regex: '^Test'
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples: []
+  - languages: [python]
+    paths: null
+    name_regex: '^test'
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples: []
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '#\[(tokio::)?test\]'
+    skip_if_regex: null
+    pair_paths: null
+    examples: []
+  - languages: [typescript]
+    paths: ['**/*.test.ts', '**/*.spec.ts']
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples: []

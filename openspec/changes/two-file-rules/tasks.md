@@ -63,9 +63,9 @@ Needs: 1, 2, 3, 4
 Files: `smartsa/e2e/tests/features/two_file_rules.feature`, its steps and samples under `smartsa/e2e/`
 Needs: 5
 
-- [ ] 6.1 Red: E2E scenarios "The pair file is found in each language", "A changed test with an unchanged source file" and "Verbose notes the missing pair", with a test rule file of a two-file rule for all five languages
-- [ ] 6.2 Green: fix what the scenarios find in the wiring
-- [ ] 6.3 Commit the group
+- [x] 6.1 Red: E2E scenarios "The pair file is found in each language", "A changed test with an unchanged source file" and "Verbose notes the missing pair", with a test rule file of a two-file rule for all five languages
+- [x] 6.2 Green: fix what the scenarios find in the wiring
+- [x] 6.3 Commit the group
 
 ## 7. The start rule T17
 

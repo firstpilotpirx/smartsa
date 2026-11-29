@@ -4,6 +4,8 @@ In v1 every rule lives in the project's `smartsa.yaml`, copied from `docs/smarts
 
 ## What Changes
 
+Every flag, config key and name below is a draft; the change settles them at its explore and design stages (§ Open points).
+
 - Settings and rules live in different files: `smartsa.yaml` holds settings only; rule texts live in rule files.
 - Available rules: the built-in rules inside the binary, plus rules from many folders and files named by `rule_paths` in the config or a repeatable `--rule-path` flag.
 - One rule, one file, with a stable id.
@@ -34,6 +36,14 @@ Interface: CLI.
 
 ## Open points
 
+To settle in this change, at explore and design:
+
+- Every new or changed flag: names, short forms, values, repeat rules (draft: `--rule-path`, `--rule`, `--skip-rule`).
+- Every config key and its environment variable: names, types, defaults (draft: `rule_paths`, `rules`).
+- The format of a rule file: its fields, what moves out of today's rule entry, what the file name must be.
+- Rule naming: the id form (letter group + number, as today's `N01`), the group letters, how a project or team names its own rules so they do not clash with built-in ones, and whether a prefix selects a group.
+- The layout of rule folders: one file per rule, subfolders or not, which files are read.
+- How the built-in rules are stored in the binary and shown to the user (a command that lists the available rules or not).
 - Where `prompt_template` lives: in the settings or as a built-in file a path can replace. Proposed: built-in, replaceable by a setting.
 - Rule folders: top level only, or subfolders too. Proposed: subfolders too.
 - Is the old form, with rules inside `smartsa.yaml`, still read? Proposed: no, with an error that says where rules go now.

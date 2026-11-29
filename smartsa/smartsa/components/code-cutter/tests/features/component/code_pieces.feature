@@ -19,7 +19,7 @@ Feature: Code pieces
   Rule: Config languages
 
     Scenario: A config file is read by its extension
-      Given a git repository whose last commit changes a TOML file, a YAML file, a JSON file, an XML file, a Gradle Kotlin script and a SQL file
+      Given a git repository whose last commit changes one config file of each language found by its extension
       When the user asks for a dry run of the last commit
       Then the output lists these file pieces with their config language:
         | file                 | language |

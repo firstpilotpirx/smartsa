@@ -42,9 +42,9 @@ See proposal.md § Why. Today `Language::from_path` (code-cutter) knows only the
 | code-pieces | An untracked file is checked with the uncommitted changes · Every line of an untracked file is changed · An ignored untracked file is not checked · An excluded untracked file is not checked · The unstaged mode does not check an untracked file · The staged mode does not check an untracked file · The last-commit mode does not check an untracked file · The branch mode does not check an untracked file | E2E (existing, unchanged) |
 | code-pieces | A config file is read by its extension | component, code-cutter |
 | code-pieces | A config file is read by its name | component, code-cutter |
-| code-pieces | A rule of a code language does not reach a config file | component, rule-selector |
+| code-pieces | A rule of a code language does not reach a config file | slice, rule-selector (it has no component target) |
 | code-pieces | A changed config file gives a file piece and a diff piece | component, code-cutter |
-| code-pieces | A config file over the size limit is not paired | component, rule-selector |
+| code-pieces | A config file over the size limit is not paired | slice, rule-selector (it has no component target) |
 | start-rules | Each language's samples are reported · Each language's samples reach the model with their rules · A start rule runs with no rule path | E2E (existing, kept green with 13 rules) |
 | start-rules | A config start rule runs with no rule path | E2E |
 | start-rules | The config samples are reported | E2E |

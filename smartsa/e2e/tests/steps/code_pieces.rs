@@ -241,7 +241,10 @@ pub fn init_repo(world: &E2eWorld) {
     // The settings file and the rule files are written untracked at the dry
     // run; they are YAML, a config language, so git must ignore them or the
     // uncommitted mode would cut them too.
-    world.write_file(".git/info/exclude", &format!("/{SETTINGS}\n/{RULE_PATH}/\n"));
+    world.write_file(
+        ".git/info/exclude",
+        &format!("/{SETTINGS}\n/{RULE_PATH}/\n"),
+    );
 }
 
 /// Commits every change of the folder and records the commit id.

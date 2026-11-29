@@ -128,7 +128,10 @@ const BY_EXTENSION: [(&str, &str); 6] = [
     ("Cargo.toml", "[package]\nname = \"shop\"\n"),
     ("deploy/app.yaml", YAML_APP),
     ("package.json", "{\n  \"name\": \"shop\"\n}\n"),
-    ("pom.xml", "<project>\n  <artifactId>shop</artifactId>\n</project>\n"),
+    (
+        "pom.xml",
+        "<project>\n  <artifactId>shop</artifactId>\n</project>\n",
+    ),
     ("app/build.gradle.kts", "plugins {\n    java\n}\n"),
     ("db/V1__init.sql", "CREATE TABLE shop (\n  id INT\n);\n"),
 ];
@@ -168,7 +171,7 @@ fn markdown_and_yaml(world: &mut CutWorld) {
 }
 
 #[given(
-    "a git repository whose last commit changes a TOML file, a YAML file, a JSON file, an XML file, a Gradle Kotlin script and a SQL file"
+    "a git repository whose last commit changes one config file of each language found by its extension"
 )]
 fn config_by_extension(world: &mut CutWorld) {
     for (path, text) in BY_EXTENSION {

@@ -216,7 +216,7 @@ When the user names rules to run, by id or by prefix, only the available rules t
 - **THEN** the output pairs the method with P01 and P02 only
 
 ### Requirement: Dry run output
-A dry run SHALL write to the standard output a header line with the mode, then the pairs grouped under each file path in path order, one line per pair with the piece's line range, scope, name, the rule id and the rule name, then a summary line with the number of pairs, model calls, pieces and files. A pair of a two-file rule SHALL be followed by one more line with its pair piece; a piece that a two-file rule fits but that has no pair SHALL be listed with a mark and counted as neither a pair nor a model call. Each pair SHALL count as many model calls as its rule's votes. A dry run SHALL ask no model and exit with code 0.
+A dry run SHALL write the mode line, then the pairs under each file path in path order, one line per pair (line range, scope, name, rule id, rule name), then a summary line with the numbers of pairs, model calls, pieces and files. A two-file pair SHALL be followed by a line with its pair piece; a piece with no pair SHALL be listed with a mark and counted as neither a pair nor a call. Each pair SHALL count its rule's votes as calls. A dry run SHALL ask no model and exit with code 0.
 
 #### Scenario: The pairs and the call count are listed
 - **GIVEN** a git repository whose last commit changes one Go method

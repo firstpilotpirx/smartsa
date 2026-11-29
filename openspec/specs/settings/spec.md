@@ -158,7 +158,7 @@ The available rules SHALL be the built-in rules of the binary and the rules of e
 - **AND** the error output names the missing path and its layer
 
 ### Requirement: Rule file format
-A rule file SHALL hold one rule: its id and every rule field (name, severity, scope, lines, votes, quote required, callee signatures, needs message, pair, prompt, language sets), an unused one set to null. The pair field SHALL be null for a one-piece rule or `tested_code` for a two-file rule; a two-file rule SHALL have the method scope. Every language set SHALL hold a pair paths field, null or a list of pair path patterns, and SHALL hold a list only in a two-file rule. A missing or unknown field, a bad value or a language in two language sets of the rule SHALL fail the run with an error that names the rule file and the field.
+A rule file SHALL hold one rule: its id and every rule field (name, severity, scope, lines, votes, quote required, callee signatures, needs message, pair, prompt, language sets), an unused one null. The pair SHALL be null or `tested_code`, which needs the method scope. Each language set SHALL hold pair paths: null, or patterns only in a two-file rule. A missing or unknown field, a bad value or a language in two sets SHALL fail the run with an error naming the rule file and the field.
 
 #### Scenario: A missing rule field fails
 - **GIVEN** a rule file of the rule P01 with no severity

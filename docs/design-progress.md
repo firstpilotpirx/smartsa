@@ -32,7 +32,6 @@ Nothing left.
 - Post findings as review comments on GitHub PRs and GitLab MRs (a later version)
 - Report formats beyond text: JSON, SARIF, YAML and others, each a new report writer
 - Run time budget: measured on real runs later
-- Built-in rule catalog and layered rule files (options B and C of the rules page)
 
 ## Decisions
 
@@ -63,8 +62,9 @@ Nothing left.
 2026-11-28 — L4 Code of the 7 CLI components accepted (L4 Code)
 2026-11-28 — L1, L2 and L3 accepted
 2026-11-28 — lint-cli-poc gets end-to-end tests per language: sample code in each of the five languages, the start rules run on it (lint-cli-poc)
-2026-11-28 — Rules in v1: every rule lives in the project's smartsa.yaml; a project starts from a copy of docs/smartsa.example.yaml and adds its own; no built-in catalog, no rule layers (Built-in and user rules)
+2026-11-28 — Rules in v1 (replaced on 2026-11-29 by "Rule sets"): every rule lives in the project's smartsa.yaml; a project starts from a copy of docs/smartsa.example.yaml and adds its own; no built-in catalog, no rule layers (Built-in and user rules)
 2026-11-28 — Go and Rust language sets written for all 10 start rules; every rule now covers Java, Go, Rust, TypeScript and Python (Rules)
+2026-11-29 — Rule sets: smartsa.yaml holds settings only; one rule per rule file; the 10 start rules are built into the binary; settings.rule_paths names folders or files of more rule files; no rule is on by default, settings.rules turns rules on by id or prefix; --rule, --rule-path and --skip-rule change this for one run; replaces "Rules in v1" (Built-in and user rules)
 
 ## Review
 

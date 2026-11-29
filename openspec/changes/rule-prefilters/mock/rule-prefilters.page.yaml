@@ -1,60 +1,37 @@
 # yaml-language-server: $schema=/.kit-app/page.schema.json
-title: smartsa rule pre-filters (mock)
+title: smartsa run stats (mock)
 template: report
-sub: the dry run with skipped pairs, named rule sets and the new rule file fields; invented values only
+sub: the stats file of a check run, its settings and its warning; invented values only
 blocks:
   - kind: box
-    title: "Dry run: skipped pairs per rule, and the count in the summary"
+    title: "Stats file: .smartsa/stats/2026-11.jsonl, one record per fitting piece and rule"
     blocks:
       - kind: code-block
-        lang: markdown
+        lang: json
         code: |
-          Dry run · every file
-
-          billing/invoice.go
-            12-18   method  Total          C01  Swapped arguments of the same type
-            20-27   method  Footprint      C06  Copy-paste with an incomplete replacement
-            20-27   method  Footprint      U02  Mixed units of measurement
-
-          skipped by filters
-            C01   6
-            C06  11
-            L01   4
-
-          3 pairs · 3 model calls · 14 pieces · 2 files · 21 skipped
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"restockShelf","scope":"method","language":"java","lines":"56-61","rule":"L01","result":"asked","answer":"violation","cached":false,"ms":48120}
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"drainShelf","scope":"method","language":"java","lines":"88-93","rule":"L01","result":"body_regex","answer":null,"cached":false,"ms":null}
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"drainShelf","scope":"method","language":"java","lines":"88-93","rule":"C01","result":"asked","answer":"ok","cached":true,"ms":null}
       - kind: alert
         tone: info
-        text: "The skipped block is new and dim on a terminal; it is left out when nothing was skipped. The summary always ends with the skipped count."
+        text: "result is asked, or the first detector that turned the rule away: message, paths, size, name_regex, body_regex, skip_if_regex, or no_pair for a two-file rule."
   - kind: box
-    title: "Settings file: a small set for every change, the full set at night"
+    title: "Settings and option"
     blocks:
       - kind: code-block
         lang: yaml
         code: |
           settings:
-            rules: [N01, L01, C01, S01, S03]          # every change
-            rule_sets:
-              nightly: [N, D, L, C, U, S, T, K, X]    # prefixes: every start rule
-            rule_set: null
+            stats: true                 # keep a record of each fitting piece and rule
+            stats_dir: .smartsa/stats   # one file per month: YYYY-MM.jsonl
       - kind: code-block
         lang: markdown
         code: |
-          $ smartsa --rule-set nightly --all
-          $ smartsa --rule-set weekly
-          error: unknown rule set weekly (from --rule-set)
-          hint: use one of: nightly
+          $ smartsa --last-commit --no-stats      # this run writes no stats
   - kind: box
-    title: "Rule file: two new language set fields"
+    title: "Warning when the file cannot be written (the run goes on)"
     blocks:
       - kind: code-block
-        lang: yaml
+        lang: markdown
         code: |
-          language_sets:
-            - languages: [java, typescript, python]
-              paths: null
-              name_regex: null
-              body_regex: null
-              skip_if_regex: null
-              repeated_lines: true                 # new: two lines of one shape
-              node_kinds: [call_with_two_names]    # new: null, or any of branch, loop, throw, catch, call_with_two_names
-              pair_paths: null
+          warning: cannot write stats file .smartsa/stats/2026-11.jsonl: Permission denied

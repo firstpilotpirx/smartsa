@@ -1,41 +1,38 @@
 ## Why
 
-smartsa sends every turned-on rule to the model for every piece that passes the rule's filters. With the reasoning model (`qwen3-30b-a3b-thinking-2507-mlx`) one call takes about 40–70 seconds. The fifteen start rules on the small Java sample set already take 72 calls; with about 100 rules, a commit that touches 5 methods would need hundreds of calls, many hours. The owner chose the slow reasoning model for precision, because a false finding is very bad for a linter; so the number of calls must drop, not the model's quality.
+smartsa sends every turned-on rule to the model for every piece that passes the rule's detectors: the language, path globs and the name, body and skip regexes of the rule's language set. With the reasoning model (`qwen3-30b-a3b-thinking-2507-mlx`) one call takes about 40–70 seconds, so which rules are asked about which pieces decides how long a run takes. On the Java start-rule samples a run makes 72 calls, and 47 of them come from two rules (C01 and C06).
 
-Each language set of a rule already holds cheap deterministic filters: languages, path globs, a name regex, a body regex and a skip regex. But two start rules pass almost every method: C06 (copy-paste with an incomplete replacement) has no filter at all, and the C01 body regex (swapped arguments) matches any call with two arguments, even one in a comment: a regex cannot tell code from a comment or a string. On the Java samples they give 47 of the 68 pairs. The user also cannot see what the filters cut, and has no named way to keep a small rule set for every change and the full set for a nightly run.
+The owner wants to keep the detectors exactly as they are for now and first collect data: for each piece, which rules were asked, which detector turned a rule away, and what the model answered. With that data kept over many runs, the detectors can later be tuned from facts, not guesses. Today a run leaves nothing behind but its report.
 
 ## What Changes
 
-- A language set gets a new filter, repeated lines: when on, the rule fits only a piece that has two lines of the same shape (the same text once names, numbers and strings are blanked) that are not the same text. C06 turns it on.
-- A language set gets a second new filter, node kinds: a list of syntax node kinds, read from the piece's syntax tree, of which the piece must hold one: `branch` (if, switch, match, conditional expression), `loop`, `throw` (throw, raise, panic), `catch` (try-catch, except, recover) and `call_with_two_names` (a call with at least two plain names among its arguments). Unlike a regex, it does not fire on a word in a comment or a string.
-- C01 replaces its body regex with the node kind `call_with_two_names`; L01 for Java, TypeScript and Python replaces `\b(throw|raise)\b` with the node kind `throw`.
-- The dry run ends with the number of pairs each rule's filters skipped: pieces of the rule's scope and language that a filter (size, message, paths, name, body, skip, repeated lines, node kinds) turned away.
-- The settings file gets named rule sets (`settings.rule_sets`), and a run picks one with `--rule-set <name>` (or `settings.rule_set`) in place of `settings.rules`; the per-change and nightly sets live in one settings file.
-- **BREAKING** for user rule files: every language set must hold the new `repeated_lines` and `node_kinds` fields (`false` and `null` keep the old behaviour); a rule file without them fails with an error naming the field, as other missing fields do.
+- Every check run (not a dry run) appends one JSON Lines record per piece and rule whose scope and language fit: the run's time, smartsa version, commit, mode and model; the piece's file, name, scope, language and lines; the rule id; the detector result (`asked`, or the first detector that turned the rule away); the model's answer (`violation`, `ok`, `failed`), whether it came from the cache, and the call time.
+- Records go to a file per month, `<stats_dir>/YYYY-MM.jsonl`, by default `.smartsa/stats/`.
+- New settings `stats` (on by default) and `stats_dir`, with the usual layers, and the option `--no-stats`.
+- A stats file that cannot be written gives a warning on the error stream; the run and its exit code do not change.
+- The detectors, the rule files and the start rules stay as they are.
 
 Current stage: PoC. Target stage: PoC.
-Scope: the repeated-lines filter, the node-kinds filter for the five code languages, the new C01, C06 and L01 filters, the dry-run count of skipped pairs, named rule sets with `--rule-set`.
-Acceptance bar: on the sample sets of all five languages every planted sample and every near miss still reaches the model with its rule; on the Java sample set the model calls drop from 72 to at most 40; every automated test passes.
-Out of scope: tuning rule prompts; new rules; a model-based pre-filter; narrowing the other start rules' filters.
-Interface: CLI (dry-run output, `--rule-set` flag, settings and rule files).
+Scope: the stats records of a check run, their file and format, the two settings and the option.
+Acceptance bar: a check run over the Java start-rule samples writes one record per fitting piece and rule, with `asked` for each pair the run checked and the detector's name for each turned-away one, and the answers match the report; every automated test passes.
+Out of scope: new or changed detectors; changes to the start rules; rule sets for different runs; a command that reads or sums the stats; stats of a dry run.
+Interface: CLI (the stats file format, the `--no-stats` option, the `stats` and `stats_dir` settings, a warning line).
 
 ## Capabilities
 
-### Modified Capabilities
+### New Capabilities
 
-- `code-pieces`: the repeated-lines and node-kinds filters in the rule fit; the node kinds each piece holds; the dry run counts the skipped pairs per rule; a named rule set chooses the run's rules.
-- `settings`: the rule file format holds the repeated-lines and node-kinds fields; the settings file holds named rule sets and the set to use.
-- `start-rules`: C06 needs repeated lines, C01 a call with two plain names and L01 (Java, TypeScript, Python) a throw node, still reaching every planted sample and near miss.
+- `run-stats`: the records a check run keeps of each fitting piece and rule, their file, format and settings.
 
 ## Impact
 
-- Rule file format and loader, settings and the `--rule-set` flag (`components/config-loader`, `components/command-line`).
-- Node kinds per piece from the syntax tree (`components/code-cutter`).
-- Rule fit and skipped-pair count (`components/rule-selector`), the dry-run listing (`components/command-line`, `components/report-writer` if it writes the listing).
-- Built-in rule files `C01.yaml`, `C06.yaml`, `L01.yaml` and every rule file (new fields), test fixtures with rule files.
-- `docs/rule-catalog.md`, `docs/smartsa-spec.md`, `docs/smartsa.example.yaml`.
+- `components/rule-selector`: name the first detector that turns a rule away from a piece.
+- `components/rule-checker`: hand back per pair whether it was answered from the cache and the call time (already measured for the verbose report).
+- `components/command-line`: build the records, a new secondary port and its JSON Lines file adapter, the `--no-stats` option.
+- `components/config-loader`: the `stats` and `stats_dir` settings.
+- `docs/smartsa-spec.md`, `docs/smartsa.example.yaml`.
 
 ## Release
 
-SemVer: MINOR — two new rule file fields, a new settings key and flag, fewer model calls.
+SemVer: MINOR — new settings, a new option and a new output file.
 Target version: 0.14.0.

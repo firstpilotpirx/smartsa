@@ -23,6 +23,15 @@ fn a_blank_line_stops_the_comments() {
 }
 
 #[test]
+fn a_config_language_has_no_units() {
+    let text = "name: shop\njobs:\n  test:\n    runs-on: ubuntu\n";
+    assert_eq!(
+        TreeSitterParser::new().units(Language::Yaml, text),
+        Vec::new()
+    );
+}
+
+#[test]
 fn an_empty_text_has_no_units() {
     assert_eq!(
         TreeSitterParser::new().units(Language::Java, ""),

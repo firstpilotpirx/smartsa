@@ -17,14 +17,23 @@ impl TreeSitterParser {
     }
 }
 
-fn grammar(language: Language) -> Grammar {
+/// The grammar of a code language; `None` for a config language.
+fn grammar(language: Language) -> Option<Grammar> {
     match language {
-        Language::Java => java::grammar(),
-        Language::Go => go::grammar(),
-        Language::Rust => rust::grammar(),
-        Language::Python => python::grammar(),
-        Language::TypeScript => typescript::grammar(),
-        Language::Tsx => typescript::tsx_grammar(),
+        Language::Java => Some(java::grammar()),
+        Language::Go => Some(go::grammar()),
+        Language::Rust => Some(rust::grammar()),
+        Language::Python => Some(python::grammar()),
+        Language::TypeScript => Some(typescript::grammar()),
+        Language::Tsx => Some(typescript::tsx_grammar()),
+        Language::Toml
+        | Language::Yaml
+        | Language::Json
+        | Language::Xml
+        | Language::Gradle
+        | Language::GoMod
+        | Language::Dockerfile
+        | Language::Sql => None,
     }
 }
 
@@ -77,7 +86,9 @@ fn unit_of(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Option<CodeUnit>
 
 impl UnitParser for TreeSitterParser {
     fn units(&self, language: Language, text: &str) -> Vec<CodeUnit> {
-        let grammar = grammar(language);
+        let Some(grammar) = grammar(language) else {
+            return Vec::new();
+        };
         let mut parser = Parser::new();
         if parser.set_language(&grammar.language).is_err() {
             return Vec::new();

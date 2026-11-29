@@ -1,7 +1,8 @@
 /// One language set of a rule, its patterns as written in the settings.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LanguageSetSpec {
-    /// Config language ids: `go`, `java`, `python`, `rust`, `typescript`.
+    /// Settings language ids: `go`, `java`, `python`, `rust`, `typescript`,
+    /// `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql`.
     pub languages: Vec<String>,
     /// File globs; `None` or empty is any file of these languages.
     pub paths: Option<Vec<String>>,

@@ -238,6 +238,13 @@ pub fn init_repo(world: &E2eWorld) {
     git(world, &["config", "user.name", "Test Author"]);
     git(world, &["config", "user.email", "author@example.invalid"]);
     git(world, &["config", "commit.gpgsign", "false"]);
+    // The settings file and the rule files are written untracked at the dry
+    // run; they are YAML, a config language, so git must ignore them or the
+    // uncommitted mode would cut them too.
+    world.write_file(
+        ".git/info/exclude",
+        &format!("/{SETTINGS}\n/{RULE_PATH}/\n"),
+    );
 }
 
 /// Commits every change of the folder and records the commit id.

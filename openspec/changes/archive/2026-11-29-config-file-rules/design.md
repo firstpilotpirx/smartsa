@@ -39,12 +39,14 @@ See proposal.md § Why. Today `Language::from_path` (code-cutter) knows only the
 |---|---|---|
 | code-pieces | An excluded file is dropped · A file of another language is dropped · A deleted file is dropped | unchanged (existing E2E and component) |
 | code-pieces | A file with no known extension or name is dropped | component, code-cutter |
-| code-pieces | An untracked file is checked with the uncommitted changes · Every line of an untracked file is changed · An ignored untracked file is not checked · An excluded untracked file is not checked · The unstaged mode does not check an untracked file · The staged mode does not check an untracked file · The last-commit mode does not check an untracked file · The branch mode does not check an untracked file | E2E (existing, unchanged) |
+| code-pieces | An untracked file is checked with the uncommitted changes · Every line of an untracked file is changed | E2E (existing, unchanged) |
+| code-pieces | An ignored untracked file is not checked · The unstaged mode does not check an untracked file · The staged mode does not check an untracked file · The last-commit mode does not check an untracked file · The branch mode does not check an untracked file | adapter integration, diff-reader (existing, unchanged) |
+| code-pieces | An excluded untracked file is not checked | slice, diff-reader (existing, unchanged) |
 | code-pieces | A config file is read by its extension | component, code-cutter |
 | code-pieces | A config file is read by its name | component, code-cutter |
-| code-pieces | A rule of a code language does not reach a config file | component, rule-selector |
+| code-pieces | A rule of a code language does not reach a config file | slice, rule-selector (it has no component target) |
 | code-pieces | A changed config file gives a file piece and a diff piece | component, code-cutter |
-| code-pieces | A config file over the size limit is not paired | component, rule-selector |
+| code-pieces | A config file over the size limit is not paired | slice, rule-selector (it has no component target) |
 | start-rules | Each language's samples are reported · Each language's samples reach the model with their rules · A start rule runs with no rule path | E2E (existing, kept green with 13 rules) |
 | start-rules | A config start rule runs with no rule path | E2E |
 | start-rules | The config samples are reported | E2E |
@@ -57,5 +59,6 @@ Unit tests: `language_test.rs` for every extension and name rule; `grammar_test.
 
 - [The every-file mode and the uncommitted mode now cut every YAML, JSON and TOML file, the settings file too] → only pieces a turned-on rule fits reach the model; the dry run's piece count grows. Existing tests that count pieces in a repository holding `smartsa.yaml` are rerun and fixed in this change.
 - [piece-context (a running peer) adds `UnitParser::package` and piece facts] → whichever change merges second makes the config languages return an empty package and no facts; noted in the peers note.
+- [diff-rules (a running peer) adds a required rule field `needs_message`] → whichever change merges second gives K06, K09 and K14 `needs_message: false`.
 - [A 400-line config file may not fit a small model's context with the prompt] → the limit is per rule and the user can lower it.
 - [K14 paths miss other CI systems (Jenkins, CircleCI)] → the user adds paths in a project copy of the rule.

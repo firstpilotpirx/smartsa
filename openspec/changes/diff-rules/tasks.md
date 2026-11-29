@@ -27,8 +27,8 @@ Needs: none
 Files: `smartsa/smartsa/components/code-cutter/`
 Needs: 2
 
-- [ ] 3.1 Red: component scenarios "A changed method is a change piece in each language", "A new method is not a change piece" and "Every-file mode makes no change pieces" in `code-cutter/tests/features/component/code_pieces.feature`; unit tests in `cut_pieces_test.rs` for matching methods of one name by order; run them and see them fail
-- [ ] 3.2 Green: `Scope::Change` (order diff, method, change, class, file); `ChangedFile` gains `before_text` and `message`; `CutPieces` parses the old text, matches outermost methods by name and order, and makes a change piece with the old method's text and first line and the message; the scenarios and unit tests pass
+- [x] 3.1 Red: component scenarios "A changed method is a change piece in each language", "A new method is not a change piece" and "Every-file mode makes no change pieces" in `code-cutter/tests/features/component/code_pieces.feature`; unit tests in `cut_pieces_test.rs` for matching methods of one name by order; run them and see them fail
+- [x] 3.2 Green: `Scope::Change` (order diff, method, change, class, file); `ChangedFile` gains `before_text` and `message`; `CutPieces` parses the old text, matches outermost methods by name and order, and makes a change piece with the old method's text and first line and the message; the scenarios and unit tests pass
 - [ ] 3.3 Commit the group (`kit ship`)
 
 ## 4. Rules that need a message

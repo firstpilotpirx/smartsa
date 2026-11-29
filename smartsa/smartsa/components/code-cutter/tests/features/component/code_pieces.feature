@@ -1,7 +1,8 @@
 @code_pieces @component
 Feature: Code pieces
   How changed code is cut into pieces: the file's language, the four scopes,
-  the doc comments and annotations above a method, and the every-file mode.
+  the change pieces, the doc comments and annotations above a method, and the
+  every-file mode.
 
   Rule: Files that are not checked
 
@@ -81,6 +82,34 @@ Feature: Code pieces
       Given a git repository whose last commit changes a line inside a Python function nested in another function
       When the user asks for a dry run of the last commit
       Then the output lists the outer function "outer" as the only method piece
+
+  Rule: Change pieces
+
+    Scenario: A changed method is a change piece in each language
+      Given a git repository with one Java, Go, Rust, Python and TypeScript file, each with two methods
+      And a commit that changes one line inside the first method of each file
+      When the user asks for a dry run of the last commit
+      Then the output lists these change pieces from their first line to their last line:
+        | file          | method | first line | last line |
+        | src/Shop.java | total  | 2          | 4         |
+        | src/shop.go   | Total  | 3          | 5         |
+        | src/shop.rs   | total  | 1          | 3         |
+        | src/shop.py   | total  | 1          | 2         |
+        | src/shop.ts   | total  | 1          | 3         |
+      And each change piece holds its method's code before the commit
+      And the output lists no change piece of a second method
+
+    Scenario: A new method is not a change piece
+      Given a git repository whose last commit adds a new Go method to a file that already has another method
+      When the user asks for a dry run of the last commit
+      Then the output lists the method piece "Refund" from line 7 to line 9
+      And the output lists no change piece
+
+    Scenario: Every-file mode makes no change pieces
+      Given a git repository with one tracked Rust file of one function
+      When the user asks for a dry run of every file
+      Then the output lists the method piece "total" from line 1 to line 3
+      And the output lists no change piece
 
   Rule: A piece holds its doc comment and annotations
 

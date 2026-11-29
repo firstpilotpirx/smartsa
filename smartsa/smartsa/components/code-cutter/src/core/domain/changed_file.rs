@@ -8,6 +8,12 @@ pub struct ChangedFile {
     pub changed_lines: Vec<u32>,
     /// Every line counts as changed (the every-file mode).
     pub whole_file: bool,
+    /// The text of the version the mode compares against; none for a new
+    /// file or a mode with no such version.
+    pub before_text: Option<String>,
+    /// The messages of the commits that change the file; none in a mode with
+    /// no commit.
+    pub message: Option<String>,
 }
 
 impl ChangedFile {
@@ -45,15 +51,21 @@ impl ChangedFile {
     /// The text of lines `first` to `last`, both included, joined by `\n`.
     #[must_use]
     pub fn lines_text(&self, first: u32, last: u32) -> String {
-        let skip = usize::try_from(first.saturating_sub(1)).unwrap_or(usize::MAX);
-        let take = usize::try_from(last.saturating_sub(first).saturating_add(1)).unwrap_or(0);
-        self.text
-            .lines()
-            .skip(skip)
-            .take(take)
-            .collect::<Vec<_>>()
-            .join("\n")
+        lines_of(&self.text, first, last)
     }
+}
+
+/// The text of lines `first` to `last` of `text`, both included, joined by
+/// `\n`.
+#[must_use]
+pub fn lines_of(text: &str, first: u32, last: u32) -> String {
+    let skip = usize::try_from(first.saturating_sub(1)).unwrap_or(usize::MAX);
+    let take = usize::try_from(last.saturating_sub(first).saturating_add(1)).unwrap_or(0);
+    text.lines()
+        .skip(skip)
+        .take(take)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(test)]

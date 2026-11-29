@@ -34,6 +34,8 @@ fn source_file(file: &ChangedFile) -> SourceFile {
         text: file.text.clone(),
         changed_lines: file.changed_lines.clone(),
         whole_file: file.whole_file,
+        before_text: None,
+        message: None,
     }
 }
 

@@ -59,6 +59,20 @@ export function refund(a: number): number {
 }
 ";
 
+const GO_TOTAL_ONLY: &str = "\
+package shop
+
+func Total(a int) int {
+\treturn a + 1
+}
+";
+
+const RUST_TOTAL_ONLY: &str = "\
+fn total(a: i32) -> i32 {
+    a + 1
+}
+";
+
 const KOTLIN_MAIN: &str = "\
 fun main() {
     println(\"shop\")
@@ -210,7 +224,40 @@ fn first_method_changed(world: &mut CutWorld) {
             .find(|(path, _, _)| *path == file.path)
             .expect("a file with two methods");
         file.changed_lines = vec![*line];
+        file.before_text = Some(before_commit(&file.text, *line));
     }
+}
+
+/// `text` with line `changed` as it was before the commit: `+ 1` read `+ 2`.
+fn before_commit(text: &str, changed: u32) -> String {
+    text.lines()
+        .zip(1..)
+        .map(|(line, number)| {
+            if number == changed {
+                line.replace(OLD_ADDEND.0, OLD_ADDEND.1)
+            } else {
+                line.to_owned()
+            }
+        })
+        .map(|line| line + "\n")
+        .collect()
+}
+
+/// The addend of the first method after and before the commit.
+const OLD_ADDEND: (&str, &str) = ("+ 1", "+ 2");
+
+#[given(
+    "a git repository whose last commit adds a new Go method to a file that already has another method"
+)]
+fn go_new_method(world: &mut CutWorld) {
+    world.add_file("src/shop.go", GO_SHOP, (6..=9).collect());
+    world.files[0].before_text = Some(GO_TOTAL_ONLY.to_owned());
+}
+
+#[given("a git repository with one tracked Rust file of one function")]
+fn rust_one_function(world: &mut CutWorld) {
+    world.add_file("src/shop.rs", RUST_TOTAL_ONLY, Vec::new());
+    world.files[0].before_text = Some(RUST_TOTAL_ONLY.to_owned());
 }
 
 #[given("a git repository whose last commit changes one line inside a method of a Java class")]
@@ -336,10 +383,10 @@ fn no_unit_piece(world: &mut CutWorld) {
     assert!(units.is_empty(), "{units:#?}");
 }
 
-#[then("the output lists these method pieces from their first line to their last line:")]
-fn method_pieces(world: &mut CutWorld, step: &Step) {
-    let table = step.table.as_ref().expect("a table of method pieces");
-    let methods = world.of_scope("method");
+#[then(expr = "the output lists these {word} pieces from their first line to their last line:")]
+fn unit_pieces(world: &mut CutWorld, scope: String, step: &Step) {
+    let table = step.table.as_ref().expect("a table of pieces");
+    let methods = world.of_scope(&scope);
     for row in table.rows.iter().skip(1) {
         let (path, name) = (&row[0], &row[1]);
         let first: u32 = row[2].parse().expect("a first line");
@@ -352,6 +399,40 @@ fn method_pieces(world: &mut CutWorld, step: &Step) {
             "no method piece {name} of {path} from {first} to {last} in {methods:#?}"
         );
     }
+}
+
+#[then("each change piece holds its method's code before the commit")]
+fn change_pieces_hold_old_code(world: &mut CutWorld) {
+    let changes = world.of_scope("change");
+    assert!(!changes.is_empty(), "no change piece");
+    for piece in changes {
+        let before = piece
+            .before
+            .as_ref()
+            .unwrap_or_else(|| panic!("no code before in {piece:#?}"));
+        assert!(
+            before.text.contains(OLD_ADDEND.1) && !before.text.contains(OLD_ADDEND.0),
+            "not the old method in {piece:#?}"
+        );
+        assert_eq!(before.first_line, piece.first_line, "{piece:#?}");
+        assert!(piece.text.contains(OLD_ADDEND.0), "{piece:#?}");
+    }
+}
+
+#[then("the output lists no change piece of a second method")]
+fn no_second_change(world: &mut CutWorld) {
+    let second: Vec<_> = world
+        .of_scope("change")
+        .into_iter()
+        .filter(|p| p.name.eq_ignore_ascii_case(SECOND_METHOD))
+        .collect();
+    assert!(second.is_empty(), "second methods listed: {second:#?}");
+}
+
+#[then("the output lists no change piece")]
+fn no_change_piece(world: &mut CutWorld) {
+    let found = world.of_scope("change");
+    assert!(found.is_empty(), "{found:#?}");
 }
 
 #[then("the output lists no second method")]

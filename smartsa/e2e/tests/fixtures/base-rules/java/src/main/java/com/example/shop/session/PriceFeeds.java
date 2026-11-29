@@ -1,0 +1,22 @@
+package com.example.shop.session;
+
+// source: invented
+public class PriceFeeds {
+
+    private final Pool pool;
+
+    public PriceFeeds(Pool pool) {
+        this.pool = pool;
+    }
+
+    public Feed connectFeed(String key) {
+        Feed item = pool.take(key);
+        item.markBusy();
+        return item;
+    }
+
+    public void closeFeed(Feed item) {
+        item.markFree();
+        pool.giveBack(item);
+    }
+}

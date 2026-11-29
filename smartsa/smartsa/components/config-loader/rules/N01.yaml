@@ -1,4 +1,4 @@
-# 1. The name promises a read, but the method changes something.
+# 1. The name promises only a read or a check, but the method changes something.
 id: N01
 name: Query method with a side effect
 severity: error
@@ -11,18 +11,45 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    The method name promises that it only reads data.
-    Does the method change any state outside itself?
+    The method name promises that it only reads data or checks a condition
+    (get, find, is, has, count, validate, check, verify, toString, equals, hashCode).
+    Does the method write, delete or send anything, or change state outside itself?
   violation_if:
-    - it writes to a database, file, cache or object field
-    - it sends an event, an email or a modifying HTTP request
-    - it modifies an argument passed to it
+    - it writes to or deletes from a database, file, cache or object field
+    - it sends an event, an email, a message or a modifying HTTP request
+    - it modifies an argument passed to it, such as setting a status on it
   not_violation:
-    - lazy initialization of its own field
+    - lazy initialization or memoization of its own field
     - logging and metrics
     - reading from a database, file or network
+    - throwing an exception or returning errors when a check fails
 language_sets:
-  - languages: [java, typescript]
+  - languages: [java]
+    paths: null
+    name_regex: '^(get|find|is|has|count|validate|check|verify)[A-Z]|^(toString|equals|hashCode)$'
+    body_regex: null
+    skip_if_regex: '@Cacheable|@Lazy'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          boolean validateOrder(Order order) {
+            boolean ok = order.lines().size() > 0;
+            order.setStatus(ok ? Status.VALID : Status.REJECTED);
+            orders.save(order);
+            return ok;
+          }
+        quote: 'orders.save(order);'
+        reason: The check sets a status on the order and saves it to the database.
+      - verdict: ok
+        code: |
+          User getUser(Long id) {
+            log.debug("load {}", id);
+            return repo.findById(id);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript]
     paths: null
     name_regex: '^(get|find|is|has|load|fetch|count)[A-Z]'
     body_regex: null

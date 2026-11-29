@@ -1,0 +1,49 @@
+# 6. A variable, parameter or constant name states what its value contradicts.
+id: N06
+name: Name states what its value contradicts
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Look at the names of local variables, parameters and constants that state a type,
+    a quantity or a unit (Count, Id, Name, List, Map, Set, Ms, Millis, Seconds, Minutes,
+    Bytes, Kb, Mb, Percent, Ratio).
+    Does the value given to such a name, or the way it is used, contradict what the name states?
+  violation_if:
+    - a name states a unit and gets a value in another unit, such as a Millis name given a value in seconds with no conversion
+    - a name states a count and holds a list or an object, or a name states ids and holds names or whole objects
+    - a Ratio name holds a percent (19 instead of 0.19), or a Percent name holds a fraction
+  not_violation:
+    - the value is converted to the unit of the name, such as seconds times 1000 for a Millis name
+    - the name and the value agree, such as a count from size()
+    - a boolean-looking name that is not boolean, or a time unit mixed in one call (linters already report these)
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\b[A-Za-z]*(Count|Ids?|Names?|List|Map|Set|Ms|Millis|Seconds|Minutes|Bytes|Kb|Mb|Percent|Ratio)\b\s*='
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          int retryDelayMs(Config config) {
+            int delayMs = config.retryDelaySeconds();
+            return delayMs;
+          }
+        quote: 'int delayMs = config.retryDelaySeconds();'
+        reason: The name says milliseconds, but the value is in seconds with no conversion.
+      - verdict: ok
+        code: |
+          int retryDelayMs(Config config) {
+            int delayMs = config.retryDelaySeconds() * 1000;
+            return delayMs;
+          }
+        quote: null
+        reason: null

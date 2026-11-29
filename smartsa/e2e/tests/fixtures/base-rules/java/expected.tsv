@@ -1,0 +1,55 @@
+# kind	rule	file	piece	line	quote
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	getCartTotal	35	carts.save(cart);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	getBasketTotal
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	isCouponValid	52	coupons.save(coupon);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	isVoucherValid
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	checkStockLevel	70	mail.send("purchasing@example.test", "Reorder " + sku);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	checkPalletLevel
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	isRefundAllowed	91	throw new IllegalStateException("refund window closed for " + order.number());
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	isReturnAllowed
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	hasCreditLeft	107	throw new IllegalStateException("not enough credit on " + account.number());
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	hasBudgetLeft
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	canShipTo	124	throw new UnsupportedOperationException("no shipping to " + country);
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	canDeliverTo
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	createListener	140	public Listener createListener(int port) {
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	createManagementListener
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	saveDraft	162	carts.chargeCard(order);
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	submitOrder
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	sendReminder	174	public String sendReminder(Customer customer) {
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	composeReminder
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	openUpstream	191	long timeoutMillis = props.timeoutSeconds();
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	openDownstream
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	buyersOfDay	207	List<String> customerNames = orders.stream().map(Order::customerId).toList();
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	buyersOfWeek
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	grossOfLine	221	double taxRatio = 19;
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	grossOfRow
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	priceOfCart	239	amount = amount * unitPrice;
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	priceOfBasket
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	contactState	255	result = result.isBlank() ? "missing" : "present";
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	contactAddress
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	rebuildIndex	271	time = clock.millis() - time;
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	rebuildCatalog
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	validateAndCopyQuota	290	return settings;
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	validateAndCopyRates
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	loadOrCreateCart	305	return found.orElse(null);
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	loadOrCreateWallet
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	parseAndStoreRate	319	return rate;
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	parseAndStoreFee
+planted	N13	src/main/java/com/example/shop/coupon/CouponValidator.java	CouponValidator	4	public class CouponValidator {
+near	N13	src/main/java/com/example/shop/coupon/CouponMailer.java	CouponMailer
+planted	N13	src/main/java/com/example/shop/billing/InvoiceMapper.java	InvoiceMapper	4	public class InvoiceMapper {
+near	N13	src/main/java/com/example/shop/billing/InvoiceForwarder.java	InvoiceForwarder
+planted	N13	src/main/java/com/example/shop/shipping/ShipmentRepository.java	ShipmentRepository	6	public class ShipmentRepository {
+near	N13	src/main/java/com/example/shop/shipping/ShippingFeeCalculator.java	ShippingFeeCalculator
+planted	N09	src/main/java/com/example/shop/session/TillSessions.java	TillSessions	18	public void destroySession(Session item) {
+near	N09	src/main/java/com/example/shop/session/KioskSessions.java	KioskSessions
+planted	N09	src/main/java/com/example/shop/session/PickTokens.java	PickTokens	18	public void unlockToken(Token item) {
+near	N09	src/main/java/com/example/shop/session/PackTokens.java	PackTokens
+planted	N09	src/main/java/com/example/shop/session/PriceFeeds.java	PriceFeeds	18	public void closeFeed(Feed item) {
+near	N09	src/main/java/com/example/shop/session/StockFeeds.java	StockFeeds
+planted	N19	src/main/java/com/example/shop/repository/CartController.java	CartController	8	public class CartController {
+near	N19	src/main/java/com/example/shop/web/BasketController.java	BasketController
+planted	N19	src/main/java/com/example/shop/web/PaymentRecord.java	PaymentRecord	8	public class PaymentRecord {
+near	N19	src/main/java/com/example/shop/payment/PaymentEntry.java	PaymentEntry
+planted	N19	src/main/java/com/example/shop/domain/model/SmtpLetterSender.java	SmtpLetterSender	4	public class SmtpLetterSender {
+near	N19	src/main/java/com/example/shop/infrastructure/mail/SmtpNoticeSender.java	SmtpNoticeSender

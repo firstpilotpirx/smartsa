@@ -1,0 +1,52 @@
+# 3. A boolean-named method throws where by meaning it should answer false.
+id: N03
+name: Boolean-named method that throws
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    The method name asks a yes/no question (is, has, can, should).
+    Does the method throw an exception in a case where, by the meaning of its name,
+    it should simply return false?
+  violation_if:
+    - it throws when the answer to its question is "no", for example the item is not valid, the limit is reached or the user lacks the right
+    - it returns only true and throws for every "no" case
+  not_violation:
+    - it throws only for a broken call, such as a null or negative argument, and returns false for every "no" answer
+    - a method whose name is not a yes/no question, such as validate or require, throws
+    - an exception from a call it makes passes through on a real failure, such as a lost connection
+    - its return type is not boolean (linters already report that)
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: '^(is|has|can|should)[A-Z]'
+    body_regex: '\bthrow\s+new\b'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          boolean isTicketActive(Ticket ticket) {
+            if (ticket.expiresAt().isBefore(clock.instant())) {
+              throw new IllegalStateException("ticket expired");
+            }
+            return true;
+          }
+        quote: 'throw new IllegalStateException("ticket expired");'
+        reason: An expired ticket is the "no" answer; the method throws instead of returning false.
+      - verdict: ok
+        code: |
+          boolean isTicketActive(Ticket ticket) {
+            if (ticket == null) {
+              throw new IllegalArgumentException("ticket is required");
+            }
+            return ticket.expiresAt().isAfter(clock.instant());
+          }
+        quote: null
+        reason: null

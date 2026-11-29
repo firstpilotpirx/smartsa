@@ -1,3 +1,4 @@
+pub mod base_rules;
 pub mod code_pieces;
 pub mod common;
 pub mod lint_cli;

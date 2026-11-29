@@ -53,9 +53,17 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 /// of the second method.
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
-/// The start rules these scenarios use: id and name.
-const RULES: [(&str, &str); 12] = [
+/// The start rules and the Java base rules these scenarios use: id and name.
+pub(super) const RULES: [(&str, &str); 20] = [
     ("N01", "Query method with a side effect"),
+    ("N03", "Boolean-named method that throws"),
+    ("N04", "Method name hides what it does"),
+    ("N06", "Name states what its value contradicts"),
+    ("N12", "Local variable reused with another meaning"),
+    ("N14", "Compound name with a missing part"),
+    ("N13", "Class name does not match its role"),
+    ("N09", "Operation paired with a wrong opposite"),
+    ("N19", "Class role does not fit its package"),
     ("D01", "Documentation contradicts the code"),
     ("L05", "Message names the wrong entity or operation"),
     ("C01", "Swapped arguments of the same type"),
@@ -73,7 +81,7 @@ const RULES: [(&str, &str); 12] = [
 const REMOVED: [&str; 4] = ["L01", "T02", "K06", "K09"];
 
 /// The config language of a sample config file, by its name.
-fn config_language(file: &str) -> &'static str {
+pub(super) fn config_language(file: &str) -> &'static str {
     match Path::new(file).extension().and_then(|ext| ext.to_str()) {
         Some("yml" | "yaml") => "yaml",
         _ => panic!("no config language for the sample {file}"),
@@ -83,12 +91,12 @@ fn config_language(file: &str) -> &'static str {
 /// One row of a language folder's manifest.
 #[derive(Debug, Clone)]
 pub struct Piece {
-    planted: bool,
-    rule_id: String,
-    file: String,
-    name: String,
-    line: u32,
-    quote: String,
+    pub(super) planted: bool,
+    pub(super) rule_id: String,
+    pub(super) file: String,
+    pub(super) name: String,
+    pub(super) line: u32,
+    pub(super) quote: String,
     /// The tested method's file and name; empty for a one-piece rule.
     pair_file: String,
     pair_name: String,
@@ -97,14 +105,14 @@ pub struct Piece {
 /// What a start-rules scenario remembers between steps.
 #[derive(Debug, Default)]
 pub struct StartState {
-    language: String,
-    pieces: Vec<Piece>,
+    pub(super) language: String,
+    pub(super) pieces: Vec<Piece>,
 }
 
 /// One finding of the report: file, line, rule id and quote.
-type Found = (String, u32, String, String);
+pub(super) type Found = (String, u32, String, String);
 
-fn rule_name(id: &str) -> &'static str {
+pub(super) fn rule_name(id: &str) -> &'static str {
     RULES
         .iter()
         .find(|(rule, _)| *rule == id)
@@ -177,7 +185,7 @@ fn violation_answer(piece: &Piece) -> String {
 
 /// The findings of the last report: the file line above each group, then
 /// per finding `line:column [severity] <id> <name>` and the quote below it.
-fn findings(world: &E2eWorld) -> Vec<Found> {
+pub(super) fn findings(world: &E2eWorld) -> Vec<Found> {
     let stdout = &world.output().stdout;
     let lines: Vec<&str> = stdout
         .lines()
@@ -208,12 +216,12 @@ fn findings(world: &E2eWorld) -> Vec<Found> {
     found
 }
 
-fn report(world: &E2eWorld) -> String {
+pub(super) fn report(world: &E2eWorld) -> String {
     let out = world.output();
     format!("stdout:\n{}\nstderr:\n{}", out.stdout, out.stderr)
 }
 
-fn planted(world: &E2eWorld) -> BTreeSet<Found> {
+pub(super) fn planted(world: &E2eWorld) -> BTreeSet<Found> {
     world
         .start
         .pieces
@@ -250,13 +258,19 @@ fn config_samples(world: &mut E2eWorld) {
 /// and reads its manifest.
 fn load_samples(world: &mut E2eWorld, language: String) {
     let folder = Path::new(SAMPLES).join(&language);
+    load_folder(world, &folder, language);
+}
+
+/// Writes the samples of `folder` into a new git repository and reads its
+/// manifest; `language` names the samples' language or `config`.
+pub(super) fn load_folder(world: &mut E2eWorld, folder: &Path, language: String) {
     assert!(
         folder.join(MANIFEST).is_file(),
         "no {language} samples: {} holds no {MANIFEST}",
         folder.display()
     );
     let mut files = Vec::new();
-    files_under(&folder, &folder, &mut files);
+    files_under(folder, folder, &mut files);
     init_repo(world);
     for file in files.iter().filter(|f| f.as_os_str() != MANIFEST) {
         let text = fs::read_to_string(folder.join(file)).expect("read a sample file");
@@ -354,7 +368,7 @@ fn example_settings(world: &mut E2eWorld) {
 }
 
 #[given(expr = "a settings file that turns on only the rule {word} and names no rule path")]
-fn example_with_one_rule(world: &mut E2eWorld, id: String) {
+pub(super) fn example_with_one_rule(world: &mut E2eWorld, id: String) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let text = fs::read_to_string(root.join(EXAMPLE_SETTINGS)).expect("read the example file");
     let all_on = text
@@ -380,7 +394,7 @@ fn example_with_one_rule(world: &mut E2eWorld, id: String) {
 #[given(
     regex = r"^a stub model server that reports a violation only for each planted (?:piece|file) with its own rule$"
 )]
-fn stub_planted(world: &mut E2eWorld) {
+pub(super) fn stub_planted(world: &mut E2eWorld) {
     let pieces = world.start.pieces.clone();
     let stub = stub(world);
     for piece in pieces.iter().filter(|piece| piece.planted) {

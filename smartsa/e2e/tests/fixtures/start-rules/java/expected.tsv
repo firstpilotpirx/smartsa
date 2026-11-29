@@ -1,6 +1,6 @@
 # kind	rule	file	piece	line	quote
 planted	N01	src/main/java/com/example/shop/inventory/StockService.java	countReservedUnits	22	stock.saveShelf(shelf);
-near	N01	src/main/java/com/example/shop/inventory/StockService.java	fetchShelfCapacity
+near	N01	src/main/java/com/example/shop/inventory/StockService.java	findShelfCapacity
 planted	D01	src/main/java/com/example/shop/inventory/StockService.java	locateShelf	40	throw new IllegalStateException("no shelf holds " + sku);
 near	D01	src/main/java/com/example/shop/inventory/StockService.java	freePlaces
 planted	L05	src/main/java/com/example/shop/inventory/StockService.java	moveShelf	59	log.error("Failed to move invoice {} to aisle {}", shelfId, aisleId, e);

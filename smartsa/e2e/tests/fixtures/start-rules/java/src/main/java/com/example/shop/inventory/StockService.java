@@ -23,7 +23,7 @@ public class StockService {
         return shelf.reservedUnits();
     }
 
-    public int fetchShelfCapacity(String sku) {
+    public int findShelfCapacity(String sku) {
         log.debug("capacity lookup for {}", sku);
         Shelf shelf = stock.shelfOf(sku);
         return shelf.capacity();

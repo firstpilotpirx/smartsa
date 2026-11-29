@@ -425,15 +425,15 @@ A config is checked as a whole file (context F). Tools such as hadolint, kubecon
 | K03 | Any config | A secret is stored in plain text instead of a reference to a variable or a vault | A |
 | K04 | Profiles and environments | A key is in dev, is needed by meaning in prod, and is missing there | B |
 | K05 | Maven, Gradle | A dependency is in the wrong scope; two libraries serve the same purpose | B |
-| K06 | Maven, Gradle | SNAPSHOT, a version range or `latest` in a release build; a comment on a dependency is out of date | A |
+| K06 | Any build file: `Cargo.toml`, `pyproject.toml`, `package.json`, Maven, Gradle, `go.mod` | SNAPSHOT, a version range, `*` or `latest` leaves a dependency version open; a comment on a dependency is out of date | A · start rule |
 | K07 | `package.json` | A dependency is in the wrong section; a script does not do what its name promises | A |
 | K08 | tsconfig, ESLint | A check is turned off without an explanation: `strict: false`, a rule set to `off` | A |
-| K09 | Dockerfile | The layer order breaks the cache; it runs as root; the `latest` tag; a secret in `ENV` or `ARG` | A |
+| K09 | Dockerfile | The layer order breaks the cache; it runs as root; the `latest` tag; a secret in `ENV` or `ARG` | A · start rule, without the layer-order sign |
 | K10 | Dockerfile | `EXPOSE`, `HEALTHCHECK` or `CMD` do not match the application | B |
 | K11 | docker-compose | The database is published to the outside; default passwords; data without a volume | A |
 | K12 | Kubernetes | No limits and probes; a probe hits the wrong path; one replica for a critical service | B |
 | K13 | Kubernetes | A secret in a ConfigMap; names, labels and selectors disagree in meaning | A |
-| K14 | CI pipeline | The step name does not match the command; a deploy without a branch condition; tests with `continue-on-error` | A |
+| K14 | CI pipeline | The step name does not match the command; a deploy without a branch condition; tests with `continue-on-error` | A · start rule |
 | K15 | CI pipeline | A secret goes into a log; the token has wider permissions than needed; foreign code runs with secrets | B |
 | K16 | SQL migrations | The file name does not match the content; schema and data in one migration; no rollback plan | A |
 | K17 | SQL schema | The column type does not fit the meaning: `is_active varchar`, `price float`, time without a zone | B |
@@ -455,7 +455,7 @@ The most valuable rules are your own: team agreements that now live in people's 
 - Logs are written in English; texts for the user go through i18n.
 - Decisions from ADRs: "for X we do not use Y".
 
-Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02.
+Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02. For config files, start with the three level-A file rules K06, K09 and K14; smartsa builds them in. The built-in K09 leaves out the layer-order sign; it checks the `latest` tag, running as root and a secret in `ENV` or `ARG`.
 
 1. Run these rules on your repository and label 50–100 hits by hand.
 2. Keep the rules with precision above 70%; for the rest, rewrite the examples or the pre-filter.

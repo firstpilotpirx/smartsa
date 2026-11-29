@@ -51,8 +51,8 @@ Needs: 1, 3
 Files: `docs/smartsa-spec.md`, `docs/rule-catalog.md`, `docs/modules/code-cutter/overview.page.yaml`, `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 `docs/smartsa-spec.md`: config rules are no longer postponed in § 6; the start rules are thirteen; the config languages are listed where the five code languages are; K joins the built-in rule groups (N, D, L, C, U, S, T)
-- [ ] 5.2 `docs/rule-catalog.md`: mark K06, K09 and K14 as start rules and widen K06 to every build file; note that K09 leaves out the layer-order sign
-- [ ] 5.3 `docs/modules/code-cutter/overview.page.yaml`: the language is found by extension or name; tree-sitter grammars cover the code languages only; the `Language` enum lists the eight config variants
-- [ ] 5.4 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.10.0
-- [ ] 5.5 Commit the group
+- [x] 5.1 `docs/smartsa-spec.md`: config rules are no longer postponed in § 6; the start rules are thirteen; the config languages are listed where the five code languages are; K joins the built-in rule groups (N, D, L, C, U, S, T)
+- [x] 5.2 `docs/rule-catalog.md`: mark K06, K09 and K14 as start rules and widen K06 to every build file; note that K09 leaves out the layer-order sign
+- [x] 5.3 `docs/modules/code-cutter/overview.page.yaml`: the language is found by extension or name; tree-sitter grammars cover the code languages only; the `Language` enum lists the eight config variants
+- [x] 5.4 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.10.0
+- [x] 5.5 Commit the group

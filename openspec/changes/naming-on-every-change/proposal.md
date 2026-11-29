@@ -18,43 +18,43 @@ What is missing, found in the discussion (board: `docs/discussions/2026-11-29-ja
 
 ## What Changes
 
-- A new package piece: the package name and the names and signatures of its classes, made when any file of the package is added, deleted, moved or changed.
-- A before/after change piece for a class, in addition to the one for a method.
-- A large class is still checked for naming. Ways to reach it, chosen at design: a higher line limit for naming rules, a larger model context, and a short form of a class over the limit (class name, package, field and method signatures only).
-- A class whose file only changed its `package` line, as in a move, still gives a class piece.
-- A rule can keep a finding on an unchanged line, such as the name, even when `settings.only_changed_lines` is true, for example through a per-rule field.
-- A rule can target a method (a function inside a type) or a free function apart, since a naming rule reads each differently: a method's name is judged with its class, a function's with its module or package.
-- Two kinds of naming rules use these pieces: narrow rules by name pattern (`get`, `find`, `is`, `validate` must not change data) and general rules with no pattern ("is this name logical for what the code does") per entity, one rule each: method, function, class, package or module, variable, plus before/after (the meaning changed, the name did not).
+- A new package piece (scope `package`): one per folder of one code language that holds a changed, added, renamed or deleted code file. Its text lists, per code file of that folder in the working tree, the file name and the declaration line of each outermost class and function. Its name is the package: the Java package, the Go package clause, else the module path of the folder.
+- A class change piece (scope `class_change`): a changed outermost class with its code before the change, matched by name like a method change piece, built from the change prompt template. Change rules keep their method pieces only.
+- A short form of a class: when a class or class change piece is over a rule's size limit, the rule gets the class's declaration line and the first line of each direct member, with their own file line numbers, when that form fits the limit. The dry run marks such a pair.
+- A changed package declaration line, as in a move, counts every outermost class of the file as changed, so a moved class gives a class piece and a class change piece. A rename with no content change still gives the package pieces of its old and new folder.
+- A new required rule field `report_unchanged_lines: true|false`: true keeps a finding on an unchanged line, such as the name line, when `settings.only_changed_lines` is true. Every built-in rule file gets `false`.
+- These pieces let two kinds of naming rules run: narrow rules by name pattern (`get`, `find`, `is`, `validate` must not change data) and general rules with no pattern ("is this name logical for what the code does") per level, plus before/after (the meaning changed, the name did not).
 
 Current stage: PoC. Target stage: PoC.
 Scope: the pieces and the rule-check behavior that naming rules need at the method, class, file and package levels.
 Acceptance bar: on a Java sample, a changed method body, a changed class, a moved class, a large class and a changed package each give a piece a naming rule runs on, and a naming finding on an unchanged name line is reported with `only_changed_lines: true`.
-Out of scope: the built-in naming rule set itself (its texts and examples, Java first), which is a separate change; other languages beyond what the piece parser already supports.
-Interface: CLI/TUI (the dry run output shows the new pieces).
+Out of scope: the built-in naming rule set itself (its texts and examples, Java first), which is a separate change; other languages beyond what the piece parser already supports; field-level pieces.
+Interface: CLI (the dry run lists package and class change pieces and marks a short-form pair).
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `code-pieces`: package pieces, class change pieces, the short class form, and a class piece for a moved class.
-- `rule-check`: a per-rule exception to the changed-line check.
-- `settings`: the rule file field for that exception, and the rule filter for a method or a function.
+- `code-pieces`: package pieces, class change pieces, the short class form, a class piece for a moved class, the dry run mark.
+- `rule-check`: the per-rule exception to the changed-line check, numbered lines of a short form and a package piece, the change prompt for a class change piece.
+- `settings`: the rule file field `report_unchanged_lines` and the two new scopes.
 
 ## Impact
 
-- `smartsa/smartsa/components/` piece cutting, rule check and config loader crates.
-- The dry run output and the e2e features of `smartsa/e2e/`.
+- `smartsa/smartsa/components/`: code-cutter (package, class change, short form, package line), diff-reader (deleted files and old paths reach the run), rule-selector (new scopes, short-form fallback), config-loader (new field, scopes, built-in rule files), rule-checker (line map, changed-line exception, change template for `class_change`), command-line (package pieces from the working tree, dry run mark).
+- `docs/smartsa-spec.md` (scope and rule field tables), the E2E features of `smartsa/e2e/`.
 
-## Open points
+## Decisions on the open points
 
-- What a package is per language: the Java package is clear; Go, Rust, Python and TypeScript need a choice (proposed: the package fact pieces already carry).
-- How big a package piece may get, and what happens past the limit (proposed: the same line limit, with the short class form for each class).
-- How a large class gets checked: a higher line limit for naming rules, a larger model context (the local model is loaded with at least 16384 tokens), the short class form, or a mix (proposed: the short form for any class over the limit, plus a higher limit where the context allows).
-- Whether the short class form is a new scope or a fallback of the class scope (proposed: a fallback, so existing class rules keep working).
-- The name of the per-rule field that keeps findings on unchanged lines (proposed: `report_unchanged_lines: true`).
-- Whether a file rename alone (no content change) counts as a change to the package (proposed: yes).
+| Question | Chosen | Why | Rejected |
+|---|---|---|---|
+| What a package is per language | the folder of the code files of one language; its name the Java package or Go package clause, else the folder's module path (Rust `billing`, Python `acme.billing`, TypeScript `src/billing`) | in Rust, Python and TypeScript the package fact is the file, which the file piece already covers | the package fact of each file |
+| A big package piece | the rule's size limit, as for any piece; past it, no pair | the piece already holds only declaration lines | cutting it in parts |
+| Short class form | a fallback of the `class` and `class_change` scopes, picked per rule when the full piece is over its limit | existing class rules keep working and gain large classes | a new scope |
+| The per-rule field | `report_unchanged_lines`, required like every rule field | the rule file format names every field | an optional field |
+| A rename alone | gives the package pieces of the old and new folder | a move changes what the package holds | ignoring it |
 
 ## Release
 
 SemVer: MINOR — new piece kinds and a new rule field, nothing removed.
-Target version: 0.15.0 (proposed; check the current version at apply).
+Target version: 0.15.0.

@@ -143,9 +143,7 @@ fn body_changed_branch(world: &mut E2eWorld) {
     commit_all(world, "reset the counter");
 }
 
-#[given(
-    "settings that report only changed lines and a method rule that reports unchanged lines"
-)]
+#[given("settings that report only changed lines and a method rule that reports unchanged lines")]
 fn report_unchanged_settings(world: &mut E2eWorld) {
     let settings = settings_text().replace(
         "  temperature: 0\n",

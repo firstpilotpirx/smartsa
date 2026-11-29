@@ -931,13 +931,27 @@ fn output_lists(world: &mut E2eWorld, what: String) {
             assert_rule_lines(world, &stdout);
         }
         "one package piece com.acme.billing under the folder's path with the package rule" => {
-            assert_package_pieces(&all, &[(&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE)], &stdout);
+            assert_package_pieces(
+                &all,
+                &[(&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE)],
+                &stdout,
+            );
         }
         "the package piece billing of that folder, listing only the file that is left" => {
-            assert_package_pieces(&all, &[(&format!("{GO_BILLING_FOLDER}/"), "billing")], &stdout);
+            assert_package_pieces(
+                &all,
+                &[(&format!("{GO_BILLING_FOLDER}/"), "billing")],
+                &stdout,
+            );
             let prompt = package_prompt(world);
-            assert!(prompt.contains("invoice.go"), "the left file is not listed:\n{prompt}");
-            assert!(!prompt.contains("payment.go"), "the deleted file is listed:\n{prompt}");
+            assert!(
+                prompt.contains("invoice.go"),
+                "the left file is not listed:\n{prompt}"
+            );
+            assert!(
+                !prompt.contains("payment.go"),
+                "the deleted file is listed:\n{prompt}"
+            );
         }
         "the package pieces acme.billing and acme.orders" => {
             assert_package_pieces(
@@ -1575,7 +1589,9 @@ fn java_class(package: &str, class: &str, method: &str) -> String {
 
 /// A Go file of the package billing with one function `name`.
 fn go_billing(name: &str) -> String {
-    format!("package billing\n\nfunc {name}() int {{\n\tvalue := 1 // mark-{name}\n\treturn value\n}}\n")
+    format!(
+        "package billing\n\nfunc {name}() int {{\n\tvalue := 1 // mark-{name}\n\treturn value\n}}\n"
+    )
 }
 
 /// Checks the package pairs are exactly the `(folder path, name)` pairs, each
@@ -1588,7 +1604,13 @@ fn assert_package_pieces(all: &[Pair], expected: &[(&str, &str)], stdout: &str) 
         .collect();
     let wanted: BTreeSet<(String, String, String)> = expected
         .iter()
-        .map(|(path, name)| ((*path).to_owned(), (*name).to_owned(), PACKAGE_RULE.to_owned()))
+        .map(|(path, name)| {
+            (
+                (*path).to_owned(),
+                (*name).to_owned(),
+                PACKAGE_RULE.to_owned(),
+            )
+        })
         .collect();
     assert_eq!(found, wanted, "package pairs:\n{stdout}");
 }
@@ -1639,15 +1661,24 @@ fn package_text_has_both(world: &mut E2eWorld) {
         "public class Invoice {",
         "public class Payment {",
     ] {
-        assert!(prompt.contains(part), "the package prompt has no {part:?}:\n{prompt}");
+        assert!(
+            prompt.contains(part),
+            "the package prompt has no {part:?}:\n{prompt}"
+        );
     }
 }
 
 #[given("a git repository with two Go files of the package billing in one folder")]
 fn two_go_billing_files(world: &mut E2eWorld) {
     init_repo(world);
-    world.write_file(&format!("{GO_BILLING_FOLDER}/invoice.go"), &go_billing("total"));
-    world.write_file(&format!("{GO_BILLING_FOLDER}/payment.go"), &go_billing("pay"));
+    world.write_file(
+        &format!("{GO_BILLING_FOLDER}/invoice.go"),
+        &go_billing("total"),
+    );
+    world.write_file(
+        &format!("{GO_BILLING_FOLDER}/payment.go"),
+        &go_billing("pay"),
+    );
     commit(world, "add the billing files");
 }
 
@@ -1663,7 +1694,11 @@ fn delete_one(world: &mut E2eWorld) {
 )]
 fn python_rename(world: &mut E2eWorld) {
     init_repo(world);
-    write_source(world, &format!("{PY_BILLING_FOLDER}/invoice.py"), &["total"]);
+    write_source(
+        world,
+        &format!("{PY_BILLING_FOLDER}/invoice.py"),
+        &["total"],
+    );
     write_source(world, &format!("{PY_BILLING_FOLDER}/order.py"), &["place"]);
     commit(world, "add the billing files");
     fs::create_dir_all(world.path().join(PY_ORDERS_FOLDER)).expect("make the orders folder");

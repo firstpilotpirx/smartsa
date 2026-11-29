@@ -152,7 +152,7 @@ In the every-file mode every line of every file that git does not ignore, tracke
 - **AND** the output lists no pair with the diff rule
 
 ### Requirement: A rule fits a piece only when every filter passes
-A rule SHALL be paired with a piece only when every filter passes: the rule is on for the run; its scope is the piece's scope; it needs no commit message or the piece has one; one of its language sets holds the piece's language and that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, else the shared one, or for a class or class change piece its short form's line count is; the name and body regexes are empty or find the piece's name and text; and the skip regex is empty or does not find the text.
+A rule SHALL pair with a piece only when every filter passes: the rule is on; its scope is the piece's scope; it needs no commit message or the piece has one; a language set holds the piece's language, its paths empty or one matching the file; the piece's line count, or for a class or class change piece its short form's, is within the rule's size limit, else the shared one; the name and body regexes are empty or find its name and text; the skip regex is empty or misses the text.
 
 #### Scenario: A disabled rule is not paired
 - **GIVEN** a git repository whose last commit changes a Go method
@@ -216,7 +216,7 @@ When the user names rules to run, by id or by prefix, only the available rules t
 - **THEN** the output pairs the method with P01 and P02 only
 
 ### Requirement: Dry run output
-A dry run SHALL write the mode line, then the pairs under each file path, or folder path for a package piece, in path order, one line per pair (line range, scope, name, rule id, rule name), then a summary line with the numbers of pairs, model calls, pieces and files. A two-file pair SHALL be followed by a line with its pair piece; a piece with no pair SHALL be listed with a mark and counted as neither a pair nor a call; a pair of a short form SHALL end with a short-form mark. Each pair SHALL count its rule's votes as calls. A dry run SHALL ask no model and exit with code 0.
+A dry run SHALL write the mode line, the pairs under each file path (folder path for a package piece) in path order, one line per pair (line range, scope, name, rule id, rule name), then a summary of pairs, model calls, pieces and files. A two-file pair SHALL be followed by its pair piece's line; an unpaired piece SHALL be marked and counted as no pair or call; a short-form pair SHALL end with a short-form mark. A pair counts its rule's votes as calls. A dry run SHALL ask no model and exit 0.
 
 #### Scenario: The pairs and the call count are listed
 - **GIVEN** a git repository whose last commit changes one Go method
@@ -352,7 +352,7 @@ The package SHALL be the Java package declaration, the Go package clause, the Ru
 - **THEN** the packages are com.acme.billing, billing, billing::order, acme.billing.order and src/billing/order
 
 ### Requirement: Class and function per scope
-A method piece SHALL have its enclosing type chain as its class and its own name as its function; a Go method SHALL have its receiver type as its class. A class piece and a class change piece SHALL have their own chain as their class and no function or signature. A file piece SHALL have no class, function or signature. A package piece SHALL have its name as its package and no class, function or signature. A diff piece SHALL take the class, function and signature of the innermost method or class that holds its first line.
+A method piece SHALL have its enclosing type chain as its class and its own name as its function; a Go method SHALL have its receiver type as its class. A class or class change piece SHALL have its own chain as its class. A package piece SHALL have its name as its package. Class, file and package pieces SHALL have no function or signature, and file and package pieces no class. A diff piece SHALL take the class, function and signature of the innermost method or class that holds its first line.
 
 #### Scenario: A diff piece takes its method's facts
 - **GIVEN** a changed line inside the Java method total of the class Order

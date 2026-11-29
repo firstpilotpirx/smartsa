@@ -6,7 +6,7 @@ How smartsa asks an LLM one yes/no question per piece + rule pair: it builds the
 ## Requirements
 
 ### Requirement: Prompt from the template
-For a piece that is not a change piece or a class change piece, smartsa SHALL build the prompt from the prompt template, or the pair prompt template for a two-file rule, filling only the known placeholders: the rule's name, question, violation signs, allowed cases and its language set's examples, one list item per line, and the piece's language, code and facts. The pair template SHALL also fill `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and numbered `{pair_code}`. Other braces SHALL stay.
+For a piece other than a change or class change piece, smartsa SHALL build the prompt from the prompt template (the pair one for a two-file rule), filling only the known placeholders: the rule's name, question, violation signs, allowed cases and language set's examples, one item per line, and the piece's language, code and facts. The pair template SHALL also fill `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and numbered `{pair_code}`. Other braces SHALL stay.
 
 #### Scenario: Placeholders are filled
 - **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code
@@ -90,7 +90,7 @@ When a rule asks for more than one vote, smartsa SHALL ask the model that many t
 - **THEN** no finding is reported
 
 ### Requirement: Quote and changed-line check
-When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line-number prefix, is word for word in the piece; for a two-file rule, in the named piece, else the other. The finding SHALL take that piece's file, the file line of the quote (the named one when several hold it) and its column. With only changed lines reported, a violation in the main piece SHALL be kept only on a changed line, unless the rule reports unchanged lines. Cached answers SHALL be checked alike.
+When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line prefix, is word for word in the piece (for a two-file rule, the named piece, else the other). The finding SHALL take that piece's file, the file line of the quote (the named one if several) and its column. With only changed lines reported, a main-piece violation SHALL be kept only on a changed line, unless the rule reports unchanged lines. Cached answers SHALL be checked alike.
 
 #### Scenario: A made-up quote is dropped
 - **GIVEN** a rule that requires a quote and a model that reports a violation with a quote that is not in the piece
@@ -289,7 +289,7 @@ smartsa SHALL read the model's answer as a JSON object with a violation flag and
 - **THEN** the finding is reported at line 12 of the file
 
 ### Requirement: Prompt for a change piece
-For a change piece and a class change piece, smartsa SHALL build the prompt from the change prompt template, in place of the shared one, by replacing the shared placeholders and three more: the code before the change, the code after it and the commit message. The code after the change SHALL also fill the code placeholder and SHALL be written as the code of any other piece; the code before SHALL be written the same way, with the line numbers of the old file. A piece with no commit message SHALL get an empty message.
+For a change piece and a class change piece, smartsa SHALL build the prompt from the change prompt template, in place of the shared one, filling the shared placeholders and three more: the code before the change, the code after it and the commit message. The code after SHALL also fill the code placeholder, written as for any other piece; the code before SHALL be written alike, with the old file's line numbers. A piece with no commit message SHALL get an empty message.
 
 #### Scenario: The change placeholders are filled
 - **GIVEN** a change template that names the code before, the code after and the commit message

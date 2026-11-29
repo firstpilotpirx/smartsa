@@ -44,4 +44,4 @@ Interface: CLI.
 ## Release
 
 SemVer: MINOR — new placeholders and report fields.
-Target version: 0.6.0.
+Target version: 0.11.0.

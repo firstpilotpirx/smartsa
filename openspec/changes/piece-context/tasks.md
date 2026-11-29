@@ -82,5 +82,5 @@ Needs: 1, 2, 3, 4
 Files: `smartsa/smartsa/Cargo.toml`, version scenarios that name the version
 Needs: 1, 2, 3, 4, 5
 
-- [ ] 6.1 Bump `[workspace.package] version` to 0.6.0 and the version scenarios to match
+- [ ] 6.1 Bump `[workspace.package] version` to 0.11.0 and the version scenarios to match
 - [ ] 6.2 Commit the group

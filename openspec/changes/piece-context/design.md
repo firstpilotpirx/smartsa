@@ -34,7 +34,7 @@ The cutter (`components/code-cutter`) finds method and class units with tree-sit
 | Example settings file | `docs/smartsa.example.yaml` gets a block of facts above `{code}` (file, package, class, function, signature, scope and lines, changed lines) and tells the model to give the file line shown before the code line and to quote without the prefix | the user's main template | facts below the code |
 | Cache | no change: the key hashes the prompt, which changes | old entries age out in 30 days | a cache version bump |
 | Real-model check | at verify, when LM Studio answers, run the start-rules samples with this build and with v0.4.1 and note the found/missed counts in the PR; no gate | the project lists no manual run area | a user manual run |
-| Version | MINOR, 0.6.0 as the proposal states (other in-flight changes hold the other numbers); bump in the last group | proposal | |
+| Version | MINOR, 0.11.0 (0.6.0 was passed by main at 0.7.0; 0.8.0–0.10.0 are held) (other in-flight changes hold the other numbers); bump in the last group | proposal | |
 
 ### Test level per scenario
 

@@ -1,0 +1,38 @@
+You check a test and the method it tests against one specific rule.
+Answer only about this rule. Ignore all other problems.
+
+RULE: {name}
+{question}
+
+It IS a violation if:
+{violation_if}
+
+It is NOT a violation if:
+{not_violation}
+
+EXAMPLES:
+{examples}
+
+PIECE 1 — THE TEST ({language}, {path}, lines {lines}):
+Package: {package}
+Class: {class}
+Function: {function}
+Signature: {signature}
+Changed lines: {changed_lines}
+Each code line starts with its file line number; changed lines start with ">".
+{code}
+
+PIECE 2 — THE TESTED METHOD ({pair_path}, lines {pair_lines}, {pair_function}):
+Signature: {pair_signature}
+{pair_code}
+
+Answer with JSON only, no text around it:
+{"violation": true|false, "piece": 1|2, "line": number, "quote": "...", "reason": "..."}
+
+Answer requirements:
+- piece: 1 when the quote is from the test, 2 when it is from the tested method.
+- line: the file line shown before the quoted line of that piece.
+- quote: one line copied exactly from that piece, without the line number prefix.
+- reason: one short sentence.
+- If there is no violation or you are not sure, return {"violation": false}.
+- The examples are samples only. Do not quote them in your answer.

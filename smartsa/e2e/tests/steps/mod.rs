@@ -5,4 +5,5 @@ pub mod rule_check;
 pub mod settings;
 pub mod start_rules;
 pub mod stub_llm;
+pub mod two_file_rules;
 pub mod world;

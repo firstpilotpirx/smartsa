@@ -7,6 +7,8 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
+pair: null
 prompt:
   question: >
     The method name promises that it only reads data.
@@ -21,4 +23,5 @@ language_sets:
     name_regex: '^(get|find|is|has)[A-Z]'
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples: []

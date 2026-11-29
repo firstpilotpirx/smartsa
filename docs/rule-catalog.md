@@ -2,12 +2,12 @@
 
 ## How to read the catalog
 
-The catalog has 281 rules in 18 groups: 14 general groups, 3 language groups and one group for configs. The Go and Rust sections have no rules yet. Each rule is one question to the model. The answer is "yes" or "no", with a quote from the code.
+The catalog has 282 rules in 18 groups: 14 general groups, 3 language groups and one group for configs. The Go and Rust sections have no rules yet. Each rule is one question to the model. The answer is "yes" or "no", with a quote from the code.
 
 A rule is in the catalog when three conditions hold:
 
 - It cannot be written as a deterministic algorithm, or doing so is very costly, because it is about the meaning of words and the author's intent.
-- It can be checked on one piece of code with a small context.
+- It can be checked on one piece of code, or on a piece and its pair (a test and the method it tests), with a small context.
 - A person decides it in 10–30 seconds by looking at that piece.
 
 The "Context" column shows what to give the model and how much you can trust the rule.
@@ -16,6 +16,7 @@ The "Context" column shows what to give the model and how much you can trust the
 | --- | --- |
 | M | One method or function |
 | M+S | The method, plus the signatures and docs of what it calls |
+| M+M | A method and its pair method: a test and the method it tests, found by code |
 | C | The whole class |
 | F | The whole file |
 | D | A diff, with the commit message when needed |
@@ -258,6 +259,7 @@ Coverage counts lines; only a reader sees whether a test checks anything meaning
 | T14 | Too much mocking | the object under test itself, or everything around it, is mocked | M · B |
 | T15 | Implementation details are checked | call order, the exact log text, a private field | M · B |
 | T16 | An expected value of unclear origin | `assertEquals(42.37, result)` without an explanation | M · A |
+| T17 | The test does not check its method's result | the test calls `inv.Total()` and never checks the sum it returns | M+M · A |
 
 ## P. State, resources, concurrency
 
@@ -330,7 +332,7 @@ These rules compare "before" and "after"; the input is a diff and the commit mes
 
 | ID | Violation when… | Example | Context |
 | --- | --- | --- | --- |
-| X01 | The commit message does not match the changes | "fix typo", but the calculation logic changed | D · A |
+| X01 | The commit message does not match the changes | "fix typo", but the calculation logic changed | D · A· start rule |
 | X02 | Unrelated changes in one commit | a feature, a refactoring and a config edit together | D · A |
 | X03 | Behavior changed, tests did not | a new branch without a test | D · B |
 | X04 | Behavior changed, the nearby comment or doc did not | Javadoc describes the old behavior | D · A |
@@ -455,7 +457,7 @@ The most valuable rules are your own: team agreements that now live in people's 
 - Logs are written in English; texts for the user go through i18n.
 - Decisions from ADRs: "for X we do not use Y".
 
-Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02. For config files, start with the three level-A file rules K06, K09 and K14; smartsa builds them in. The built-in K09 leaves out the layer-order sign; it checks the `latest` tag, running as root and a secret in `ENV` or `ARG`.
+Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02. For tests, start with the two-file rule T17: smartsa gives the model the test and the method it tests. For config files, start with the three level-A file rules K06, K09 and K14. For a commit, start with X01; smartsa builds it in as a change rule (`scope: change`) that sees the method before and after the change and the commit messages, and does not run with no message. smartsa builds in 15 start rules: N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, T17, K06, K09, K14 and X01. The built-in K09 leaves out the layer-order sign; it checks the `latest` tag, running as root and a secret in `ENV` or `ARG`.
 
 1. Run these rules on your repository and label 50–100 hits by hand.
 2. Keep the rules with precision above 70%; for the rest, rewrite the examples or the pre-filter.

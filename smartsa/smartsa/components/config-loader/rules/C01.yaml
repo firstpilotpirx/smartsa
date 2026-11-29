@@ -7,6 +7,8 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: true
+needs_message: false
+pair: null
 prompt:
   question: >
     For each call to a method whose signature is given, pair each argument
@@ -32,6 +34,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -72,6 +75,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -112,6 +116,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

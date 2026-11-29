@@ -96,6 +96,48 @@ fn rule_with_line(prefix: &str, line: Option<&str>) -> String {
     text
 }
 
+/// `text` with its first line that starts with `prefix` replaced by `line`;
+/// with no such line, `line` goes after the first line that starts with
+/// `after`.
+fn with_field(text: &str, prefix: &str, line: &str, after: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out: Vec<&str> = Vec::new();
+    if let Some(at) = lines.iter().position(|l| l.starts_with(prefix)) {
+        out.extend(&lines[..at]);
+        out.push(line);
+        out.extend(&lines[at + 1..]);
+    } else {
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with(after))
+            .unwrap_or_else(|| panic!("the rule holds no line {after:?}"));
+        out.extend(&lines[..=at]);
+        out.push(line);
+        out.extend(&lines[at + 1..]);
+    }
+    let mut joined = out.join("\n");
+    joined.push('\n');
+    joined
+}
+
+/// Asserts that the error names the rule file and every one of `parts`,
+/// and is no unknown or missing field error.
+fn assert_rule_check_error(world: &SettingsWorld, parts: &[&str]) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
+    for part in parts {
+        assert!(text.contains(part), "{text:?} names no {part}");
+    }
+    assert!(
+        !text.contains("unknown"),
+        "{text:?} is an unknown-field error"
+    );
+    assert!(
+        !text.contains("missing"),
+        "{text:?} is a missing-field error"
+    );
+}
+
 /// The rule folder the steps call "that folder".
 const RULE_FOLDER: &str = "rules";
 /// The two rule folders of "two folders of rule files".
@@ -174,12 +216,40 @@ fn rule_file_with_severity(world: &mut SettingsWorld, id: String, severity: Stri
 fn rule_file_language_in_two_sets(world: &mut SettingsWorld, id: String, language: String) {
     assert_eq!(id, "P01", "the steps edit only the rule P01");
     let set = format!(
-        "  - languages: [{language}]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    examples: []"
+        "  - languages: [{language}]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    pair_paths: null\n    examples: []"
     );
     world.add_rule_file(
         "rules/P01.yaml",
         &rule_with_line("language_sets:", Some(&format!("language_sets:\n{set}"))),
     );
+}
+
+#[given(expr = "a rule file of the rule {word} that pairs tested code and has the file scope")]
+fn rule_file_pair_with_file_scope(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    let text = rule_with_line("scope: ", Some("scope: file"));
+    let text = with_field(&text, "pair: ", "pair: tested_code", "callee_signatures: ");
+    world.add_rule_file("rules/P01.yaml", &text);
+}
+
+#[given(expr = "a rule file of the rule {word} with no pair and a language set with pair paths")]
+fn rule_file_pair_paths_without_pair(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    let text = with_field(
+        P01_RULE,
+        "    pair_paths: ",
+        "    pair_paths: ['{dir}/{stem}.go']",
+        "    skip_if_regex: ",
+    );
+    world.add_rule_file("rules/P01.yaml", &text);
+}
+
+#[given(
+    expr = "a rule file of the rule {word} written for an earlier version, with no needs-message field"
+)]
+fn rule_file_without_needs_message(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file("rules/P01.yaml", &rule_with_line("needs_message: ", None));
 }
 
 #[given(expr = "a rule file named for the rule {word} that holds the id {word}")]
@@ -345,6 +415,27 @@ fn file_with_template(world: &mut SettingsWorld) {
     world.valid_file();
     world.append_file(
         "prompt_template: |\n  RULE: {name}\n  {question}\n  CODE ({language}):\n  {code}\n",
+    );
+}
+
+#[given("a settings file with no pair prompt template")]
+fn file_without_pair_template(world: &mut SettingsWorld) {
+    world.valid_file();
+}
+
+#[given("a settings file with its own pair prompt template")]
+fn file_with_pair_template(world: &mut SettingsWorld) {
+    world.valid_file();
+    world.append_file(
+        "pair_prompt_template: |\n  RULE: {name}\n  TEST:\n  {code}\n  TESTED:\n  {pair_code}\n",
+    );
+}
+
+#[given("a settings file with its own change prompt template and no prompt template")]
+fn file_with_change_template(world: &mut SettingsWorld) {
+    world.valid_file();
+    world.append_file(
+        "change_prompt_template: |\n  RULE: {name}\n  MESSAGE: {message}\n  BEFORE:\n  {before}\n  AFTER:\n  {after}\n",
     );
 }
 
@@ -617,7 +708,7 @@ fn names_entry_and_available_ids(world: &mut SettingsWorld, entry: String) {
     assert!(text.contains(&world.file_name()), "{text:?}");
     assert_eq!(
         error.hint(),
-        "use one of: C01, C06, D01, K06, K09, K14, L01, L05, N01, S01, S03, T02, U02"
+        "use one of: C01, C06, D01, K06, K09, K14, L01, L05, N01, S01, S03, T02, T17, U02, X01"
     );
 }
 
@@ -647,6 +738,43 @@ fn each_value_its_layer(world: &mut SettingsWorld) {
 fn template_from(world: &mut SettingsWorld, layer: String) {
     let (_, origin) = world.shown("prompt_template");
     assert_layer(world, &origin, &layer);
+}
+
+#[then(expr = "the output shows the pair prompt template from {}")]
+fn pair_template_from(world: &mut SettingsWorld, layer: String) {
+    let (_, origin) = world.shown("pair_prompt_template");
+    assert_layer(world, &origin, &layer);
+}
+
+#[then(expr = "the output shows that pair prompt template from {}")]
+fn that_pair_template_from(world: &mut SettingsWorld, layer: String) {
+    let (shown, origin) = world.shown("pair_prompt_template");
+    assert_eq!(shown, "<5 lines>", "the pair prompt template shown");
+    assert_layer(world, &origin, &layer);
+}
+
+#[then("the error output names the rule file, the pair field and the method scope")]
+fn names_pair_and_method_scope(world: &mut SettingsWorld) {
+    assert_rule_check_error(world, &["pair", "method"]);
+}
+
+#[then("the error output names the rule file and the pair paths field")]
+fn names_pair_paths(world: &mut SettingsWorld) {
+    assert_rule_check_error(world, &["pair_paths"]);
+}
+
+#[then(expr = "the output shows the change prompt template from {}")]
+fn change_template_from(world: &mut SettingsWorld, layer: String) {
+    let (_, origin) = world.shown("change_prompt_template");
+    assert_layer(world, &origin, &layer);
+}
+
+#[then("the error output names the needs-message field as missing and the rule file")]
+fn names_missing_needs_message(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains("needs_message"), "{text:?}");
+    assert!(text.contains("missing"), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
 }
 
 #[then("the run fails with exit code 2")]

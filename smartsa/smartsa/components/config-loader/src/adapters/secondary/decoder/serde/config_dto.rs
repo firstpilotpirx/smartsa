@@ -19,6 +19,8 @@ where
 pub struct ConfigDto {
     pub settings: SettingsDto,
     pub prompt_template: String,
+    pub change_prompt_template: String,
+    pub pair_prompt_template: String,
 }
 
 #[derive(Deserialize)]
@@ -62,6 +64,9 @@ pub struct RuleDto {
     pub votes: u32,
     pub quote_required: bool,
     pub callee_signatures: bool,
+    pub needs_message: bool,
+    #[serde(deserialize_with = "nullable")]
+    pub pair: Option<String>,
     pub prompt: RulePromptDto,
     pub language_sets: Vec<LanguageSetDto>,
 }
@@ -86,6 +91,8 @@ pub struct LanguageSetDto {
     pub body_regex: Option<String>,
     #[serde(deserialize_with = "nullable")]
     pub skip_if_regex: Option<String>,
+    #[serde(deserialize_with = "nullable")]
+    pub pair_paths: Option<Vec<String>>,
     pub examples: Vec<ExampleDto>,
 }
 

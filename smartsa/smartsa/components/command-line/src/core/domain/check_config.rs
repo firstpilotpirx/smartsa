@@ -17,6 +17,10 @@ pub struct CheckConfig {
     /// The cache folder as written, relative to the working folder.
     pub cache_dir: PathBuf,
     pub prompt_template: String,
+    /// The template of a change piece's prompt.
+    pub change_prompt_template: String,
+    /// The prompt template of a two-file rule's pair.
+    pub pair_prompt_template: String,
     pub only_changed_lines: bool,
     /// `settings.fail_on` as written: `error`, `warning`, `hint`, `never`.
     pub fail_on: String,

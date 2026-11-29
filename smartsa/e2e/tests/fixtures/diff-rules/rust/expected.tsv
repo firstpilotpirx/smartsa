@@ -1,0 +1,3 @@
+# kind	rule	file	piece	line	quote
+planted	X01	src/calc.rs	gross_total	2	let sum = price - tax;
+near	X01	src/calc.rs	refund_note

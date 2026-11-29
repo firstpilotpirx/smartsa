@@ -91,6 +91,40 @@ impl Language {
         }
     }
 
+    /// The name stem of a test file's base name (no extension) with the
+    /// language's test mark taken away: Java `Test`, `Tests` or `IT`, Go
+    /// `_test`, Python `test_` or `_test`, TypeScript `.test` or `.spec`,
+    /// Rust `_test`. `None` when the base name has no test mark, except in
+    /// Rust, where any file may hold tests and the base name is its stem.
+    #[must_use]
+    pub fn test_stem(self, base: &str) -> Option<&str> {
+        let stem = match self {
+            Self::Java => ["Tests", "Test", "IT"]
+                .iter()
+                .find_map(|mark| base.strip_suffix(mark)),
+            Self::Go => base.strip_suffix("_test"),
+            Self::Python => base
+                .strip_prefix("test_")
+                .or_else(|| base.strip_suffix("_test")),
+            Self::TypeScript | Self::Tsx => base
+                .strip_suffix(".test")
+                .or_else(|| base.strip_suffix(".spec")),
+            Self::Rust => Some(base.strip_suffix("_test").unwrap_or(base)),
+            _ => None,
+        };
+        stem.filter(|stem| !stem.is_empty())
+    }
+
+    /// The folder names whose tests pair with files of the parent folder.
+    #[must_use]
+    pub fn test_folders(self) -> &'static [&'static str] {
+        match self {
+            Self::Python => &["tests", "test"],
+            Self::TypeScript | Self::Tsx => &["__tests__"],
+            _ => &[],
+        }
+    }
+
     /// Whether this is a config language, read with no grammar.
     #[must_use]
     pub fn is_config(self) -> bool {

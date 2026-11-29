@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use code_cutter::CodeCutterConfig;
 use command_line::{
-    CliIo, GatewayChangedCode, GatewayCodeCutting, GatewayPairChecking, GatewayReporting,
-    GatewayRuleSelection, GatewaySettingsSource, RunCheck, RunPorts, run,
+    CliIo, GatewayChangedCode, GatewayCodeCutting, GatewayPairChecking, GatewayPairFiles,
+    GatewayReporting, GatewayRuleSelection, GatewaySettingsSource, RunCheck, RunPorts, run,
 };
 use config_loader::ConfigLoaderConfig;
 use diff_reader::DiffReaderConfig;
@@ -19,6 +19,7 @@ fn main() -> std::process::ExitCode {
         changed: Arc::new(GatewayChangedCode::new(DiffReaderConfig::gateway())),
         cutting: Arc::new(GatewayCodeCutting::new(CodeCutterConfig::gateway())),
         selection: Arc::new(GatewayRuleSelection::new()),
+        pair_files: Arc::new(GatewayPairFiles::new(DiffReaderConfig::gateway())),
         checking: Arc::new(GatewayPairChecking::new()),
         reporting: Arc::new(GatewayReporting::new()),
     };

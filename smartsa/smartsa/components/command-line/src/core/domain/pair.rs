@@ -1,3 +1,5 @@
+use super::pairing::Pairing;
+
 /// A piece paired with a rule that fits it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pair {
@@ -7,4 +9,15 @@ pub struct Pair {
     pub rule_name: String,
     /// The model calls this pair costs.
     pub votes: u32,
+    /// What pairing found for a two-file rule; `None` for a one-piece rule.
+    pub pairing: Option<Pairing>,
+}
+
+impl Pair {
+    /// Whether the pair is checked: a one-piece rule, or a two-file rule
+    /// with its pair piece found.
+    #[must_use]
+    pub fn is_checked(&self) -> bool {
+        !matches!(self.pairing, Some(Pairing::Missing(_)))
+    }
 }

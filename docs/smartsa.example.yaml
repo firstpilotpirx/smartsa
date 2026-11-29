@@ -1,6 +1,6 @@
 # smartsa.yaml
 # Smart Static Analyzer (smartsa) settings. Rules do not live here: each rule is its own
-# rule file. The thirteen start rules are built into smartsa; settings.rule_paths names more.
+# rule file. The fifteen start rules are built into smartsa; settings.rule_paths names more.
 #
 # Conventions:
 # - Every key can be overridden: an environment variable SMARTSA_<KEY> beats this file,
@@ -32,6 +32,7 @@ settings:
   cache_dir: .smartsa/cache
   # Folders or files of rule files; subfolders are read too. Each *.yaml or *.yml file is one rule.
   rule_paths: []
-  # Rule ids or prefixes to turn on; nothing is on by default. These are the thirteen start rules:
-  # ten for code, then three for config files (build files, Dockerfiles, CI pipelines).
-  rules: [N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, K06, K09, K14]
+  # Rule ids or prefixes to turn on; nothing is on by default. These are the fifteen start rules:
+  # ten for code, the two-file rule T17 (a test and its tested method), three for config files
+  # (build files, Dockerfiles, CI pipelines), then one that compares a commit message with its change.
+  rules: [N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, T17, K06, K09, K14, X01]

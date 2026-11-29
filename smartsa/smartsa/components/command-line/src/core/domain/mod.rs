@@ -9,6 +9,7 @@ pub mod language_filter;
 pub mod line_limit;
 pub mod mode;
 pub mod pair;
+pub mod pairing;
 pub mod piece;
 pub mod rule_example;
 pub mod rule_filter;

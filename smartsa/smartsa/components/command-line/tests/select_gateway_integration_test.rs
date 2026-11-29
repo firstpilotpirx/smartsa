@@ -22,6 +22,8 @@ fn piece(name: &str) -> Piece {
         last_line: 5,
         changed_lines: vec![4],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     }
 }
 
@@ -62,6 +64,7 @@ fn the_rules_that_fit_are_paired_in_piece_then_rule_order() {
         rule_id: id.into(),
         rule_name: format!("rule {id}"),
         votes,
+        pairing: None,
     };
     assert_eq!(
         pairs,

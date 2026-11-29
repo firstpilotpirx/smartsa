@@ -3,6 +3,8 @@
 pub enum Scope {
     Diff,
     Method,
+    /// A changed method with its code before the change.
+    Change,
     Class,
     File,
 }
@@ -14,6 +16,7 @@ impl Scope {
         match self {
             Self::Diff => "diff",
             Self::Method => "method",
+            Self::Change => "change",
             Self::Class => "class",
             Self::File => "file",
         }

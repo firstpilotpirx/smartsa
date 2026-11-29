@@ -69,6 +69,7 @@ fn piece(spec: &PieceSpec) -> Piece {
         text: spec.text.clone(),
         first_line: spec.first_line,
         last_line: spec.last_line,
+        has_message: spec.has_message,
     }
 }
 
@@ -85,6 +86,7 @@ fn compile_rule(spec: &RuleSpec) -> Result<CompiledRule, PatternError> {
         scope: spec.scope.clone(),
         lines: spec.lines.map(limit),
         votes: spec.votes,
+        needs_message: spec.needs_message,
         sets,
     })
 }

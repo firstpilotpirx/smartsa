@@ -7,7 +7,7 @@ sub: "the code elements of the Command line component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code. --rule and --rule-path are named settings (settings.rules, settings.rule_paths); --skip-rule goes to the Config loader. A check run or dry run with no rule on writes a note line to the error stream and exits 0."
+    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code. --rule and --rule-path are named settings (settings.rules, settings.rule_paths); --skip-rule goes to the Config loader. A check run or dry run with no rule on writes a note line to the error stream and exits 0. The gateways map a file's before_text and message, the change scope word, needs_message and change_prompt_template between the components."
     blocks:
       - kind: notation
         notation: class
@@ -22,8 +22,10 @@ blocks:
             - {id: uc, at: [0, 2], name: "RunCheck", stereotype: "struct · use case", fields: ["- settings: Arc<dyn SettingsSource>"], methods: ["+ run(command: RunCommand): RunOutcome (with notes)"]}
             - {id: src, at: [0, 3], name: "SettingsSource", stereotype: "trait · port", methods: ["+ load(command: RunCommand): Result<SettingsView, RunFailure>"]}
             - {id: gws, at: [1, 3], name: "GatewaySettingsSource", stereotype: "struct · secondary gateway", fields: ["- gateway: config_loader::SettingsGateway"]}
+            - {id: pf, at: [1, 1], name: "PairFiles", stereotype: "trait · port", methods: ["+ read(cwd: &Path, mode: &Mode, path: &str): Option<String>"]}
           rels:
             - {from: "cli", to: "mode", type: "composes"}
+            - {from: "uc", to: "pf", type: "depends", text: "reads a pair file"}
             - {from: "run", to: "cli", type: "depends", text: "reads"}
             - {from: "run", to: "uc", type: "depends", text: "calls"}
             - {from: "run", to: "exit", type: "depends", text: "returns"}

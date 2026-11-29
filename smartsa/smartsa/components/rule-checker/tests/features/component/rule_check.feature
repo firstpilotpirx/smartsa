@@ -19,6 +19,28 @@ Feature: Rule check
       Then the model is asked 2 times
       And no finding is reported
 
+  Rule: Prompt for a change piece
+
+    Scenario: The change placeholders are filled
+      Given a change template that names the code before, the code after and the commit message
+      And a change piece of a Go method with a commit message
+      When the piece is checked against a change rule
+      Then the model receives the method's code before the change, its code after it and the commit message
+      And it does not receive the text of the shared prompt template
+
+    Scenario: Other pieces keep the shared template
+      Given a change template and a shared template with different texts
+      When a method piece is checked against a method rule
+      Then the model receives the text of the shared template
+
+  Rule: The answer quotes the code after the change
+
+    Scenario: A quote from the old code is dropped
+      Given a change piece whose removed line is not in the code after the change
+      And a rule that requires a quote and a model that quotes that removed line
+      When the pair is checked
+      Then no finding is reported
+
   Rule: Reading the answer with file lines
 
     Scenario: An unreadable answer leaves the pair unchecked

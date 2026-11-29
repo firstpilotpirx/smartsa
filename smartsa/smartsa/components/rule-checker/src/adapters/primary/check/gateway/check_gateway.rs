@@ -48,6 +48,8 @@ async fn run(
     let clock = SystemClock::new();
     let settings = CheckSettings {
         template: request.template.clone(),
+        change_template: request.change_template.clone(),
+        pair_template: request.pair_template.clone(),
         model: request.llm.model.clone(),
         temperature: request.llm.temperature.clone(),
         retries: request.llm.retries,

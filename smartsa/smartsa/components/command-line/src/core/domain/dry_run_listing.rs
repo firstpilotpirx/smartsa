@@ -1,4 +1,5 @@
 use super::pair::Pair;
+use super::pairing::{NoPair, Pairing};
 use super::piece::Piece;
 use super::scope::Scope;
 
@@ -28,6 +29,20 @@ pub struct ListedPair {
     pub name: String,
     pub rule_id: String,
     pub rule_name: String,
+    /// The pair piece or why there is none, for a two-file rule.
+    pub pairing: Option<ListedPairing>,
+}
+
+/// The pair of a listed two-file pair: its pair piece, or why there is none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListedPairing {
+    /// The pair file's path, the tested method's range and name.
+    Pair {
+        path: String,
+        range: String,
+        name: String,
+    },
+    Missing(NoPair),
 }
 
 /// The numbers of the summary line.
@@ -69,9 +84,10 @@ impl DryRunListing {
         let mut paths: Vec<&str> = pieces.iter().map(|piece| piece.path.as_str()).collect();
         paths.sort_unstable();
         paths.dedup();
+        let checked = || pairs.iter().filter(|pair| pair.is_checked());
         let counts = ListingCounts {
-            pairs: pairs.len(),
-            model_calls: pairs.iter().map(|pair| u64::from(pair.votes)).sum(),
+            pairs: checked().count(),
+            model_calls: checked().map(|pair| u64::from(pair.votes)).sum(),
             pieces: pieces.len(),
             files: paths.len(),
         };
@@ -83,18 +99,30 @@ impl DryRunListing {
     }
 }
 
-fn listed_pair(piece: &Piece, pair: &Pair) -> ListedPair {
-    let range = if piece.first_line == piece.last_line {
+/// `12-30`, or one number for a one-line piece.
+fn range_of(piece: &Piece) -> String {
+    if piece.first_line == piece.last_line {
         piece.first_line.to_string()
     } else {
         format!("{}-{}", piece.first_line, piece.last_line)
-    };
+    }
+}
+
+fn listed_pair(piece: &Piece, pair: &Pair) -> ListedPair {
     ListedPair {
-        range,
+        range: range_of(piece),
         scope: piece.scope,
         name: piece.name.clone(),
         rule_id: pair.rule_id.clone(),
         rule_name: pair.rule_name.clone(),
+        pairing: pair.pairing.as_ref().map(|pairing| match pairing {
+            Pairing::Found(tested) => ListedPairing::Pair {
+                path: tested.path.clone(),
+                range: range_of(tested),
+                name: tested.name.clone(),
+            },
+            Pairing::Missing(why) => ListedPairing::Missing(*why),
+        }),
     }
 }
 

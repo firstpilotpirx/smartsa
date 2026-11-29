@@ -1,8 +1,8 @@
-use code_cutter::{CutGateway, PieceView, SourceFile};
+use code_cutter::{BeforeCodeView, CutGateway, PieceView, SourceFile};
 
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::domain::changed_file::ChangedFile;
-use crate::core::domain::piece::{Piece, PieceFacts};
+use crate::core::domain::piece::{BeforeCode, Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
 /// Code cutting that calls Code cutter's primary cut gateway.
@@ -26,6 +26,43 @@ impl CodeCutting for GatewayCodeCutting {
             .filter_map(piece)
             .collect()
     }
+
+    fn pair_candidates(
+        &self,
+        path: &str,
+        language: &str,
+        patterns: Option<Vec<String>>,
+    ) -> Vec<String> {
+        self.gateway
+            .pair_candidates(path, language, patterns.as_deref())
+    }
+
+    fn tested_piece(&self, test: &Piece, file: &ChangedFile) -> Option<Piece> {
+        self.gateway
+            .tested_piece(&piece_view(test), &source_file(file))
+            .and_then(piece)
+    }
+}
+
+/// The view of a piece the command line already holds.
+fn piece_view(piece: &Piece) -> PieceView {
+    PieceView {
+        path: piece.path.clone(),
+        language: piece.language.clone(),
+        scope: piece.scope.as_str().to_owned(),
+        name: piece.name.clone(),
+        text: piece.text.clone(),
+        first_line: piece.first_line,
+        last_line: piece.last_line,
+        changed_lines: piece.changed_lines.clone(),
+        package: piece.facts.package.clone(),
+        class: piece.facts.class.clone(),
+        function: piece.facts.function.clone(),
+        signature: piece.facts.signature.clone(),
+        place: piece.facts.place.clone(),
+        before: None,
+        message: piece.message.clone(),
+    }
 }
 
 fn source_file(file: &ChangedFile) -> SourceFile {
@@ -34,6 +71,8 @@ fn source_file(file: &ChangedFile) -> SourceFile {
         text: file.text.clone(),
         changed_lines: file.changed_lines.clone(),
         whole_file: file.whole_file,
+        before_text: file.before_text.clone(),
+        message: file.message.clone(),
     }
 }
 
@@ -55,5 +94,14 @@ fn piece(view: PieceView) -> Option<Piece> {
             signature: view.signature,
             place: view.place,
         },
+        before: view.before.map(before_code),
+        message: view.message,
     })
+}
+
+fn before_code(view: BeforeCodeView) -> BeforeCode {
+    BeforeCode {
+        text: view.text,
+        first_line: view.first_line,
+    }
 }

@@ -1,6 +1,6 @@
 use report_writer::{
-    Call, CallOutcome, ColorChoice, FailOn, Finding, ProgressHandle, ReportExit, ReportGateway,
-    ReportRequest, RunCounts, RunFacts, Severity, Verbosity,
+    Call, CallOutcome, ColorChoice, FailOn, Finding, PairPlace, ProgressHandle, ReportExit,
+    ReportGateway, ReportRequest, RunCounts, RunFacts, Severity, Verbosity,
 };
 
 use crate::core::application::reporting::{ProgressSteps, ReportInput, Reporting, WrittenReport};
@@ -121,6 +121,11 @@ fn finding(finding: &RunFinding) -> Finding {
         quote: finding.quote.clone(),
         reason: finding.reason.clone(),
         place: finding.place.clone(),
+        pair: finding.pair.as_ref().map(|pair| PairPlace {
+            path: pair.path.clone(),
+            line: pair.line,
+            name: pair.name.clone(),
+        }),
     }
 }
 

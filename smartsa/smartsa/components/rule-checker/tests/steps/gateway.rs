@@ -118,6 +118,8 @@ fn check_through_gateway(world: &mut CheckWorld) {
             dir: dir.path().to_path_buf(),
         },
         template: world.settings.template.clone(),
+        change_template: world.settings.change_template.clone(),
+        pair_template: world.settings.pair_template.clone(),
         only_changed_lines: false,
         pairs: world.pairs.clone(),
     };

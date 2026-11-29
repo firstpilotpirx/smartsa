@@ -1,12 +1,12 @@
 use super::unit_parser::UnitParser;
-use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::changed_file::{ChangedFile, lines_of};
 use crate::core::domain::code_unit::{CodeUnit, UnitKind};
 use crate::core::domain::language::Language;
 use crate::core::domain::package::package_from_path;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{BeforeCode, Piece};
 use crate::core::domain::scope::Scope;
 
-/// Cuts changed files into diff, method, class and file pieces.
+/// Cuts changed files into diff, method, change, class and file pieces.
 pub struct CutPieces {
     parser: Box<dyn UnitParser>,
 }
@@ -18,10 +18,37 @@ impl CutPieces {
     }
 
     /// The pieces of every file in file order; in a file by first line, then
-    /// scope in the order diff, method, class, file.
+    /// scope in the order diff, method, change, class, file.
     #[must_use]
     pub fn cut(&self, files: &[ChangedFile]) -> Vec<Piece> {
         files.iter().flat_map(|file| self.cut_file(file)).collect()
+    }
+
+    /// Every method piece of `file`, changed or not, in file order; each with
+    /// the file's changed lines within it.
+    #[must_use]
+    pub fn methods(&self, file: &ChangedFile) -> Vec<Piece> {
+        let Some(language) = Language::from_path(&file.path) else {
+            return Vec::new();
+        };
+        let changed = file.changed();
+        let units = self.parser.units(language, &file.text);
+        let package = package_from_path(language, &file.path)
+            .unwrap_or_else(|| self.parser.package(language, &file.text));
+        let cutter = FileCutter {
+            file,
+            language,
+            changed: &changed,
+            units: &units,
+            package,
+        };
+        let mut pieces: Vec<Piece> = kept_units(&units)
+            .into_iter()
+            .filter(|unit| unit.kind == UnitKind::Method)
+            .map(|unit| cutter.unit_piece(unit))
+            .collect();
+        pieces.sort_by_key(|piece| piece.first_line);
+        pieces
     }
 
     fn cut_file(&self, file: &ChangedFile) -> Vec<Piece> {
@@ -60,10 +87,61 @@ impl CutPieces {
                 let name = unit.map_or_else(|| file.base_name().to_owned(), |u| u.name.clone());
                 cutter.piece(Scope::Diff, name, (first, last), cutter.facts(unit))
             }));
+            if let Some(before) = &file.before_text {
+                let old_units = self.parser.units(language, before);
+                pieces.extend(change_pieces(&cutter, &units, &old_units, before));
+            }
         }
         pieces.sort_by_key(|piece| (piece.first_line, piece.scope));
         pieces
     }
+}
+
+/// A change piece for every changed outermost method matched, by name and
+/// then by order among methods of that name, with an outermost method of
+/// the old text.
+fn change_pieces(
+    cutter: &FileCutter<'_>,
+    units: &[CodeUnit],
+    old_units: &[CodeUnit],
+    before: &str,
+) -> Vec<Piece> {
+    let methods = outer_methods(units);
+    let old_methods = outer_methods(old_units);
+    methods
+        .iter()
+        .enumerate()
+        .filter(|(_, unit)| cutter.changed.iter().any(|line| unit.holds_line(*line)))
+        .filter_map(|(index, unit)| {
+            let order = methods[..index]
+                .iter()
+                .filter(|other| other.name == unit.name)
+                .count();
+            let old = old_methods
+                .iter()
+                .filter(|other| other.name == unit.name)
+                .nth(order)?;
+            Some(Piece {
+                scope: Scope::Change,
+                before: Some(BeforeCode {
+                    text: lines_of(before, old.start_line, old.end_line),
+                    first_line: old.start_line,
+                }),
+                message: cutter.file.message.clone(),
+                ..cutter.unit_piece(unit)
+            })
+        })
+        .collect()
+}
+
+/// The methods no other method holds, in file order.
+fn outer_methods(units: &[CodeUnit]) -> Vec<&CodeUnit> {
+    let mut methods: Vec<&CodeUnit> = kept_units(units)
+        .into_iter()
+        .filter(|unit| unit.kind == UnitKind::Method)
+        .collect();
+    methods.sort_by_key(|unit| unit.start_byte);
+    methods
 }
 
 /// The methods no other method holds, then the classes no unit holds.
@@ -207,6 +285,8 @@ impl FileCutter<'_> {
             function: facts.function,
             signature: facts.signature,
             place,
+            before: None,
+            message: None,
         }
     }
 }

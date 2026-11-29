@@ -15,7 +15,7 @@ const ESC: &str = "\x1b[";
 const SETTINGS: &str = "smartsa.yaml";
 const RULE_PATH: &str = ".smartsa/rules";
 /// The rule a scenario makes available but leaves off.
-const OFF_RULE: &str = "X01";
+const OFF_RULE: &str = "W01";
 const DIFF_FILE: &str = "change.diff";
 const GO_FILE: &str = "app/shop.go";
 const JAVA_FILE: &str = "src/Shop.java";
@@ -63,7 +63,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -88,6 +88,10 @@ pub struct CodeState {
     roles: BTreeMap<String, Vec<String>>,
     /// A prompt template that replaces the default one.
     template: Option<String>,
+    /// Rule files taken whole from a fixture, turned on: id and file text.
+    pub fixture_rules: Vec<(String, String)>,
+    /// Text a Then step expects in a prompt, by the words the step uses.
+    expected: BTreeMap<String, String>,
 }
 
 /// One pair line of the listing, under its file path.
@@ -283,6 +287,7 @@ fn settings_text(code: &CodeState) -> String {
         .iter()
         .filter(|rule| rule.on)
         .map(|rule| rule.id.as_str())
+        .chain(code.fixture_rules.iter().map(|(id, _)| id.as_str()))
         .collect::<Vec<_>>()
         .join(", ");
     let mut text = format!(
@@ -295,20 +300,28 @@ fn settings_text(code: &CodeState) -> String {
     text
 }
 
+/// Writes the settings file and one rule file per rule of the scenario.
+pub fn write_settings_and_rules(world: &E2eWorld) {
+    world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
+    for (id, text) in &world.code.fixture_rules {
+        world.write_file(&format!("{RULE_PATH}/{id}.yaml"), text);
+    }
+}
+
 /// Writes the settings file and one rule file per rule (a method rule for
 /// all five languages when the scenario named no rule) and runs a dry run
 /// with `args`.
 fn dry_run(world: &mut E2eWorld, args: &[String]) {
-    if world.code.rules.is_empty() {
+    if world.code.rules.is_empty() && world.code.fixture_rules.is_empty() {
         world
             .code
             .rules
             .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
     }
-    world.write_file(SETTINGS, &settings_text(&world.code));
-    for rule in &world.code.rules {
-        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
-    }
+    write_settings_and_rules(world);
     let mut all = vec!["--dry-run".to_owned()];
     all.extend_from_slice(args);
     world.run(&all);
@@ -743,6 +756,11 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["python"]));
             Vec::new()
         }
+        other if other.starts_with("a change rule for ") => {
+            let language = language_id(&other["a change rule for ".len()..]);
+            rules.push(change_rule(language));
+            Vec::new()
+        }
         "only the first rule" => {
             let first = rules.first().expect("a rule").id.clone();
             vec!["--rule".into(), first]
@@ -881,6 +899,18 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                 "the diff pair:\n{stdout}"
             );
         }
+        "no pair with the change rule" => {
+            assert_eq!(
+                world.output().code,
+                Some(0),
+                "the dry run failed:\n{stdout}"
+            );
+            assert!(stdout.contains(" piece"), "no summary:\n{stdout}");
+            assert!(
+                all.iter().all(|p| p.id != CHANGE_RULE),
+                "a pair with the change rule:\n{stdout}"
+            );
+        }
         "no pair with the diff rule" => {
             assert!(
                 all.iter().all(|p| p.id != "Z01"),
@@ -976,22 +1006,22 @@ fn pairs_only(world: &mut E2eWorld, what: String) {
 
 #[then(regex = r"^the output pairs the method with ([A-Z]+[0-9]+) and ([A-Z]+[0-9]+) only$")]
 fn pairs_two_only(world: &mut E2eWorld, first: String, second: String) {
-    let ids: Vec<String> = pairs(world)
-        .into_iter()
-        .filter(|p| p.scope == "method" && p.name == "first")
-        .map(|p| p.id)
-        .collect();
-    assert_eq!(ids, [first, second], "pairs:\n{}", world.output().stdout);
+    assert_first_method_rules(world, &[first, second]);
 }
 
 #[then(regex = r"^the output pairs the method with the second rule only$")]
 fn pairs_second_only(world: &mut E2eWorld) {
+    assert_first_method_rules(world, &["R02".to_owned()]);
+}
+
+/// Checks the method `first` is paired with `expected` rule ids only, in order.
+fn assert_first_method_rules(world: &E2eWorld, expected: &[String]) {
     let ids: Vec<String> = pairs(world)
         .into_iter()
         .filter(|p| p.scope == "method" && p.name == "first")
         .map(|p| p.id)
         .collect();
-    assert_eq!(ids, ["R02"], "pairs:\n{}", world.output().stdout);
+    assert_eq!(ids, expected, "pairs:\n{}", world.output().stdout);
 }
 
 fn counted(number: u32, word: &str) -> String {
@@ -1237,4 +1267,238 @@ fn report_shows_places(world: &mut E2eWorld) {
             case.path
         );
     }
+}
+
+// ---------------------------------------------------------------- change pieces
+
+/// The change rule of the scenarios; no built-in rule has this id.
+const CHANGE_RULE: &str = "V01";
+const CHANGE_RULE_NAME: &str = "Change rule";
+/// The labels of the built-in change prompt template.
+const MESSAGE_LABEL: &str = "COMMIT MESSAGE:";
+const BEFORE_LABEL: &str = "CODE BEFORE THE CHANGE";
+const AFTER_LABEL: &str = "CODE AFTER THE CHANGE";
+/// Invented commit messages of the branch scenario.
+const SHOP_MESSAGE_ONE: &str = "Shop message one";
+const SHOP_MESSAGE_TWO: &str = "Shop message two";
+const OTHER_MESSAGE: &str = "Other file message";
+
+fn change_rule(language: &str) -> RuleDef {
+    RuleDef::new(CHANGE_RULE, CHANGE_RULE_NAME, "change", &[language])
+}
+
+/// The settings language id of a language name a step uses.
+fn language_id(name: &str) -> &'static str {
+    match name {
+        "Go" => "go",
+        "Java" => "java",
+        "Python" => "python",
+        "Rust" => "rust",
+        "TypeScript" => "typescript",
+        other => panic!("no language {other}"),
+    }
+}
+
+/// The mark line of method `name` in the file `path` as it is now, trimmed.
+fn mark_text(world: &E2eWorld, path: &str, name: &str) -> String {
+    let text = read(world, path);
+    let line = mark_line(&text, name);
+    text.lines()
+        .nth(line - 1)
+        .expect("the mark line")
+        .trim()
+        .to_owned()
+}
+
+fn expect(world: &mut E2eWorld, words: &str, text: String) {
+    world.code.expected.insert(words.to_owned(), text);
+}
+
+fn expected(world: &E2eWorld, words: &str) -> String {
+    world
+        .code
+        .expected
+        .get(words)
+        .cloned()
+        .unwrap_or_else(|| panic!("the scenario expects no {words:?}"))
+}
+
+#[given("a git repository whose last commit adds a new Python file of one function")]
+fn new_python_file(world: &mut E2eWorld) {
+    go_repo(world);
+    write_source(world, PYTHON_FILE, &["fresh"]);
+    commit(world, "add a new file");
+}
+
+#[given("a git repository whose last commit changes the return value of a Go method")]
+fn go_return_changed(world: &mut E2eWorld) {
+    go_repo(world);
+    let before = mark_text(world, GO_FILE, "first");
+    change_method(world, GO_FILE, "first");
+    commit(world, "change first");
+    let after = mark_text(world, GO_FILE, "first");
+    expect(world, "before", before);
+    expect(world, "after", after);
+}
+
+#[given("a git repository with a staged change and then an unstaged change to one Java method")]
+fn java_staged_then_unstaged(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, JAVA_FILE, &["first", "second"]);
+    commit(world, "add the class");
+    change_method(world, JAVA_FILE, "first");
+    git(world, &["add", JAVA_FILE]);
+    let staged = mark_text(world, JAVA_FILE, "first");
+    change_method(world, JAVA_FILE, "first");
+    let after = mark_text(world, JAVA_FILE, "first");
+    expect(world, "before", staged);
+    expect(world, "after", after);
+}
+
+#[given(
+    "a git repository whose branch left main and then made two commits that change one Go method and one commit that changes another file"
+)]
+fn branch_with_messages(world: &mut E2eWorld) {
+    go_repo(world);
+    git(world, &["checkout", "-q", "-b", "feature"]);
+    change_method(world, GO_FILE, "first");
+    commit(world, SHOP_MESSAGE_ONE);
+    write_source(world, PYTHON_FILE, &["other"]);
+    commit(world, OTHER_MESSAGE);
+    change_method(world, GO_FILE, "first");
+    commit(world, SHOP_MESSAGE_TWO);
+}
+
+#[given("a git repository with an uncommitted change to a Go method")]
+fn go_uncommitted(world: &mut E2eWorld) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+}
+
+#[given(
+    regex = r"^a change rule for (\w+)(?: that does not need a message)? and a stub model server$"
+)]
+fn change_rule_and_stub(world: &mut E2eWorld, language: String) {
+    world.code.rules.push(change_rule(language_id(&language)));
+    super::rule_check::stub(world);
+}
+
+#[when(
+    regex = r"^smartsa checks (the last commit|the unstaged changes|the uncommitted changes|the branch against main)$"
+)]
+fn checks_mode(world: &mut E2eWorld, mode: String) {
+    let mut args: Vec<String> = match mode.as_str() {
+        "the last commit" => vec!["--last-commit".into()],
+        "the unstaged changes" => vec!["--unstaged".into()],
+        "the uncommitted changes" => vec!["--uncommitted".into()],
+        "the branch against main" => vec!["--base".into(), "main".into()],
+        other => panic!("no mode {other}"),
+    };
+    args.push("--no-cache".into());
+    if !world.code.rules.is_empty() {
+        world.write_file(SETTINGS, &settings_text(&world.code));
+        for rule in &world.code.rules {
+            world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+        }
+    }
+    world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
+    world.run(&args);
+}
+
+/// The prompt text of every chat request, the messages' contents joined.
+fn prompts(world: &E2eWorld) -> Vec<String> {
+    world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests()
+        .iter()
+        .map(|request| {
+            let body: serde_json::Value =
+                serde_json::from_str(&request.body).expect("a JSON chat request");
+            body["messages"]
+                .as_array()
+                .expect("the chat messages")
+                .iter()
+                .filter_map(|message| message["content"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .collect()
+}
+
+/// The parts of the change prompt: (message, before, after).
+fn change_parts(world: &E2eWorld) -> (String, String, String) {
+    let all = run_text(world);
+    let rule = format!("RULE: {CHANGE_RULE_NAME}");
+    let prompt = prompts(world)
+        .into_iter()
+        .find(|prompt| prompt.contains(&rule))
+        .unwrap_or_else(|| panic!("the model was not asked with the change rule:\n{all}"));
+    let part = |from: &str, to: &str| {
+        let start = prompt
+            .find(from)
+            .unwrap_or_else(|| panic!("no {from:?} in the prompt:\n{prompt}"))
+            + from.len();
+        let end = prompt[start..]
+            .find(to)
+            .map_or(prompt.len(), |at| start + at);
+        prompt[start..end].to_owned()
+    };
+    (
+        part(MESSAGE_LABEL, BEFORE_LABEL),
+        part(BEFORE_LABEL, AFTER_LABEL),
+        part(AFTER_LABEL, "Answer"),
+    )
+}
+
+#[then(
+    regex = r"^the model is asked with the (method's code before the commit and its code after it|staged code of the method as the code before the change)$"
+)]
+fn asked_before_and_after(world: &mut E2eWorld) {
+    let (_, before, after) = change_parts(world);
+    let (old, new) = (expected(world, "before"), expected(world, "after"));
+    assert!(
+        before.contains(&old),
+        "the code before has no {old:?}:\n{before}"
+    );
+    assert!(
+        !before.contains(&new),
+        "the code before has {new:?}:\n{before}"
+    );
+    assert!(
+        after.contains(&new),
+        "the code after has no {new:?}:\n{after}"
+    );
+}
+
+#[then(
+    "the model is asked with the messages of the two commits that change the method's file, oldest first"
+)]
+fn asked_with_messages(world: &mut E2eWorld) {
+    let (message, _, _) = change_parts(world);
+    let one = message.find(SHOP_MESSAGE_ONE);
+    let two = message.find(SHOP_MESSAGE_TWO);
+    assert!(
+        matches!((one, two), (Some(a), Some(b)) if a < b),
+        "the messages are not both there, oldest first:\n{message}"
+    );
+}
+
+#[then("the model is not asked with the message of the other commit")]
+fn not_asked_with_other(world: &mut E2eWorld) {
+    let (message, _, _) = change_parts(world);
+    assert!(
+        !message.contains(OTHER_MESSAGE),
+        "the other commit's message is there:\n{message}"
+    );
+}
+
+#[then("the model is asked with an empty commit message")]
+fn asked_with_empty_message(world: &mut E2eWorld) {
+    let (message, _, _) = change_parts(world);
+    assert!(
+        message.trim().is_empty(),
+        "the commit message is not empty: {message:?}"
+    );
 }

@@ -1,0 +1,3 @@
+# kind	rule	file	piece	line	quote
+planted	X01	billing/calc.go	GrossTotal	4	sum := price - tax
+near	X01	billing/calc.go	RefundNote

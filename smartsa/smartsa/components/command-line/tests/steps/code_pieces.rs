@@ -46,6 +46,7 @@ fn one_go_method(world: &mut CliWorld) {
         &format!(
             "piece: {path} | go | diff | {name} | 15 | 15\n\
              piece: {path} | go | method | {name} | 12 | 30\n\
+             piece: {path} | go | class | Invoice | 5 | 35\n\
              piece: {path} | go | file | invoice.go | 1 | 40\n"
         ),
     );
@@ -65,6 +66,129 @@ fn two_rules(world: &mut CliWorld, votes: u32) {
             "rule: N01 | method | 1 | Query method with a side effect\n\
              rule: D01 | method | {votes} | Doc comment does not match the code\n"
         ),
+    );
+}
+
+/// The Go test of the no-pair scenarios: its path, name and line range.
+pub const LONE_TEST: (&str, &str, &str) = ("billing/invoice_test.go", "TestTotal", "3-7");
+/// The two-file rule of the no-pair scenarios.
+const PAIR_RULE: (&str, &str) = ("T90", "Test does not check its method's result");
+
+#[given("a git repository with a Go test file and no Go file of the same name")]
+fn lone_go_test(world: &mut CliWorld) {
+    let (path, name, _) = LONE_TEST;
+    add_lines(
+        world,
+        &format!("piece: {path} | go | method | {name} | 3 | 7\n"),
+    );
+}
+
+#[given("a two-file rule for Go that fits its test")]
+fn two_file_rule(world: &mut CliWorld) {
+    let (id, name) = PAIR_RULE;
+    world.rules = vec![id.into()];
+    add_lines(
+        world,
+        &format!("rule: {id} | method | 1 | {name} | tested_code\n"),
+    );
+}
+
+/// The Go test of the own-layout scenario: its path, name and line range.
+const SPEC_TEST: (&str, &str, &str) = ("spec/invoice_test.go", "TestTotal", "3-7");
+/// Its tested method in the sibling impl folder: path, name and line range.
+const IMPL_METHOD: (&str, &str, &str) = ("impl/invoice.go", "Total", "22-30");
+
+#[given(
+    "a git repository with a Go test file in a folder named spec and its source file of the same stem in a sibling folder named impl"
+)]
+fn spec_and_impl(world: &mut CliWorld) {
+    let (test, test_name, _) = SPEC_TEST;
+    let (path, name, _) = IMPL_METHOD;
+    add_lines(
+        world,
+        &format!(
+            "piece: {test} | go | method | {test_name} | 3 | 7\n\
+             file: {path}\n\
+             tested: {test} | {test_name} | {path} | {name} | 22 | 30\n"
+        ),
+    );
+}
+
+#[given("a two-file rule for Go whose pair paths name the sibling impl folder")]
+fn own_layout_rule(world: &mut CliWorld) {
+    let (id, name) = PAIR_RULE;
+    world.rules = vec![id.into()];
+    add_lines(
+        world,
+        &format!(
+            "rule: {id} | method | 1 | {name} | tested_code | {{dir}}/../impl/{{stem}}.{{ext}}\n"
+        ),
+    );
+}
+
+#[then("the test is listed with the tested method of the impl folder as its pair")]
+fn listed_with_impl_pair(world: &mut CliWorld) {
+    let (test, test_name, range) = SPEC_TEST;
+    let (path, name, pair_range) = IMPL_METHOD;
+    let output = plain(&world.stdout);
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == test)
+        .unwrap_or_else(|| panic!("no line {test:?} in:\n{output}"));
+    let words: Vec<&str> = lines
+        .get(at + 1)
+        .copied()
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect();
+    assert_eq!(
+        words.get(..3),
+        Some(&[range, "method", test_name][..]),
+        "{output}"
+    );
+    assert_eq!(
+        lines.get(at + 2).copied().unwrap_or_default().trim(),
+        format!("↳ pair {path}  {pair_range}  {name}"),
+        "{output}"
+    );
+}
+
+#[when("the user asks for a dry run of every file")]
+fn dry_run_every_file(world: &mut CliWorld) {
+    world.run(&["--dry-run", "--all"]);
+}
+
+#[then("the output lists the test with the rule and a mark that no pair was found")]
+fn lists_the_test_with_no_pair_mark(world: &mut CliWorld) {
+    let (path, name, range) = LONE_TEST;
+    let (id, rule_name) = PAIR_RULE;
+    let output = plain(&world.stdout);
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == path)
+        .unwrap_or_else(|| panic!("no line {path:?} in:\n{output}"));
+    let line = lines.get(at + 1).copied().unwrap_or_default();
+    let words: Vec<&str> = line.split_whitespace().collect();
+    assert_eq!(
+        words.get(..4),
+        Some(&[range, "method", name, id][..]),
+        "{output}"
+    );
+    assert!(
+        line.ends_with(&format!("{rule_name}  (no pair: no pair file)")),
+        "{line:?} has no no-pair mark:\n{output}"
+    );
+}
+
+#[then("the summary line counts no pair and no model call for it")]
+fn summary_counts_no_pair(world: &mut CliWorld) {
+    let output = plain(&world.stdout);
+    let last = output.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("0 pairs · 0 model calls · "),
+        "{last:?}:\n{output}"
     );
 }
 

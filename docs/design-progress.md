@@ -65,6 +65,7 @@ Nothing left.
 2026-11-28 — Rules in v1 (replaced on 2026-11-29 by "Rule sets"): every rule lives in the project's smartsa.yaml; a project starts from a copy of docs/smartsa.example.yaml and adds its own; no built-in catalog, no rule layers (Built-in and user rules)
 2026-11-28 — Go and Rust language sets written for all 10 start rules; every rule now covers Java, Go, Rust, TypeScript and Python (Rules)
 2026-11-29 — Rule sets: smartsa.yaml holds settings only; one rule per rule file; the 10 start rules are built into the binary; settings.rule_paths names folders or files of more rule files; no rule is on by default, settings.rules turns rules on by id or prefix; --rule, --rule-path and --skip-rule change this for one run; replaces "Rules in v1" (Built-in and user rules)
+2026-11-29 — Diff rules: the scope `change` gives a changed method with its text before the change and the commit messages; the rule field `needs_message`; the settings key `change_prompt_template`; X01 is built in, so there are 14 start rules (Rules)
 
 ## Review
 

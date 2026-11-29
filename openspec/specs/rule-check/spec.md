@@ -6,7 +6,7 @@ How smartsa asks an LLM one yes/no question per piece + rule pair: it builds the
 ## Requirements
 
 ### Requirement: Prompt from the template
-For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts of the next requirement. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
+For a piece that is not a change piece, smartsa SHALL build the prompt from the prompt template, or the pair prompt template for a two-file rule, filling only the known placeholders: the rule's name, question, violation signs, allowed cases and its language set's examples, one list item per line, and the piece's language, code and facts. The pair template SHALL also fill `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and numbered `{pair_code}`. Other braces SHALL stay.
 
 #### Scenario: Placeholders are filled
 - **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code
@@ -20,6 +20,12 @@ For each piece + rule pair, smartsa SHALL build the prompt from the shared promp
 - **GIVEN** a template that holds a JSON answer sample in curly braces and an unknown placeholder
 - **WHEN** a piece is checked
 - **THEN** the model receives the JSON answer sample and the unknown placeholder unchanged
+
+#### Scenario: Both pieces are in the prompt
+- **GIVEN** a two-file rule and a test piece with its tested method as its pair
+- **WHEN** the prompt is built
+- **THEN** the prompt holds the test's path, lines and numbered code
+- **AND** the prompt holds the tested method's path, lines, name, signature and numbered code
 
 ### Requirement: Piece facts in the prompt
 The prompt SHALL be filled with the piece's facts: `{path}`, `{package}`, `{class}`, `{function}`, `{signature}`, `{scope}`, `{lines}` and `{changed_lines}`. The class SHALL be its chain joined by the language's separator (`::` for Rust, `.` else), the lines `first-last`, the changed lines runs such as `42-44, 50`. A fact the piece does not have SHALL be filled with an empty text.
@@ -79,7 +85,7 @@ When a rule asks for more than one vote, smartsa SHALL ask the model that many t
 - **THEN** no finding is reported
 
 ### Requirement: Quote and changed-line check
-When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line-number prefix, appears word for word in the piece; the finding's line SHALL be the file line holding the quote (the one the model named when several do), its column where the quote starts. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
+When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line-number prefix, is word for word in the piece; for a two-file rule, in the named piece, else the other. The finding SHALL take that piece's file, the file line of the quote (the named one when several hold it) and its column. With only changed lines reported, a violation in the main piece SHALL be kept only on a changed line. Cached answers SHALL be checked alike.
 
 #### Scenario: A made-up quote is dropped
 - **GIVEN** a rule that requires a quote and a model that reports a violation with a quote that is not in the piece
@@ -105,6 +111,18 @@ When the rule requires a quote, smartsa SHALL keep a violation only when its quo
 - **GIVEN** a rule that does not require a quote and a model that reports a violation with no quote
 - **WHEN** the pair is checked
 - **THEN** the finding is reported at the line the model named
+
+#### Scenario: A quote in the other piece is kept
+- **GIVEN** a two-file rule that requires a quote, and a test piece with its pair
+- **AND** a model answer that names piece 1 but quotes a line of the tested method
+- **WHEN** the answer is checked
+- **THEN** the finding is kept at the tested method's file and the line of the quote
+
+#### Scenario: A made-up quote in neither piece is dropped
+- **GIVEN** a two-file rule that requires a quote, and a test piece with its pair
+- **AND** a model answer whose quote is in neither piece
+- **WHEN** the answer is checked
+- **THEN** no finding is made
 
 ### Requirement: Failed calls
 A call that times out or gets a server error SHALL be retried up to the configured number of retries. When every try fails, the pair SHALL be left unchecked, counted in the summary, and the run SHALL go on. When the model server cannot be reached, or it does not know the configured model, the run SHALL stop before checking with exit code 2, an error naming the server or the model, and a hint.
@@ -244,3 +262,42 @@ smartsa SHALL read the model's answer as a JSON object with a violation flag and
 - **THEN** no finding is reported for the pair
 - **AND** the summary counts one unchecked pair
 - **AND** nothing is kept in the cache
+
+### Requirement: Prompt for a change piece
+For a change piece, smartsa SHALL build the prompt from the change prompt template, in place of the shared one, by replacing the shared placeholders and three more: the code before the change, the code after it and the commit message. The code after the change SHALL also fill the code placeholder and SHALL be written as the code of any other piece; the code before SHALL be written the same way, with the line numbers of the old file. A piece with no commit message SHALL get an empty message.
+
+#### Scenario: The change placeholders are filled
+- **GIVEN** a change template that names the code before, the code after and the commit message
+- **AND** a change piece of a Go method with a commit message
+- **WHEN** the piece is checked against a change rule
+- **THEN** the model receives the method's code before the change, its code after it and the commit message
+- **AND** it does not receive the text of the shared prompt template
+
+#### Scenario: Other pieces keep the shared template
+- **GIVEN** a change template and a shared template with different texts
+- **WHEN** a method piece is checked against a method rule
+- **THEN** the model receives the text of the shared template
+
+### Requirement: The answer quotes the code after the change
+For a change piece, the quote and changed-line check SHALL look only in the code after the change: a violation whose quote appears only in the code before the change SHALL be dropped.
+
+#### Scenario: A quote from the old code is dropped
+- **GIVEN** a change piece whose removed line is not in the code after the change
+- **AND** a rule that requires a quote and a model that quotes that removed line
+- **WHEN** the pair is checked
+- **THEN** no finding is reported
+
+### Requirement: The answer names the piece of its quote
+The answer of a two-file rule MAY hold a piece field: 1 for the main piece, 2 for the pair piece. A missing or other value SHALL be read as 1. The answer's line SHALL be a file line of that piece.
+
+#### Scenario: A quote from the tested method
+- **GIVEN** a two-file rule and a test piece with its pair
+- **AND** a model answer of a violation in piece 2 with a quote from the tested method
+- **WHEN** the answer is read
+- **THEN** the finding is at the tested method's file and the line of the quote there
+
+#### Scenario: No piece field
+- **GIVEN** a two-file rule and a test piece with its pair
+- **AND** a model answer of a violation with no piece field and a quote from the test
+- **WHEN** the answer is read
+- **THEN** the finding is at the test's file and the line of the quote there

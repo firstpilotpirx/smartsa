@@ -1,0 +1,3 @@
+# kind	rule	file	piece	line	quote	pair file	pair name
+planted	T17	src/test/java/com/example/billing/InvoiceTest.java	grossTotalAddsTax	11	invoice.grossTotal();	src/main/java/com/example/billing/Invoice.java	grossTotal
+near	T17	src/test/java/com/example/billing/InvoiceTest.java	grossTotalWithoutTaxIsNet			src/main/java/com/example/billing/Invoice.java	grossTotal

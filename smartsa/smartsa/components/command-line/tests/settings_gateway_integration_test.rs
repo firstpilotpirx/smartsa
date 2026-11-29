@@ -172,6 +172,8 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
             lines: None,
             votes: 1,
             quote_required: true,
+            needs_message: false,
+            pair: None,
             prompt: RulePrompt {
                 question: "The method name promises that it only reads data. \
                            Does the method change any state outside itself?\n"
@@ -185,6 +187,7 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
                 name_regex: Some("^(get|find|is|has)[A-Z]".into()),
                 body_regex: None,
                 skip_if_regex: None,
+                pair_paths: None,
                 examples: vec![],
             }],
         }

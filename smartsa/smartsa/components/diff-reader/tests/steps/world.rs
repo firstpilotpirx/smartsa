@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 
 use diff_reader::core::application::diff_source::DiffSource;
 use diff_reader::core::application::read_changes::ReadChanges;
+use diff_reader::core::application::read_worktree_file::ReadWorktreeFile;
+use diff_reader::core::application::repository_root::RepositoryRoot;
 use diff_reader::core::application::text_source::TextSource;
+use diff_reader::core::domain::commit_range::CommitRange;
 use diff_reader::core::domain::diff_failure::DiffFailure;
 use diff_reader::core::domain::diff_mode::DiffMode;
 use diff_reader::core::domain::revision::Revision;
@@ -37,19 +40,29 @@ impl DiffSource for FakeDiff {
                 root: cwd.to_path_buf(),
                 commit: "HEAD".into(),
             },
+            before: None,
+            commits: None,
         })
+    }
+
+    fn messages(&self, _commits: &CommitRange, _path: &str) -> Result<Vec<String>, DiffFailure> {
+        Ok(Vec::new())
     }
 }
 
-/// The source of a ready diff, never asked in a git mode.
+/// The source the mode does not use.
 struct NoDiff;
 
 impl DiffSource for NoDiff {
     fn diff(&self, _cwd: &Path, _mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
         Err(DiffFailure::git_failed(
             "none",
-            "the ready-diff source was asked",
+            "the source of another mode was asked",
         ))
+    }
+
+    fn messages(&self, _commits: &CommitRange, _path: &str) -> Result<Vec<String>, DiffFailure> {
+        Ok(Vec::new())
     }
 }
 
@@ -59,6 +72,15 @@ struct FakeText(BTreeMap<String, String>);
 impl TextSource for FakeText {
     fn text(&self, _revision: &Revision, path: &str) -> Result<Option<Vec<u8>>, DiffFailure> {
         Ok(self.0.get(path).map(|text| text.clone().into_bytes()))
+    }
+}
+
+/// No repository: the slice never reads a working-tree file.
+struct NoRoot;
+
+impl RepositoryRoot for NoRoot {
+    fn top_level(&self, _cwd: &Path) -> Option<PathBuf> {
+        None
     }
 }
 
@@ -118,22 +140,47 @@ impl DiffWorld {
         self.texts.insert(path.to_owned(), METHOD.to_owned());
     }
 
-    /// Reads the changes of `mode` through the gateway.
+    /// A ready diff `diff` of `path`, whose text after it is `after`.
+    pub fn ready_change(&mut self, path: &str, after: &str, diff: &str) {
+        self.patch.push_str(diff);
+        self.texts.insert(path.to_owned(), after.to_owned());
+    }
+
+    /// Reads the changes of `mode` through the gateway; a ready diff comes
+    /// from the patch source, the other modes from the git source.
     pub fn read(&mut self, mode: DiffModeSpec) {
-        let changes = ReadChanges::new(
-            Box::new(FakeDiff {
-                patch: self.patch.clone(),
-                untracked: self.untracked.clone(),
-            }),
-            Box::new(NoDiff),
-            Box::new(FakeText(self.texts.clone())),
-        );
+        let fake: Box<dyn DiffSource> = Box::new(FakeDiff {
+            patch: self.patch.clone(),
+            untracked: self.untracked.clone(),
+        });
+        let ready = matches!(mode, DiffModeSpec::DiffFile(_) | DiffModeSpec::Stdin(_));
+        let (git, patch): (Box<dyn DiffSource>, Box<dyn DiffSource>) = if ready {
+            (Box::new(NoDiff), fake)
+        } else {
+            (fake, Box::new(NoDiff))
+        };
+        let changes = ReadChanges::new(git, patch, Box::new(FakeText(self.texts.clone())));
         let request = DiffRequest {
             cwd: PathBuf::from("/repo"),
             mode,
             exclude_paths: self.exclude.clone(),
         };
-        self.result = Some(DiffGateway::new(changes).read(&request));
+        let worktree =
+            ReadWorktreeFile::new(Box::new(NoRoot), Box::new(FakeText(self.texts.clone())));
+        self.result = Some(DiffGateway::new(changes, worktree).read(&request));
+    }
+
+    /// The output file `path`; fails the step when it is not listed.
+    pub fn file(&self, path: &str) -> ChangedFileView {
+        let files = self.result.as_ref().expect("the dry run ran");
+        let files = files
+            .as_ref()
+            .unwrap_or_else(|error| panic!("{}", error.text()));
+        files
+            .iter()
+            .find(|file| file.path == path)
+            .unwrap_or_else(|| panic!("{path} is not listed"))
+            .clone()
     }
 
     /// The files of the output with changed lines; fails the step when the

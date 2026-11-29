@@ -103,6 +103,7 @@ impl VerdictCache for SqliteVerdictCache {
             line: line.and_then(|line| u32::try_from(line).ok()),
             quote,
             reason,
+            piece: None,
         })
     }
 

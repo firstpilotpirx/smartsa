@@ -134,6 +134,7 @@ fn violation() -> Answer {
         line: Some(3),
         quote: Some("count = 0;".to_owned()),
         reason: Some("the check also resets the counter".to_owned()),
+        piece: None,
     }
 }
 

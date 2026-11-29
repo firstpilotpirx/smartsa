@@ -11,6 +11,18 @@ use super::world::DiffWorld;
 const OTHER: &str = "src/app/service.go";
 /// The deleted Java file.
 const DELETED: &str = "src/app/Gone.java";
+/// The TypeScript file of the ready diff, its text after the diff, the diff
+/// and the line the diff removes.
+const TS_FILE: &str = "src/app/total.ts";
+const TS_AFTER: &str = "function total(): number {\n  return 2;\n}\n";
+const TS_DIFF: &str = "--- a/src/app/total.ts\n\
+                       +++ b/src/app/total.ts\n\
+                       @@ -1,3 +1,3 @@\n\
+                       \x20function total(): number {\n\
+                       -  return 1;\n\
+                       +  return 2;\n\
+                       \x20}\n";
+const TS_REMOVED: &str = "  return 1;";
 
 // ---- Given: the repository and its last commit ----
 
@@ -51,6 +63,13 @@ fn untracked_excluded_and_other(world: &mut DiffWorld, folder: String) {
     world.other = Some(OTHER.to_owned());
 }
 
+#[given(
+    "a folder and a unified diff file that changes one line of a TypeScript method in that folder"
+)]
+fn ready_diff_of_typescript(world: &mut DiffWorld) {
+    world.ready_change(TS_FILE, TS_AFTER, TS_DIFF);
+}
+
 // ---- When: the dry run ----
 
 #[when("the user asks for a dry run of the last commit")]
@@ -61,6 +80,11 @@ fn dry_run_last_commit(world: &mut DiffWorld) {
 #[when("the user asks for a dry run of the uncommitted changes")]
 fn dry_run_uncommitted(world: &mut DiffWorld) {
     world.read(DiffModeSpec::Uncommitted);
+}
+
+#[when("smartsa checks that diff file")]
+fn checks_diff_file(world: &mut DiffWorld) {
+    world.read(DiffModeSpec::DiffFile("change.diff".into()));
 }
 
 // ---- Then: what the output lists ----
@@ -91,4 +115,11 @@ fn lists_only_outside(world: &mut DiffWorld, folder: String) {
 fn lists_nothing_of_dropped(world: &mut DiffWorld) {
     let dropped = world.dropped.clone().expect("a file to drop");
     assert!(!world.listed().contains(&dropped), "{:?}", world.listed());
+}
+
+#[then("the changed file's code before the diff holds the removed line")]
+fn before_holds_removed(world: &mut DiffWorld) {
+    let file = world.file(TS_FILE);
+    let before = file.before_text.expect("the file has code before the diff");
+    assert!(before.lines().any(|line| line == TS_REMOVED), "{before}");
 }

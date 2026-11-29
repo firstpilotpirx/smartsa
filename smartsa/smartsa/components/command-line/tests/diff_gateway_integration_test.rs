@@ -46,7 +46,7 @@ fn changed_code() -> GatewayChangedCode {
 }
 
 #[test]
-fn the_last_commit_gives_its_file_its_changed_lines_and_its_text() {
+fn the_last_commit_gives_its_file_its_changed_lines_its_text_its_old_text_and_its_message() {
     let dir = repository().unwrap();
     let files = changed_code()
         .read(dir.path(), &Mode::LastCommit, "", &[])
@@ -58,6 +58,8 @@ fn the_last_commit_gives_its_file_its_changed_lines_and_its_text() {
             text: SECOND.into(),
             changed_lines: vec![4],
             whole_file: false,
+            before_text: Some(FIRST.into()),
+            message: Some("second".into()),
         }]
     );
 }

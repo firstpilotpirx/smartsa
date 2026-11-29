@@ -1,9 +1,10 @@
 @start_rules @e2e
 Feature: Start rules
-  The thirteen start rules built into smartsa, turned on by the example settings file, and what each one
-  reports: the ten code start rules on Java, Go, Rust, Python and TypeScript code, and the three config
-  start rules on a Cargo manifest, a Dockerfile and a CI pipeline file. The model is a stub
-  OpenAI-compatible server on a local port: no real model is called.
+  The fifteen start rules built into smartsa, turned on by the example settings file, and what each one
+  reports: the ten code start rules on Java, Go, Rust, Python and TypeScript code, the two-file rule T17
+  on a test and its tested method in each of those languages, the three config start rules on a
+  Cargo manifest, a Dockerfile and a CI pipeline file, and the change rule X01 on a commit and its
+  message. The model is a stub OpenAI-compatible server on a local port: no real model is called.
 
   Rule: Planted violations are reported in each language
 
@@ -57,6 +58,40 @@ Feature: Start rules
       When smartsa checks every file
       Then the model server was asked only with the rule K09
 
+  Rule: The start two-file rule reports in each language
+
+    Scenario Outline: A test that does not check its method is reported in each language
+      Given a git repository holding, for <language>, a source file, a planted test that does not check its method's result and a near miss that checks it
+      And a settings file that turns on the rule T17
+      And a stub model server that reports a violation only for the planted test
+      When smartsa checks every file
+      Then the report lists one finding of T17 at the planted test, with its quote and the tested method's path
+      And the report lists no other finding
+      And the run exits with code 1
+
+      Examples:
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
+
+    Scenario Outline: Both tests reach the model with their pair
+      Given a git repository holding, for <language>, a source file, a planted test that does not check its method's result and a near miss that checks it
+      And a settings file that turns on the rule T17
+      And a stub model server
+      When smartsa checks every file
+      Then the model server was asked about the planted test and the near miss, each with the code of its tested method
+
+      Examples:
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
+
   Rule: Planted config violations are reported
 
     Scenario: The config samples are reported
@@ -83,3 +118,31 @@ Feature: Start rules
       And a stub model server
       When smartsa checks every file
       Then the model server was not asked with the rule K06, K09 or K14
+
+  Rule: The start rule X01 reports a message that contradicts the change
+
+    Scenario Outline: A contradicting message is reported in each language
+      Given a git repository holding the X01 sample code of <language>
+      And the example settings file
+      And a last commit that changes the behavior of one method and one more method, with a message that names only the second change
+      And a stub model server that reports a violation only for the first method with the rule X01
+      When smartsa checks the last commit
+      Then the model server was asked about both methods with the rule X01 and the commit message
+      And the report lists one X01 finding, a warning, with the first method's file, line and quote
+      And the run exits with code 0
+
+      Examples:
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
+
+    Scenario: X01 does not run with no commit message
+      Given a git repository holding the X01 sample code of go
+      And the example settings file
+      And an uncommitted change to one method of the X01 sample code
+      And a stub model server
+      When smartsa checks the uncommitted changes
+      Then the model server was not asked with the rule X01

@@ -149,19 +149,31 @@ fn finding_head(finding: &Finding, widths: &Widths, color: bool) -> Line {
     line
 }
 
-fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> [Line; 3] {
+/// The lines of a finding: its head, quote and reason, then for a two-file
+/// rule `↔ <path>:<line>  <name>` (dim) of the other piece of its pair.
+fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> Vec<Line> {
     let indent = widths.detail_indent();
-    [
+    let mut lines = vec![
         finding_head(finding, widths, color),
         vec![
             Span::new(indent.clone(), Role::Plain),
             Span::new(finding.quote.clone(), Role::Quote),
         ],
         vec![
-            Span::new(indent, Role::Plain),
+            Span::new(indent.clone(), Role::Plain),
             Span::new(format!("→ {}", finding.reason), Role::Reason),
         ],
-    ]
+    ];
+    if let Some(pair) = &finding.pair {
+        lines.push(vec![
+            Span::new(indent, Role::Plain),
+            Span::new(
+                format!("↔ {}:{}  {}", pair.path, pair.line, pair.name),
+                Role::Dim,
+            ),
+        ]);
+    }
+    lines
 }
 
 /// Findings grouped by path in path order, each group in line and column

@@ -117,7 +117,7 @@ An environment variable SHALL be named `SMARTSA_` plus the key in upper case, wi
 - **AND** the error output names the unknown key and the environment as its layer
 
 ### Requirement: The settings file holds settings only
-The settings file SHALL hold `settings` and MAY hold `prompt_template`; it SHALL hold no rule bodies. An unknown key, a value of the wrong type or outside its allowed values SHALL fail the run with an error that names the key and its layer. A list of rule bodies under the top-level `rules` key, the form of earlier versions, SHALL fail the run with a hint that rules now live in rule files and are turned on by the rules setting.
+The settings file SHALL hold `settings` and MAY hold `prompt_template`, `change_prompt_template` and `pair_prompt_template`; it SHALL hold no rule bodies. An unknown key, a value of the wrong type or outside its allowed values SHALL fail the run with an error that names the key and its layer. A list of rule bodies under the top-level `rules` key, the form of earlier versions, SHALL fail the run with a hint that rules now live in rule files and are turned on by the rules setting.
 
 #### Scenario: An unknown key fails
 - **GIVEN** a settings file with a misspelled settings key
@@ -158,7 +158,7 @@ The available rules SHALL be the built-in rules of the binary and the rules of e
 - **AND** the error output names the missing path and its layer
 
 ### Requirement: Rule file format
-A rule file SHALL hold one rule: its id and every rule field (name, severity, scope, lines, votes, quote required, callee signatures, prompt, language sets), an unused one set to null. A missing or unknown field, a bad value or a language in two language sets of the rule SHALL fail the run with an error that names the rule file and the field.
+A rule file SHALL hold one rule: its id and every rule field (name, severity, scope, lines, votes, quote required, callee signatures, needs message, pair, prompt, language sets), an unused one null. The pair SHALL be null or `tested_code`, which needs the method scope. Each language set SHALL hold pair paths: null, or patterns only in a two-file rule. A missing or unknown field, a bad value or a language in two sets SHALL fail the run with an error naming the rule file and the field.
 
 #### Scenario: A missing rule field fails
 - **GIVEN** a rule file of the rule P01 with no severity
@@ -180,6 +180,27 @@ A rule file SHALL hold one rule: its id and every rule field (name, severity, sc
 - **WHEN** the user starts a run
 - **THEN** the run fails with exit code 2
 - **AND** the error output names the rule P01 and java
+
+#### Scenario: A two-file rule of another scope fails
+- **GIVEN** a rule file of the rule P01 that pairs tested code and has the file scope
+- **AND** a settings file that names it as a rule path
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the rule file, the pair field and the method scope
+
+#### Scenario: Pair paths in a one-piece rule fail
+- **GIVEN** a rule file of the rule P01 with no pair and a language set with pair paths
+- **AND** a settings file that names it as a rule path
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the rule file and the pair paths field
+
+#### Scenario: A rule file with no needs-message field fails
+- **GIVEN** a rule file of the rule P01 written for an earlier version, with no needs-message field
+- **AND** a settings file that names it as a rule path
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the needs-message field as missing and the rule file
 
 ### Requirement: Rule id form
 A rule id SHALL be one or more capital letters followed by two or more digits, and SHALL equal the rule file's name without its extension. An id that breaks the form or differs from the file name SHALL fail the run with an error that names the file and the id.
@@ -231,7 +252,7 @@ No rule SHALL be on unless the rules setting turns it on. Each entry of the rule
 - **AND** the error output names X99 and lists the available ids
 
 ### Requirement: Built-in prompt template
-The prompt template SHALL be built into the binary. A top-level prompt template in the settings file SHALL replace it, and the merged view SHALL show which of the two is used.
+The prompt template and the change prompt template SHALL be built into the binary. A top-level template of the same kind in the settings file SHALL replace each one, and the merged view SHALL show which of the two is used for each.
 
 #### Scenario: The built-in prompt template is used
 - **GIVEN** a settings file with no prompt template
@@ -242,3 +263,22 @@ The prompt template SHALL be built into the binary. A top-level prompt template 
 - **GIVEN** a settings file with its own prompt template
 - **WHEN** the user asks for the merged settings
 - **THEN** the output shows the prompt template from the settings file
+
+#### Scenario: The settings file replaces the change prompt template
+- **GIVEN** a settings file with its own change prompt template and no prompt template
+- **WHEN** the user asks for the merged settings
+- **THEN** the output shows the change prompt template from the settings file
+- **AND** the output shows the prompt template from the default
+
+### Requirement: Built-in pair prompt template
+The pair prompt template SHALL be built into the binary. A top-level pair prompt template in the settings file SHALL replace it, and the merged view SHALL show which of the two is used.
+
+#### Scenario: The built-in pair prompt template is used
+- **GIVEN** a settings file with no pair prompt template
+- **WHEN** the user asks for the merged settings
+- **THEN** the output shows the pair prompt template from the default
+
+#### Scenario: The settings file replaces the pair prompt template
+- **GIVEN** a settings file with its own pair prompt template
+- **WHEN** the user asks for the merged settings
+- **THEN** the output shows that pair prompt template from the settings file

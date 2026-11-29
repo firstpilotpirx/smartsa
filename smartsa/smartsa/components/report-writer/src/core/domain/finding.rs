@@ -15,4 +15,15 @@ pub struct Finding {
     /// The package, class and function the finding stands in, already
     /// joined by the language's separator; empty when the piece has none.
     pub place: String,
+    /// The other piece of a two-file rule's pair; `None` for a one-piece rule.
+    pub pair: Option<PairPlace>,
+}
+
+/// Where the other piece of a two-file finding's pair stands: its file,
+/// first line and name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairPlace {
+    pub path: String,
+    pub line: u32,
+    pub name: String,
 }

@@ -7,6 +7,8 @@ lines: {min: 1, max: 400}
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
+pair: null
 prompt:
   question: >
     This is a build file that lists dependencies.
@@ -25,6 +27,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -45,6 +48,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -69,6 +73,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -93,6 +98,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -113,6 +119,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

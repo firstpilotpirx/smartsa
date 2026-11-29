@@ -235,7 +235,10 @@ fn an_untracked_file_missing_from_the_working_tree_is_skipped() {
 
 #[test]
 fn a_whole_file_missing_from_the_working_tree_is_skipped() {
-    let git = git_source(DiffContent::WholeFiles(vec!["gone.rs".into(), "a.rs".into()]));
+    let git = git_source(DiffContent::WholeFiles(vec![
+        "gone.rs".into(),
+        "a.rs".into(),
+    ]));
     let files = read(
         git,
         unused_source(),

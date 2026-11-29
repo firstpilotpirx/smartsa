@@ -1,6 +1,6 @@
 ## Why
 
-Names that stop matching the code are a very common bug, and no rule-based linter can see it. A method was called `getUser` and only read data; later someone added a write and kept the name. Or a method with any name changed its meaning and kept its old name. The user wants smartsa to check, on every change to a method, class, file or package, that the names at every level still fit what the code does.
+Names that stop matching the code are a very common bug, and no rule-based linter can see it. A method was called `getUser` and only read data; later someone added a write and kept the name. Or a method with any name changed its meaning and kept its old name. The user calls naming super important: this change is high priority. The user wants smartsa to check, on every change to a method, class, file or package, that the names at every level still fit what the code does.
 
 Today this works only for methods:
 
@@ -20,7 +20,7 @@ What is missing, found in the discussion (board: `docs/discussions/2026-11-29-ja
 
 - A new package piece: the package name and the names and signatures of its classes, made when any file of the package is added, deleted, moved or changed.
 - A before/after change piece for a class, in addition to the one for a method.
-- A short form of a class over the rule's line limit: class name, package, field and method signatures only, so a naming rule can still check it.
+- A large class is still checked for naming. Ways to reach it, chosen at design: a higher line limit for naming rules, a larger model context, and a short form of a class over the limit (class name, package, field and method signatures only).
 - A class whose file only changed its `package` line, as in a move, still gives a class piece.
 - A rule can keep a finding on an unchanged line, such as the name, even when `settings.only_changed_lines` is true, for example through a per-rule field.
 - Two kinds of naming rules use these pieces: narrow rules by name pattern (`get`, `find`, `is`, `validate` must not change data) and general rules with no pattern ("is this name logical for what the code does") per level: method, class, file, package, plus before/after (the meaning changed, the name did not).
@@ -48,6 +48,7 @@ Interface: CLI/TUI (the dry run output shows the new pieces).
 
 - What a package is per language: the Java package is clear; Go, Rust, Python and TypeScript need a choice (proposed: the package fact pieces already carry).
 - How big a package piece may get, and what happens past the limit (proposed: the same line limit, with the short class form for each class).
+- How a large class gets checked: a higher line limit for naming rules, a larger model context (the local model is loaded with at least 16384 tokens), the short class form, or a mix (proposed: the short form for any class over the limit, plus a higher limit where the context allows).
 - Whether the short class form is a new scope or a fallback of the class scope (proposed: a fallback, so existing class rules keep working).
 - The name of the per-rule field that keeps findings on unchanged lines (proposed: `report_unchanged_lines: true`).
 - Whether a file rename alone (no content change) counts as a change to the package (proposed: yes).

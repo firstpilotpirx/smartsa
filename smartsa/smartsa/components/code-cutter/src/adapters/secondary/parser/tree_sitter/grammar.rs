@@ -119,7 +119,7 @@ pub fn signature(
     source: &[u8],
 ) -> String {
     let from = start.start_byte();
-    let to = body.map_or(start.end_byte(), |body| body.start_byte());
+    let to = body.map_or_else(|| start.end_byte(), |body| body.start_byte());
     let mut gaps = Vec::new();
     skipped_ranges(start, skipped, to, &mut gaps);
     let mut bytes = Vec::new();

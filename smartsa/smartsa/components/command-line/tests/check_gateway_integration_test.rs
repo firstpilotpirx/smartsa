@@ -13,7 +13,7 @@ use command_line::GatewayPairChecking;
 use command_line::core::application::pair_checking::{CheckInput, PairChecking};
 use command_line::core::domain::check_config::CheckConfig;
 use command_line::core::domain::check_item::CheckItem;
-use command_line::core::domain::piece::Piece;
+use command_line::core::domain::piece::{Piece, PieceFacts};
 use command_line::core::domain::rule_filter::RuleFilter;
 use command_line::core::domain::rule_prompt::RulePrompt;
 use command_line::core::domain::scope::Scope;
@@ -100,6 +100,7 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
                 first_line: 10,
                 last_line: 13,
                 changed_lines: vec![10, 11, 12, 13],
+                facts: PieceFacts::default(),
             },
             rule: RuleFilter {
                 id: "N01".to_owned(),

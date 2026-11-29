@@ -126,7 +126,7 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 fn violation_answer(piece: &Piece) -> String {
     let answer = serde_json::json!({
         "violation": true,
-        "line": 1,
+        "line": piece.line,
         "quote": piece.quote,
         "reason": REASON,
     });
@@ -284,7 +284,7 @@ fn asked_about_each(world: &mut E2eWorld) {
         .as_ref()
         .expect("the scenario started a stub model server")
         .chat_requests();
-    let code = format!("CODE TO CHECK ({})", world.start.language);
+    let code = format!("CODE TO CHECK ({}, ", world.start.language);
     let missing: Vec<String> = world
         .start
         .pieces

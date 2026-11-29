@@ -70,12 +70,12 @@ Needs: none
 Files: `smartsa/smartsa/components/command-line/src/` (piece and finding domain, `adapters/secondary/check/gateway/gateway_pair_checking.rs`, `adapters/secondary/report/gateway/gateway_reporting.rs`, the cut adapter), `docs/smartsa.example.yaml`, `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/code_pieces.rs`, `docs/smartsa-spec.md`
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 Red: E2E scenario "A method's facts in each language" (five files, each a method of a type; a template naming the facts; the stub server's logged prompts hold path, package, class, function and signature; the stub reports a violation in each method and the report shows `in <place>` for each finding); it fails because the facts do not reach the prompt or the report
-- [ ] 5.2 Green: command-line carries the piece facts from `PieceView` to `PieceInput` and `place` from the checker's finding to the report's finding; the scenario passes end to end
-- [ ] 5.3 `docs/smartsa.example.yaml`: the facts block above `{code}`, the line rule "the file line number shown before the line", the quote rule "without the line number prefix"
-- [ ] 5.4 `docs/smartsa-spec.md`: the answer `line` is the file line, the placeholder list names the new facts
-- [ ] 5.5 Keep the start-rules E2E scenarios green with the new template
-- [ ] 5.6 Commit the group
+- [x] 5.1 Red: E2E scenario "A method's facts in each language" (five files, each a method of a type; a template naming the facts; the stub server's logged prompts hold path, package, class, function and signature; the stub reports a violation in each method and the report shows `in <place>` for each finding); it fails because the facts do not reach the prompt or the report
+- [x] 5.2 Green: command-line carries the piece facts from `PieceView` to `PieceInput` and `place` from the checker's finding to the report's finding; the scenario passes end to end
+- [x] 5.3 `docs/smartsa.example.yaml`: the facts block above `{code}`, the line rule "the file line number shown before the line", the quote rule "without the line number prefix"
+- [x] 5.4 `docs/smartsa-spec.md`: the answer `line` is the file line, the placeholder list names the new facts
+- [x] 5.5 Keep the start-rules E2E scenarios green with the new template
+- [x] 5.6 Commit the group
 
 ## 6. Release
 

@@ -120,7 +120,7 @@ fn finding(finding: &RunFinding) -> Finding {
         rule_name: finding.rule_name.clone(),
         quote: finding.quote.clone(),
         reason: finding.reason.clone(),
-        place: String::new(),
+        place: finding.place.clone(),
     }
 }
 

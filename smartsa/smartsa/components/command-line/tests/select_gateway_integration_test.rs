@@ -7,7 +7,7 @@ use command_line::core::application::rule_selection::RuleSelection;
 use command_line::core::domain::language_filter::LanguageFilter;
 use command_line::core::domain::line_limit::LineLimit;
 use command_line::core::domain::pair::Pair;
-use command_line::core::domain::piece::Piece;
+use command_line::core::domain::piece::{Piece, PieceFacts};
 use command_line::core::domain::rule_filter::RuleFilter;
 use command_line::core::domain::scope::Scope;
 
@@ -21,6 +21,7 @@ fn piece(name: &str) -> Piece {
         first_line: 3,
         last_line: 5,
         changed_lines: vec![4],
+        facts: PieceFacts::default(),
     }
 }
 

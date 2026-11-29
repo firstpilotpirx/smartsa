@@ -91,6 +91,16 @@ Feature: Code pieces and the dry run
       Then the output lists the class from its first line to its last line with the class rule
       And the output lists the whole file with the file rule
 
+  Rule: A piece knows where it stands
+
+    Scenario: A method's facts in each language
+      Given a git repository with one Java, Go, Rust, Python and TypeScript file, each holding a method of a type
+      And a commit that changes one line inside that method in each file
+      And a stub model server that reports a violation in each method
+      When the user checks the last commit with a method rule for all five languages
+      Then for each method the model receives its path, its package, its type as the class, its name as the function and its signature
+      And the report shows each finding with the place of its method
+
   Rule: A piece holds its doc comment and annotations
 
     Scenario: A skip regex sees the annotation

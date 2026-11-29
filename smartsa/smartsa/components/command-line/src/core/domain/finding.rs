@@ -8,6 +8,8 @@ pub struct Finding {
     pub severity: String,
     pub rule_id: String,
     pub rule_name: String,
+    /// The package, class and function the finding stands in; may be empty.
+    pub place: String,
     pub quote: String,
     pub reason: String,
 }

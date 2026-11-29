@@ -12,7 +12,7 @@ use crate::core::application::run_ports::RunPorts;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
 /// Fake changed code, cutting and rule selection fed from the fixture text:
@@ -94,6 +94,7 @@ fn piece(value: &str) -> Option<Piece> {
         first_line,
         last_line: last.parse().ok()?,
         changed_lines: vec![first_line],
+        facts: PieceFacts::default(),
     })
 }
 

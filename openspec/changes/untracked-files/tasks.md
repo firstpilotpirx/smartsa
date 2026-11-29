@@ -14,12 +14,12 @@ Needs: none
 Files: `smartsa/smartsa/components/diff-reader/src/adapters/secondary/git/command/git_diff_source.rs`, `smartsa/smartsa/components/diff-reader/tests/git_command_integration_test.rs`
 Needs: 1
 
-- [ ] 2.1 Red: integration tests "An untracked file is read with the uncommitted changes" and "An ignored untracked file is not checked" (a real repository with `.gitignore`)
-- [ ] 2.2 Green: `GitDiffSource` runs `git ls-files -z --others --exclude-standard` for `DiffMode::Uncommitted` and puts the paths in `untracked`
-- [ ] 2.3 Red: integration tests "The unstaged mode does not check an untracked file", "The staged mode does not check an untracked file", "The last-commit mode does not check an untracked file" and "The branch mode does not check an untracked file"
-- [ ] 2.4 Green: make the four mode tests pass (every other mode gives an empty `untracked`)
-- [ ] 2.5 Red: integration tests "Every file includes an untracked file" and "Every file skips a file deleted from the working tree"
-- [ ] 2.6 Green: `--all` runs `git ls-files -z --cached --others --exclude-standard`
+- [x] 2.1 Red: integration tests "An untracked file is read with the uncommitted changes" and "An ignored untracked file is not checked" (a real repository with `.gitignore`)
+- [x] 2.2 Green: `GitDiffSource` runs `git ls-files -z --others --exclude-standard` for `DiffMode::Uncommitted` and puts the paths in `untracked`
+- [x] 2.3 Red: integration tests "The unstaged mode does not check an untracked file", "The staged mode does not check an untracked file", "The last-commit mode does not check an untracked file" and "The branch mode does not check an untracked file"
+- [x] 2.4 Green: make the four mode tests pass (every other mode gives an empty `untracked`)
+- [x] 2.5 Red: integration tests "Every file includes an untracked file" and "Every file skips a file deleted from the working tree"
+- [x] 2.6 Green: `--all` runs `git ls-files -z --cached --others --exclude-standard`
 - [ ] 2.7 Commit the group
 
 ## 3. E2E: the binary checks untracked files

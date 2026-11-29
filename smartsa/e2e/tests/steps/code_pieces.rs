@@ -1395,11 +1395,8 @@ fn checks_mode(world: &mut E2eWorld, mode: String) {
         other => panic!("no mode {other}"),
     };
     args.push("--no-cache".into());
-    if !world.code.rules.is_empty() {
-        world.write_file(SETTINGS, &settings_text(&world.code));
-        for rule in &world.code.rules {
-            world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
-        }
+    if !world.code.rules.is_empty() || !world.code.fixture_rules.is_empty() {
+        write_settings_and_rules(world);
     }
     world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
     world.run(&args);

@@ -57,15 +57,15 @@ Needs: 3
 Files: `smartsa/e2e/tests/features/run_stats.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/`
 Needs: 4
 
-- [ ] 5.1 Red: E2E scenario "A check run keeps a record per fitting pair"
-- [ ] 5.2 Green: make "A check run keeps a record per fitting pair" pass
-- [ ] 5.3 Red: E2E scenario "An asked pair records the answer"
-- [ ] 5.4 Green: make "An asked pair records the answer" pass
-- [ ] 5.5 Red: E2E scenario "A cached answer is recorded as cached"
-- [ ] 5.6 Green: make "A cached answer is recorded as cached" pass
-- [ ] 5.7 Red: E2E scenario "The no-stats option writes nothing"
-- [ ] 5.8 Green: make "The no-stats option writes nothing" pass
-- [ ] 5.9 Commit the group
+- [x] 5.1 Red: E2E scenario "A check run keeps a record per fitting pair"
+- [x] 5.2 Green: make "A check run keeps a record per fitting pair" pass
+- [x] 5.3 Red: E2E scenario "An asked pair records the answer"
+- [x] 5.4 Green: make "An asked pair records the answer" pass
+- [x] 5.5 Red: E2E scenario "A cached answer is recorded as cached"
+- [x] 5.6 Green: make "A cached answer is recorded as cached" pass
+- [x] 5.7 Red: E2E scenario "The no-stats option writes nothing"
+- [x] 5.8 Green: make "The no-stats option writes nothing" pass
+- [x] 5.9 Commit the group
 
 ## 6. Docs and release
 

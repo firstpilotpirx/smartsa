@@ -2,6 +2,7 @@ pub mod code_pieces;
 pub mod common;
 pub mod lint_cli;
 pub mod rule_check;
+pub mod run_stats;
 pub mod settings;
 pub mod start_rules;
 pub mod stub_llm;

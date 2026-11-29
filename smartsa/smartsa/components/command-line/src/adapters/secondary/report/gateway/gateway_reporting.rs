@@ -121,6 +121,7 @@ fn finding(finding: &RunFinding) -> Finding {
         quote: finding.quote.clone(),
         reason: finding.reason.clone(),
         place: finding.place.clone(),
+        pair: None,
     }
 }
 

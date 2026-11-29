@@ -100,6 +100,7 @@ impl ReportWorld {
             quote: quote.to_owned(),
             reason: reason.to_owned(),
             place: String::new(),
+            pair: None,
         });
     }
 

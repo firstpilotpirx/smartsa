@@ -15,7 +15,7 @@ pub use adapters::primary::report::gateway::report_request::ReportRequest;
 pub use core::domain::call::{Call, CallOutcome};
 pub use core::domain::color_choice::ColorChoice;
 pub use core::domain::fail_on::FailOn;
-pub use core::domain::finding::Finding;
+pub use core::domain::finding::{Finding, PairPlace};
 pub use core::domain::report_exit::ReportExit;
 pub use core::domain::run_counts::RunCounts;
 pub use core::domain::run_facts::RunFacts;

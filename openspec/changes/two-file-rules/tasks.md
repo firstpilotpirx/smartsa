@@ -41,9 +41,9 @@ Needs: 1
 Files: `smartsa/smartsa/components/report-writer/`
 Needs: 1
 
-- [ ] 4.1 Red: unit tests in `layout_test.rs`: "A finding in the test shows the tested method" and "A one-piece finding has no pair line"
-- [ ] 4.2 Green: report-writer `Finding.pair`; a fourth dim line `↔ <path>:<line>  <name>` at the detail indent
-- [ ] 4.3 Commit the group
+- [x] 4.1 Red: unit tests in `layout_test.rs`: "A finding in the test shows the tested method" and "A one-piece finding has no pair line"
+- [x] 4.2 Green: report-writer `Finding.pair`; a fourth dim line `↔ <path>:<line>  <name>` at the detail indent
+- [x] 4.3 Commit the group
 
 ## 5. Pairing in a run
 

@@ -4,7 +4,7 @@ use super::{ReportContent, layout};
 use crate::core::domain::{
     call::{Call, CallOutcome},
     fail_on::FailOn,
-    finding::Finding,
+    finding::{Finding, PairPlace},
     run_counts::RunCounts,
     run_facts::RunFacts,
     severity::Severity,
@@ -34,7 +34,73 @@ fn finding(path: &str, line: u32, severity: Severity) -> Finding {
         quote: "code".into(),
         reason: "why".into(),
         place: String::new(),
+        pair: None,
     }
+}
+
+fn paired(path: &str, line: u32) -> Finding {
+    Finding {
+        quote: "inv.Total()".into(),
+        reason: "the test calls Total but never checks the sum it returns".into(),
+        pair: Some(PairPlace {
+            path: "billing/invoice.go".into(),
+            line: 22,
+            name: "Total".into(),
+        }),
+        ..finding(path, line, Severity::Error)
+    }
+}
+
+#[test]
+fn a_finding_in_the_test_shows_the_tested_method() {
+    let lines = text(&[paired("billing/invoice_test.go", 14)], counts(0, 0));
+    let head = lines
+        .iter()
+        .position(|l| l.starts_with("  14:3"))
+        .unwrap_or_else(|| panic!("no finding in:\n{}", lines.join("\n")));
+    assert_eq!(
+        lines[head + 1..head + 4],
+        [
+            "        inv.Total()",
+            "        → the test calls Total but never checks the sum it returns",
+            "        ↔ billing/invoice.go:22  Total",
+        ]
+    );
+}
+
+#[test]
+fn the_pair_line_is_dim() {
+    let facts = facts();
+    let findings = [paired("billing/invoice_test.go", 14)];
+    let content = ReportContent {
+        facts: &facts,
+        findings: &findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    let report = layout(&content);
+    let pair = report
+        .lines
+        .iter()
+        .flatten()
+        .find(|span| span.text.starts_with('↔'))
+        .unwrap_or_else(|| panic!("no pair span in:\n{}", report.lines_text().join("\n")));
+    assert_eq!(pair.role, Role::Dim);
+}
+
+#[test]
+fn a_one_piece_finding_has_no_pair_line() {
+    let lines = text(&[finding("a.rs", 7, Severity::Error)], counts(0, 0));
+    let head = lines
+        .iter()
+        .position(|l| l.starts_with("  7:3"))
+        .unwrap_or_else(|| panic!("no finding in:\n{}", lines.join("\n")));
+    assert_eq!(lines[head + 3], "", "{}", lines.join("\n"));
+    assert!(!lines.iter().any(|l| l.contains('↔')), "{}", lines.join("\n"));
 }
 
 fn placed(path: &str, line: u32, place: &str) -> Finding {

@@ -15,6 +15,7 @@ fn finding(severity: Severity) -> Finding {
         quote: "code".into(),
         reason: "why".into(),
         place: String::new(),
+        pair: None,
     }
 }
 

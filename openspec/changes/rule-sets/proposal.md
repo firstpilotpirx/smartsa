@@ -43,6 +43,7 @@ To settle in this change, at explore and design:
 - The format of a rule file: its fields, what moves out of today's rule entry, what the file name must be.
 - Rule naming: the id form (letter group + number, as today's `N01`), the group letters, how a project or team names its own rules so they do not clash with built-in ones, and whether a prefix selects a group.
 - The layout of rule folders: one file per rule, subfolders or not, which files are read.
+- The settings files: the built-in defaults in the binary, `smartsa.yaml` in the folder of the run, or another file by `-c/--config` (today `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`, one file is read, over the defaults). Does a file named by `-c` replace `./smartsa.yaml` or lie over it, key by key? Is a list key such as `rule_paths` or `rules` replaced or joined across layers? Proposed: `-c` replaces `./smartsa.yaml`, the defaults always stay below; a list is replaced, as Ruff does, with an `extend_` key to add to it.
 - How the built-in rules are stored in the binary and shown to the user (a command that lists the available rules or not).
 - Where `prompt_template` lives: in the settings or as a built-in file a path can replace. Proposed: built-in, replaceable by a setting.
 - Rule folders: top level only, or subfolders too. Proposed: subfolders too.

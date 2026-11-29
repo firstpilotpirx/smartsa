@@ -81,8 +81,6 @@ impl DefaultValue {
 const DEFAULTS: [(&str, DefaultValue); 17] = [
     ("temperature", DefaultValue::Number("0")),
     ("exclude_paths", DefaultValue::EmptyList),
-    ("rule_paths", DefaultValue::EmptyList),
-    ("rules", DefaultValue::EmptyList),
     ("lines.min", DefaultValue::Number("3")),
     ("lines.max", DefaultValue::Number("120")),
     ("only_changed_lines", DefaultValue::Flag(false)),
@@ -96,4 +94,6 @@ const DEFAULTS: [(&str, DefaultValue); 17] = [
     ("color", DefaultValue::Text("auto")),
     ("cache", DefaultValue::Flag(true)),
     ("cache_dir", DefaultValue::Text(".smartsa/cache")),
+    ("rule_paths", DefaultValue::EmptyList),
+    ("rules", DefaultValue::EmptyList),
 ];

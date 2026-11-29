@@ -31,8 +31,6 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
         [
             "settings.temperature",
             "settings.exclude_paths",
-            "settings.rule_paths",
-            "settings.rules",
             "settings.lines.min",
             "settings.lines.max",
             "settings.only_changed_lines",
@@ -46,6 +44,8 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
             "settings.color",
             "settings.cache",
             "settings.cache_dir",
+            "settings.rule_paths",
+            "settings.rules",
             "prompt_template",
         ]
     );
@@ -78,8 +78,6 @@ fn the_values_are_those_of_the_design() {
         [
             n("0"),
             Value::List(vec![]),
-            Value::List(vec![]),
-            Value::List(vec![]),
             n("3"),
             n("120"),
             Value::Bool(false),
@@ -93,6 +91,8 @@ fn the_values_are_those_of_the_design() {
             s("auto"),
             Value::Bool(true),
             s(".smartsa/cache"),
+            Value::List(vec![]),
+            Value::List(vec![]),
         ]
     );
 }

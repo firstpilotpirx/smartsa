@@ -12,8 +12,6 @@ const SETTINGS_ORDER: [&str; 19] = [
     "model",
     "temperature",
     "exclude_paths",
-    "rule_paths",
-    "rules",
     "lines",
     "only_changed_lines",
     "llm_url",
@@ -27,6 +25,8 @@ const SETTINGS_ORDER: [&str; 19] = [
     "color",
     "cache",
     "cache_dir",
+    "rule_paths",
+    "rules",
     "prompt_template",
 ];
 

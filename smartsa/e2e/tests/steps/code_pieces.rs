@@ -726,7 +726,7 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
         }
         "a method rule and a diff rule for Python" => {
             rules.push(RuleDef::new("M01", "Method rule", "method", &["python"]));
-            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["python"]));
+            rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["python"]));
             Vec::new()
         }
         "only the first rule" => {
@@ -859,7 +859,7 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "one diff piece from the first line of the file to its last line" => {
             let lines = read(world, PYTHON_FILE).lines().count();
-            let diff: Vec<&Pair> = all.iter().filter(|p| p.id == "D01").collect();
+            let diff: Vec<&Pair> = all.iter().filter(|p| p.id == "Z01").collect();
             assert_eq!(diff.len(), 1, "diff pairs:\n{stdout}");
             assert_eq!(
                 (diff[0].path.as_str(), diff[0].range.as_str()),

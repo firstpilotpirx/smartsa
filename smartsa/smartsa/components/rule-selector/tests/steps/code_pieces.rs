@@ -9,6 +9,7 @@ use super::world::SelectWorld;
 const FOLDER: &str = "src";
 const LINES: u32 = 5;
 const NO_CALL: &str = "print";
+const FILE_SCOPE: &str = "file";
 
 // ---- Given: the changed code ----
 
@@ -60,7 +61,31 @@ fn changes_methods_one_calling(
     }
 }
 
+#[given(expr = "a git repository whose last commit changes a {word} file {string}")]
+fn changes_file(world: &mut SelectWorld, lang: String, name: String) {
+    world.add_file(&lang, &name, LINES);
+}
+
+#[given(expr = "a git repository whose last commit changes a {word} file {string} of {int} lines")]
+fn changes_file_of(world: &mut SelectWorld, lang: String, name: String, lines: u32) {
+    world.add_file(&lang, &name, lines);
+}
+
 // ---- Given: the rules ----
+
+#[given(expr = "a file rule {string} for {word}")]
+#[given(expr = "a file rule {string} whose only language set is {word}")]
+fn file_rule(world: &mut SelectWorld, id: String, lang: String) {
+    world.add_rule(&id, &lang, |rule| rule.scope = FILE_SCOPE.to_owned());
+}
+
+#[given(expr = "a file rule {string} for {word} with a size limit of {int} to {int} lines")]
+fn file_rule_with_limit(world: &mut SelectWorld, id: String, lang: String, min: u32, max: u32) {
+    world.add_rule(&id, &lang, |rule| {
+        rule.scope = FILE_SCOPE.to_owned();
+        rule.lines = Some(LineLimitSpec { min, max });
+    });
+}
 
 #[given(expr = "a method rule {string} for {word}")]
 fn method_rule(world: &mut SelectWorld, id: String, lang: String) {
@@ -140,6 +165,7 @@ fn no_pair_with(world: &mut SelectWorld, id: String) {
 }
 
 #[then(expr = "the output pairs the method {string} with the rule {string}")]
+#[then(expr = "the output pairs the file {string} with the rule {string}")]
 fn pairs_method_with(world: &mut SelectWorld, name: String, id: String) {
     let pairs = world.pairs();
     assert!(

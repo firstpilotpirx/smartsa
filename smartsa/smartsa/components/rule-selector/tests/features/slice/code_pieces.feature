@@ -42,6 +42,26 @@ Feature: Code pieces
       When the user asks for a dry run of the last commit
       Then the output pairs the rule "B01" with "load" only
 
+  Rule: Config languages
+
+    Scenario: A rule of a code language does not reach a config file
+      Given a git repository whose last commit changes a YAML file "ci.yaml"
+      And a file rule "F01" whose only language set is Go
+      And a file rule "F02" for YAML
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair with the rule "F01"
+      And the output pairs the file "ci.yaml" with the rule "F02"
+
+  Rule: A long config file is not checked
+
+    Scenario: A config file over the size limit is not paired
+      Given a git repository whose last commit changes a YAML file "ci.yaml" of 30 lines
+      And a file rule "F01" for YAML with a size limit of 1 to 20 lines
+      And a file rule "F02" for YAML
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair with the rule "F01"
+      And the output pairs the file "ci.yaml" with the rule "F02"
+
   Rule: A dry run that cannot read the code fails
 
     Scenario: A bad regex fails

@@ -21,11 +21,11 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-selector/` (`tests/features/component/`, `tests/steps/`)
 Needs: 1
 
-- [ ] 2.1 Red: component test for "A rule of a code language does not reach a config file"
-- [ ] 2.2 Green: make "A rule of a code language does not reach a config file" pass
-- [ ] 2.3 Red: component test for "A config file over the size limit is not paired"
-- [ ] 2.4 Green: make "A config file over the size limit is not paired" pass
-- [ ] 2.5 Commit the group
+- [x] 2.1 Red: component test for "A rule of a code language does not reach a config file"
+- [x] 2.2 Green: make "A rule of a code language does not reach a config file" pass
+- [x] 2.3 Red: component test for "A config file over the size limit is not paired"
+- [x] 2.4 Green: make "A config file over the size limit is not paired" pass
+- [x] 2.5 Commit the group
 
 ## 3. Config start rules K06, K09, K14 (config-loader, example settings, E2E)
 

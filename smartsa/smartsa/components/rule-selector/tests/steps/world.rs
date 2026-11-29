@@ -48,7 +48,17 @@ impl SelectWorld {
             text: text.join("\n"),
             first_line,
             last_line: first_line + lines - 1,
+            has_message: false,
         });
+    }
+
+    /// A change piece of a changed method; `has_message` says whether the
+    /// mode gave it a commit message.
+    pub fn add_change(&mut self, word: &str, name: &str, has_message: bool) {
+        self.add_method(word, name, "src", 5, "print");
+        let piece = self.pieces.last_mut().expect("the method was just added");
+        "change".clone_into(&mut piece.scope);
+        piece.has_message = has_message;
     }
 
     /// A changed file piece `name` of `lines` lines, at the repository root.
@@ -62,6 +72,7 @@ impl SelectWorld {
             text: text.join("\n"),
             first_line: 1,
             last_line: lines,
+            has_message: false,
         });
     }
 
@@ -74,6 +85,7 @@ impl SelectWorld {
             scope: "method".to_owned(),
             lines: None,
             votes: 1,
+            needs_message: false,
             language_sets: vec![LanguageSetSpec {
                 languages: vec![language(word).0.to_owned()],
                 ..LanguageSetSpec::default()

@@ -7,11 +7,13 @@ use super::piece::Piece;
 pub struct CompiledRule {
     pub id: String,
     pub name: String,
-    /// `method`, `class`, `file` or `diff`.
+    /// `method`, `change`, `class`, `file` or `diff`.
     pub scope: String,
     /// `None` takes the shared limit.
     pub lines: Option<LineLimit>,
     pub votes: u32,
+    /// The rule fits only a piece that has a commit message.
+    pub needs_message: bool,
     pub sets: Vec<CompiledSet>,
 }
 
@@ -23,11 +25,13 @@ impl CompiledRule {
         self.scope == piece.scope && self.set_for(&piece.language).is_some()
     }
 
-    /// Whether every filter passes: [`Self::applies`], the size limit (the
-    /// rule's, else `shared`) and the patterns of the piece's language set.
+    /// Whether every filter passes: [`Self::applies`], the commit message
+    /// when the rule needs one, the size limit (the rule's, else `shared`) and
+    /// the patterns of the piece's language set.
     #[must_use]
     pub fn fits(&self, piece: &Piece, shared: LineLimit) -> bool {
         self.applies(piece)
+            && (!self.needs_message || piece.has_message)
             && self.lines.unwrap_or(shared).holds(piece.line_count())
             && self
                 .set_for(&piece.language)

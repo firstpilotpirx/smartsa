@@ -13,6 +13,7 @@ fn rule(id: &str, votes: u32, set: LanguageSetSpec) -> RuleSpec {
         scope: "method".into(),
         lines: None,
         votes,
+        needs_message: false,
         language_sets: vec![set],
     }
 }
@@ -33,6 +34,7 @@ fn piece(path: &str, name: &str) -> PieceSpec {
         text: format!("func {name}() {{\n}}"),
         first_line: 3,
         last_line: 4,
+        has_message: false,
     }
 }
 

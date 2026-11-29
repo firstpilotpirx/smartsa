@@ -36,9 +36,9 @@ Needs: 2
 Files: `smartsa/smartsa/components/rule-selector/`
 Needs: none
 
-- [ ] 4.1 Red: slice scenario "A rule that needs a message is not paired without one" in `rule-selector/tests/features/slice/code_pieces.feature`; run it and see it fail
-- [ ] 4.2 Green: `RuleSpec.needs_message`, the piece's `has_message` and the `change` scope in the selector; the filter skips the pair; the scenario passes
-- [ ] 4.3 Commit the group (`kit ship`)
+- [x] 4.1 Red: slice scenario "A rule that needs a message is not paired without one" in `rule-selector/tests/features/slice/code_pieces.feature`; run it and see it fail
+- [x] 4.2 Green: `RuleSpec.needs_message`, the piece's `has_message` and the `change` scope in the selector; the filter skips the pair; the scenario passes
+- [x] 4.3 Commit the group (`kit ship`)
 
 ## 5. The change prompt in the checker
 

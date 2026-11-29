@@ -42,6 +42,14 @@ Feature: Code pieces
       When the user asks for a dry run of the last commit
       Then the output pairs the rule "B01" with "load" only
 
+    Scenario: A rule that needs a message is not paired without one
+      Given a git repository with an uncommitted change to a Go method "Run"
+      And a change rule "X01" for Go that needs a commit message
+      And a change rule "X02" for Go
+      When the user asks for a dry run of the uncommitted changes
+      Then the output lists no pair with the rule "X01"
+      And the output pairs the method "Run" with the rule "X02"
+
   Rule: Config languages
 
     Scenario: A rule of a code language does not reach a config file

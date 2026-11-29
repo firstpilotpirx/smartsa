@@ -43,8 +43,8 @@ Needs: 1
 Files: tests that count pieces or files in a repository that holds a config file
 Needs: 1, 3
 
-- [ ] 4.1 Run the existing code-pieces scenarios "An excluded file is dropped", "A file of another language is dropped", "A deleted file is dropped", "An untracked file is checked with the uncommitted changes", "Every line of an untracked file is changed", "An ignored untracked file is not checked", "An excluded untracked file is not checked", "The unstaged mode does not check an untracked file", "The staged mode does not check an untracked file", "The last-commit mode does not check an untracked file" and "The branch mode does not check an untracked file"; fix every test whose piece or file count now holds the settings file or another config file
-- [ ] 4.2 Commit the group
+- [x] 4.1 Run the existing code-pieces scenarios "An excluded file is dropped", "A file of another language is dropped", "A deleted file is dropped", "An untracked file is checked with the uncommitted changes", "Every line of an untracked file is changed", "An ignored untracked file is not checked", "An excluded untracked file is not checked", "The unstaged mode does not check an untracked file", "The staged mode does not check an untracked file", "The last-commit mode does not check an untracked file" and "The branch mode does not check an untracked file"; fix every test whose piece or file count now holds the settings file or another config file
+- [x] 4.2 Commit the group
 
 ## 5. Docs and release
 

@@ -173,6 +173,7 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
             votes: 1,
             quote_required: true,
             needs_message: false,
+            report_unchanged_lines: false,
             pair: None,
             prompt: RulePrompt {
                 question: "The method name promises that it only reads data. \

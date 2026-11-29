@@ -76,7 +76,9 @@ fn rename(from: &str, to: &str, line: Option<u32>) -> String {
     let hunk = line.map_or_else(String::new, |line| {
         format!("--- a/{from}\n+++ b/{to}\n@@ -{line} +{line} @@\n-old\n+new\n")
     });
-    format!("diff --git a/{from} b/{to}\nsimilarity index 90%\nrename from {from}\nrename to {to}\n{hunk}")
+    format!(
+        "diff --git a/{from} b/{to}\nsimilarity index 90%\nrename from {from}\nrename to {to}\n{hunk}"
+    )
 }
 
 fn read(
@@ -217,7 +219,11 @@ fn a_changed_file_that_is_not_renamed_has_no_old_path() {
 #[test]
 fn a_pure_rename_reaches_the_run_with_its_old_path_and_no_changed_line() {
     let files = read_git(
-        patch_only(rename("src/acme/billing/a.py", "src/acme/orders/a.py", None)),
+        patch_only(rename(
+            "src/acme/billing/a.py",
+            "src/acme/orders/a.py",
+            None,
+        )),
         texts(&[("src/acme/orders/a.py", b"x = 1\n")]),
         &DiffMode::LastCommit,
     );

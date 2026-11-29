@@ -36,6 +36,15 @@ impl CutGateway {
         self.cut.package_piece(folder, &changed).map(piece_view)
     }
 
+    /// The id of the code language of `path` by its extension (the settings
+    /// file's id); `None` for a config language or an unknown extension.
+    #[must_use]
+    pub fn code_language(&self, path: &str) -> Option<String> {
+        Language::from_path(path)
+            .filter(|found| !found.is_config())
+            .map(|found| found.id().to_owned())
+    }
+
     /// The candidate pair files of the test file `path` of `language` (the
     /// settings file's id): `patterns` when given, else the built-in
     /// conventions.

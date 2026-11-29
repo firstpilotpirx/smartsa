@@ -98,7 +98,7 @@ fn unit_of(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Option<CodeUnit>
             0
         },
         member_lines: if kind == UnitKind::Class {
-            member_lines(grammar, node, source)
+            member_lines(grammar, node)
         } else {
             Vec::new()
         },
@@ -124,12 +124,12 @@ fn name_node(node: Node<'_>) -> Option<Node<'_>> {
 /// The first line of each direct member of a class node: comments,
 /// annotations, attributes, decorators and docstrings are no members, and a
 /// member's own annotations are skipped.
-fn member_lines(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Vec<u32> {
+fn member_lines(grammar: &Grammar, node: Node<'_>) -> Vec<u32> {
     let Some(body) = (grammar.members)(node) else {
         return Vec::new();
     };
     let mut lines = Vec::new();
-    collect_members(grammar, body, source, &mut lines);
+    collect_members(grammar, body, &mut lines);
     lines.sort_unstable();
     lines.dedup();
     lines
@@ -139,11 +139,11 @@ fn member_lines(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Vec<u32> {
 /// declarations after its constants.
 const MEMBER_GROUPS: [&str; 1] = ["enum_body_declarations"];
 
-fn collect_members(grammar: &Grammar, body: Node<'_>, source: &[u8], lines: &mut Vec<u32>) {
+fn collect_members(grammar: &Grammar, body: Node<'_>, lines: &mut Vec<u32>) {
     let mut cursor = body.walk();
     for child in body.named_children(&mut cursor) {
         if MEMBER_GROUPS.contains(&child.kind()) {
-            collect_members(grammar, child, source, lines);
+            collect_members(grammar, child, lines);
             continue;
         }
         if grammar.prefix_kinds.contains(&child.kind())
@@ -173,9 +173,7 @@ fn first_row(node: Node<'_>, skipped: &[&str]) -> Option<usize> {
         return Some(node.start_position().row);
     }
     let mut cursor = node.walk();
-    let children: Vec<Node<'_>> = node.children(&mut cursor).collect();
-    children
-        .into_iter()
+    node.children(&mut cursor)
         .filter(|child| !skipped.contains(&child.kind()))
         .find_map(|child| first_row(child, skipped))
 }
@@ -202,11 +200,9 @@ impl UnitParser for TreeSitterParser {
         let tree = parse(&grammar, text)?;
         let root = tree.root_node();
         let mut cursor = root.walk();
-        let found = root
-            .named_children(&mut cursor)
+        root.named_children(&mut cursor)
             .find(|child| child.kind() == kind)
-            .map(|child| line(child.start_position().row));
-        found
+            .map(|child| line(child.start_position().row))
     }
 
     fn units(&self, language: Language, text: &str) -> Vec<CodeUnit> {

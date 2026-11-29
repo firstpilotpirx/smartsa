@@ -11,6 +11,10 @@ use super::severity::Severity;
 
 /// One rule: one yes/no question to the model about a piece of code.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one independent rule file field"
+)]
 pub struct Rule {
     pub id: String,
     pub name: String,

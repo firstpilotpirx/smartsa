@@ -30,6 +30,15 @@ Feature: Rule check
       Then the run exits with code 2
       And the error stream names the model "qwen-typo" and gives a hint
 
+  Rule: Quote and changed-line check
+
+    Scenario: A rule that reports unchanged lines keeps the name line
+      Given a git repository with a branch that changes the body of a Java method and not its name line
+      And settings that report only changed lines and a method rule that reports unchanged lines
+      And a stub model server that reports a violation quoting the name line of that method
+      When smartsa runs with no mode option
+      Then the report lists the finding at the name line of the method
+
   Rule: Result cache
 
     Scenario: A second run answers from the cache

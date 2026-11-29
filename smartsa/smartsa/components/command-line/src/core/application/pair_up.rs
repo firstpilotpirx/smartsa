@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::code_cutting::CodeCutting;
-use super::pair_files::PairFiles;
+use super::working_tree::WorkingTree;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
@@ -28,7 +28,7 @@ pub fn pair_up(
     mut pairs: Vec<Pair>,
     sources: &PairSources<'_>,
     cutting: &dyn CodeCutting,
-    pair_files: &dyn PairFiles,
+    tree: &dyn WorkingTree,
 ) -> Vec<Pair> {
     let mut found: HashMap<(usize, Option<Vec<String>>), Pairing> = HashMap::new();
     for pair in &mut pairs {
@@ -48,7 +48,7 @@ pub fn pair_up(
             .and_then(|set| set.pair_paths.clone());
         let pairing = found
             .entry((pair.piece, patterns.clone()))
-            .or_insert_with(|| pairing_of(piece, patterns, sources, cutting, pair_files))
+            .or_insert_with(|| pairing_of(piece, patterns, sources, cutting, tree))
             .clone();
         pair.pairing = Some(pairing);
     }
@@ -60,12 +60,12 @@ fn pairing_of(
     patterns: Option<Vec<String>>,
     sources: &PairSources<'_>,
     cutting: &dyn CodeCutting,
-    pair_files: &dyn PairFiles,
+    tree: &dyn WorkingTree,
 ) -> Pairing {
     let file = cutting
         .pair_candidates(&piece.path, &piece.language, patterns)
         .into_iter()
-        .find_map(|path| pair_file(&path, sources, pair_files));
+        .find_map(|path| pair_file(&path, sources, tree));
     let Some(file) = file else {
         return Pairing::Missing(NoPair::NoPairFile);
     };
@@ -78,16 +78,11 @@ fn pairing_of(
 
 /// The changed file at `path`, else the working-tree file with no changed
 /// lines; `None` when neither exists.
-fn pair_file(
-    path: &str,
-    sources: &PairSources<'_>,
-    pair_files: &dyn PairFiles,
-) -> Option<ChangedFile> {
+fn pair_file(path: &str, sources: &PairSources<'_>, tree: &dyn WorkingTree) -> Option<ChangedFile> {
     if let Some(file) = sources.files.iter().find(|file| file.path == path) {
         return Some(file.clone());
     }
-    pair_files
-        .read(sources.cwd, sources.mode, path)
+    tree.read(sources.cwd, sources.mode, path)
         .map(|text| ChangedFile {
             path: path.to_owned(),
             text,
@@ -95,6 +90,7 @@ fn pair_file(
             whole_file: false,
             before_text: None,
             message: None,
+            old_path: None,
         })
 }
 

@@ -159,7 +159,10 @@ fn pair_candidates_use_the_language_conventions() {
 
 /// The package piece of `folder` holding `files` as `(path, text)`.
 fn package_piece(folder: &str, files: &[(&str, &str)]) -> Option<PieceView> {
-    let sources: Vec<SourceFile> = files.iter().map(|(path, text)| source(path, text)).collect();
+    let sources: Vec<SourceFile> = files
+        .iter()
+        .map(|(path, text)| source(path, text))
+        .collect();
     CodeCutterConfig::gateway().package_piece(folder, &sources)
 }
 
@@ -199,17 +202,24 @@ fn a_package_piece_has_only_its_package() {
     assert_eq!(piece.package, "com.acme.billing");
     assert_eq!(piece.place, "com.acme.billing");
     assert_eq!(
-        (piece.class.as_str(), piece.function.as_str(), piece.signature.as_str()),
+        (
+            piece.class.as_str(),
+            piece.function.as_str(),
+            piece.signature.as_str()
+        ),
         ("", "", "")
     );
-    assert_eq!((piece.before, piece.message, piece.short), (None, None, None));
+    assert_eq!(
+        (piece.before, piece.message, piece.short),
+        (None, None, None)
+    );
 }
 
 #[test]
 fn a_go_package_piece_lists_outermost_functions_by_signature() {
     let text = "package billing\n\ntype Order struct {\n\tID int\n}\n\nfunc (o *Order) Total() int {\n\treturn 1\n}\n\nfunc Parse(s string) int {\n\treturn 1\n}\n";
-    let piece =
-        package_piece("internal/bill", &[("internal/bill/order.go", text)]).expect("a package piece");
+    let piece = package_piece("internal/bill", &[("internal/bill/order.go", text)])
+        .expect("a package piece");
     assert_eq!(piece.name, "billing");
     assert_eq!(
         piece.text,
@@ -223,19 +233,35 @@ fn package_names_per_language() {
         package_piece(folder, &[(path, text)]).map(|piece| piece.name)
     };
     assert_eq!(
-        name("internal/bill", "internal/bill/order.go", "package billing\n\nfunc Total() int {\n\treturn 1\n}\n"),
+        name(
+            "internal/bill",
+            "internal/bill/order.go",
+            "package billing\n\nfunc Total() int {\n\treturn 1\n}\n"
+        ),
         Some("billing".to_owned())
     );
     assert_eq!(
-        name("src/billing", "src/billing/order.rs", "pub fn total() -> u32 {\n    1\n}\n"),
+        name(
+            "src/billing",
+            "src/billing/order.rs",
+            "pub fn total() -> u32 {\n    1\n}\n"
+        ),
         Some("billing".to_owned())
     );
     assert_eq!(
-        name("src/acme/billing", "src/acme/billing/order.py", "def total():\n    return 1\n"),
+        name(
+            "src/acme/billing",
+            "src/acme/billing/order.py",
+            "def total():\n    return 1\n"
+        ),
         Some("acme.billing".to_owned())
     );
     assert_eq!(
-        name("src/billing", "src/billing/order.ts", "export function total(): number {\n  return 1;\n}\n"),
+        name(
+            "src/billing",
+            "src/billing/order.ts",
+            "export function total(): number {\n  return 1;\n}\n"
+        ),
         Some("src/billing".to_owned())
     );
 }
@@ -250,6 +276,29 @@ fn a_python_package_piece_leaves_out_nested_functions() {
 
 #[test]
 fn a_config_file_gives_no_package_piece() {
-    assert_eq!(package_piece("config", &[("config/app.yaml", "name: shop\n")]), None);
+    assert_eq!(
+        package_piece("config", &[("config/app.yaml", "name: shop\n")]),
+        None
+    );
     assert_eq!(package_piece("config", &[]), None);
+}
+
+#[test]
+fn the_code_language_of_a_path_is_its_settings_id() {
+    let gateway = CodeCutterConfig::gateway();
+    assert_eq!(
+        gateway.code_language("src/billing/Invoice.java"),
+        Some("java".to_owned())
+    );
+    assert_eq!(
+        gateway.code_language("web/app.tsx"),
+        Some("typescript".to_owned())
+    );
+}
+
+#[test]
+fn a_config_file_or_an_unknown_extension_has_no_code_language() {
+    let gateway = CodeCutterConfig::gateway();
+    assert_eq!(gateway.code_language("config/app.yaml"), None);
+    assert_eq!(gateway.code_language("README.md"), None);
 }

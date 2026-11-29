@@ -123,6 +123,78 @@ fn planted_branch(world: &mut E2eWorld) {
     write_settings(world);
 }
 
+/// The class on the base branch of the unchanged-name-line scenario: the
+/// query method `isValid`, its name line at line 4.
+const NAMED_BEFORE: &str = "public class Shop {\n    private int counter;\n\n    public boolean isValid() {\n        return counter == 0;\n    }\n}\n";
+/// The class on the branch: only the body of `isValid` changed (line 5).
+const NAMED_AFTER: &str = "public class Shop {\n    private int counter;\n\n    public boolean isValid() {\n        counter = 0;\n        return counter == 0;\n    }\n}\n";
+/// The unchanged name line the stub quotes, at 4:5.
+const NAME_LINE: &str = "public boolean isValid() {";
+
+#[given(
+    "a git repository with a branch that changes the body of a Java method and not its name line"
+)]
+fn body_changed_branch(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(JAVA_FILE, NAMED_BEFORE);
+    commit_all(world, "add the shop");
+    git(world, &["checkout", "-q", "-b", "feature"]);
+    world.write_file(JAVA_FILE, NAMED_AFTER);
+    commit_all(world, "reset the counter");
+}
+
+#[given(
+    "settings that report only changed lines and a method rule that reports unchanged lines"
+)]
+fn report_unchanged_settings(world: &mut E2eWorld) {
+    let settings = settings_text().replace(
+        "  temperature: 0\n",
+        "  temperature: 0\n  only_changed_lines: true\n",
+    );
+    world.write_file(SETTINGS, &settings);
+    world.write_file(
+        &format!("{RULE_PATH}/{RULE_ID}.yaml"),
+        &rule_text().replace(
+            "report_unchanged_lines: false",
+            "report_unchanged_lines: true",
+        ),
+    );
+}
+
+#[given("a stub model server that reports a violation quoting the name line of that method")]
+fn stub_name_line(world: &mut E2eWorld) {
+    let answer = format!(
+        "{{\"violation\": true, \"line\": 4, \"quote\": \"{NAME_LINE}\", \"reason\": \"{REASON}\"}}"
+    );
+    stub(world).answer_when("isValid()", &answer);
+}
+
+#[then("the report lists the finding at the name line of the method")]
+fn finding_at_name_line(world: &mut E2eWorld) {
+    let all = report(world);
+    let lines: Vec<&str> = world.output().stdout.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == JAVA_FILE)
+        .unwrap_or_else(|| panic!("no line {JAVA_FILE}:\n{all}"));
+    let parts: Vec<&str> = lines
+        .get(at + 1)
+        .copied()
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect();
+    assert_eq!(
+        parts.get(..3),
+        Some(&["4:5", "[error]", RULE_ID][..]),
+        "the finding line:\n{all}"
+    );
+    assert_eq!(
+        lines.get(at + 2).map(|l| l.trim()),
+        Some(NAME_LINE),
+        "the quote line:\n{all}"
+    );
+}
+
 #[given("a git repository with no change against the base")]
 fn no_change(world: &mut E2eWorld) {
     base_repo(world);

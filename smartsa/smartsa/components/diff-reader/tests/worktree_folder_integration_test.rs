@@ -41,7 +41,11 @@ fn repo() -> TempDir {
     git(dir.path(), &["config", "user.name", "Test"]);
     write(dir.path(), ".gitignore", "billing/Ignored.java\n");
     write(dir.path(), "billing/Invoice.java", "package billing;\n");
-    write(dir.path(), "billing/sub/Deep.java", "package billing.sub;\n");
+    write(
+        dir.path(),
+        "billing/sub/Deep.java",
+        "package billing.sub;\n",
+    );
     write(dir.path(), "tools/run.sh", "echo\n");
     git(dir.path(), &["add", "."]);
     git(dir.path(), &["commit", "-q", "-m", "start"]);
@@ -81,6 +85,7 @@ fn the_root_folder_lists_its_files_with_no_prefix() {
 fn a_missing_folder_lists_nothing() {
     let dir = repo();
     let gateway = DiffReaderConfig::gateway();
-    assert!(gateway.worktree_folder(dir.path(), "gone", true).is_empty());
-    assert!(gateway.worktree_folder(dir.path(), "gone", false).is_empty());
+    let none: Vec<String> = Vec::new();
+    assert_eq!(gateway.worktree_folder(dir.path(), "gone", true), none);
+    assert_eq!(gateway.worktree_folder(dir.path(), "gone", false), none);
 }

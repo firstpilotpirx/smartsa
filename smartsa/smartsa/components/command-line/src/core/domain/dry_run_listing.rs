@@ -31,6 +31,8 @@ pub struct ListedPair {
     pub rule_name: String,
     /// The pair piece or why there is none, for a two-file rule.
     pub pairing: Option<ListedPairing>,
+    /// The pair is of the piece's short form.
+    pub short: bool,
 }
 
 /// The pair of a listed two-file pair: its pair piece, or why there is none.
@@ -81,7 +83,12 @@ impl DryRunListing {
                 }),
             }
         }
-        let mut paths: Vec<&str> = pieces.iter().map(|piece| piece.path.as_str()).collect();
+        // A package piece's path is its folder, ending in `/`: no file.
+        let mut paths: Vec<&str> = pieces
+            .iter()
+            .map(|piece| piece.path.as_str())
+            .filter(|path| !path.ends_with('/'))
+            .collect();
         paths.sort_unstable();
         paths.dedup();
         let checked = || pairs.iter().filter(|pair| pair.is_checked());
@@ -123,6 +130,7 @@ fn listed_pair(piece: &Piece, pair: &Pair) -> ListedPair {
             },
             Pairing::Missing(why) => ListedPairing::Missing(*why),
         }),
+        short: pair.short,
     }
 }
 

@@ -1,14 +1,15 @@
 use std::path::Path;
 
 use super::run_failure::RunFailure;
-use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::changed_file::ChangedFiles;
 use crate::core::domain::mode::Mode;
 
 /// Port: the changed files of a check mode, with the text that is cut.
 #[cfg_attr(test, mockall::automock)]
 pub trait ChangedCode {
-    /// The changed files of `mode` in `cwd`, files matching `exclude_paths`
-    /// dropped; `stdin` is the diff text of the stdin mode.
+    /// The changed files of `mode` in `cwd` and the deleted paths, files
+    /// matching `exclude_paths` dropped; `stdin` is the diff text of the
+    /// stdin mode.
     ///
     /// # Errors
     ///
@@ -20,7 +21,7 @@ pub trait ChangedCode {
         mode: &Mode,
         stdin: &str,
         exclude_paths: &[String],
-    ) -> Result<Vec<ChangedFile>, RunFailure>;
+    ) -> Result<ChangedFiles, RunFailure>;
 
     /// The commit at the top of `mode`'s checked change in `cwd`; `None`
     /// for a diff file or standard input, or with no such commit.

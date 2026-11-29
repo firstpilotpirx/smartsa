@@ -30,6 +30,7 @@ pub fn check_items(pieces: &[Piece], pairs: &[Pair], rules: &[RuleFilter]) -> Ve
                     Some(Pairing::Found(found)) => Some((**found).clone()),
                     _ => None,
                 },
+                short: pair.short && piece.short.is_some(),
             })
         })
         .collect()

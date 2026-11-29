@@ -103,6 +103,7 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
                 facts: PieceFacts::default(),
                 before: None,
                 message: None,
+                short: None,
             },
             rule: RuleFilter {
                 id: "N01".to_owned(),
@@ -119,6 +120,7 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
             },
             examples: Vec::new(),
             pair: None,
+            short: false,
         }],
     }
 }

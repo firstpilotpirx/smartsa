@@ -10,6 +10,7 @@ use crate::core::application::read_worktree_file::ReadWorktreeFile;
 use crate::core::application::read_worktree_folder::ReadWorktreeFolder;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::diff_mode::DiffMode;
+use crate::core::domain::exclude_paths::ExcludePaths;
 
 /// The diff reader as other components call it.
 pub struct DiffGateway {
@@ -76,6 +77,14 @@ impl DiffGateway {
     #[must_use]
     pub fn worktree_folder(&self, cwd: &Path, folder: &str, git: bool) -> Vec<String> {
         self.folder.read(cwd, folder, git)
+    }
+
+    /// Whether the repository-relative `path` matches one of the
+    /// `exclude_paths` globs, matched as [`Self::read`] matches them; a bad
+    /// glob excludes nothing (the read reports it).
+    #[must_use]
+    pub fn excluded(&self, path: &str, exclude_paths: &[String]) -> bool {
+        ExcludePaths::compile(exclude_paths).is_ok_and(|globs| globs.matches(path))
     }
 }
 

@@ -71,7 +71,10 @@ impl CutPieces {
         }) {
             lines.push(format!("// {}", file.base_name()));
             let found = Language::from_path(&file.path).unwrap_or(language);
-            lines.extend(declarations(&self.parser.units(found, &file.text), &file.text));
+            lines.extend(declarations(
+                &self.parser.units(found, &file.text),
+                &file.text,
+            ));
         }
         let package = self.folder_package(language, folder, first);
         let count = u32::try_from(lines.len()).unwrap_or(u32::MAX);

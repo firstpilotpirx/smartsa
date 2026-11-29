@@ -1,8 +1,8 @@
-use code_cutter::{BeforeCodeView, CutGateway, PieceView, SourceFile};
+use code_cutter::{BeforeCodeView, CutGateway, PieceView, ShortFormView, SourceFile};
 
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::domain::changed_file::ChangedFile;
-use crate::core::domain::piece::{BeforeCode, Piece, PieceFacts};
+use crate::core::domain::piece::{BeforeCode, Piece, PieceFacts, ShortForm};
 use crate::core::domain::scope::Scope;
 
 /// Code cutting that calls Code cutter's primary cut gateway.
@@ -25,6 +25,15 @@ impl CodeCutting for GatewayCodeCutting {
             .into_iter()
             .filter_map(piece)
             .collect()
+    }
+
+    fn package_piece(&self, folder: &str, files: &[ChangedFile]) -> Option<Piece> {
+        let sources: Vec<SourceFile> = files.iter().map(source_file).collect();
+        self.gateway.package_piece(folder, &sources).and_then(piece)
+    }
+
+    fn code_language(&self, path: &str) -> Option<String> {
+        self.gateway.code_language(path)
     }
 
     fn pair_candidates(
@@ -97,7 +106,15 @@ fn piece(view: PieceView) -> Option<Piece> {
         },
         before: view.before.map(before_code),
         message: view.message,
+        short: view.short.map(short_form),
     })
+}
+
+fn short_form(view: ShortFormView) -> ShortForm {
+    ShortForm {
+        lines: view.lines,
+        before: view.before,
+    }
 }
 
 fn before_code(view: BeforeCodeView) -> BeforeCode {

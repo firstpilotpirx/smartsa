@@ -20,6 +20,9 @@ pub struct Piece {
     pub before: Option<BeforeCode>,
     /// The commit messages of the piece's file; only for a change piece.
     pub message: Option<String>,
+    /// The short form of a class piece; only for a class the cutter could
+    /// shorten.
+    pub short: Option<ShortForm>,
 }
 
 impl Piece {
@@ -37,6 +40,14 @@ impl Piece {
 pub struct BeforeCode {
     pub text: String,
     pub first_line: u32,
+}
+
+/// A class's short form: its lines with their file line numbers, and the
+/// short form before the change for a class change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortForm {
+    pub lines: Vec<(u32, String)>,
+    pub before: Option<Vec<(u32, String)>>,
 }
 
 /// The package, class chain, function, signature and place of a piece.

@@ -28,7 +28,7 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
             before_first_line: 0,
             message: None,
             line_numbers: None,
-        before_line_numbers: None,
+            before_line_numbers: None,
         },
         rule: RuleInput {
             id: "N01".to_owned(),

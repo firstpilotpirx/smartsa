@@ -2,8 +2,8 @@ use regex::Regex;
 
 use super::CompiledRule;
 use crate::core::domain::compiled_set::CompiledSet;
-use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::detector_result::DetectorResult;
+use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::piece::Piece;
 use crate::core::domain::piece_form::PieceForm;
 use crate::core::domain::test_fixtures::{method_piece, method_rule, open_set};

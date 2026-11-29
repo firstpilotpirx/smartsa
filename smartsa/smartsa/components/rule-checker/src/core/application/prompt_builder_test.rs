@@ -371,7 +371,10 @@ fn the_code_before_of_a_short_form_keeps_its_old_file_lines() {
         .as_str()
         .to_owned();
 
-    assert_eq!(prompt, "   5 | public class Order {\n  30 |     private int sum;");
+    assert_eq!(
+        prompt,
+        "   5 | public class Order {\n  30 |     private int sum;"
+    );
 }
 
 #[test]
@@ -389,6 +392,12 @@ fn a_class_change_piece_uses_the_change_template() {
         .as_str()
         .to_owned();
 
-    assert!(prompt.starts_with("BEFORE\n  12 | public class Order {"), "{prompt}");
-    assert!(prompt.contains("AFTER\n> 40 | boolean isValid() {"), "{prompt}");
+    assert!(
+        prompt.starts_with("BEFORE\n  12 | public class Order {"),
+        "{prompt}"
+    );
+    assert!(
+        prompt.contains("AFTER\n> 40 | boolean isValid() {"),
+        "{prompt}"
+    );
 }

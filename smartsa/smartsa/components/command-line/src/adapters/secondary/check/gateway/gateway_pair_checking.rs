@@ -93,17 +93,49 @@ fn piece_input(piece: &Piece) -> PieceInput {
     }
 }
 
+/// The piece input of a class asked in its short form: the short lines with
+/// their file lines, and the short form before the change when there is one.
+fn short_input(piece: &Piece) -> PieceInput {
+    let full = piece_input(piece);
+    let Some(short) = &piece.short else {
+        return full;
+    };
+    let before = short.before.as_ref();
+    PieceInput {
+        text: joined(&short.lines),
+        line_numbers: Some(short.lines.iter().map(|(line, _)| *line).collect()),
+        before: before.map(|lines| joined(lines)),
+        before_first_line: before
+            .and_then(|lines| lines.first())
+            .map_or(0, |(line, _)| *line),
+        before_line_numbers: before.map(|lines| lines.iter().map(|(line, _)| *line).collect()),
+        ..full
+    }
+}
+
+fn joined(lines: &[(u32, String)]) -> String {
+    lines
+        .iter()
+        .map(|(_, text)| text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 fn pair(item: &CheckItem) -> CheckPair {
     let rule = &item.rule;
     CheckPair {
-        piece: piece_input(&item.piece),
+        piece: if item.short {
+            short_input(&item.piece)
+        } else {
+            piece_input(&item.piece)
+        },
         rule: RuleInput {
             id: rule.id.clone(),
             name: rule.name.clone(),
             severity: severity(&rule.severity),
             votes: rule.votes,
             quote_required: rule.quote_required,
-            report_unchanged_lines: false,
+            report_unchanged_lines: rule.report_unchanged_lines,
             question: rule.prompt.question.clone(),
             violation_if: rule.prompt.violation_if.clone(),
             not_violation: rule.prompt.not_violation.clone(),

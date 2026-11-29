@@ -254,7 +254,10 @@ fn numbered(text: &str, first: u32, last: u32, changed: impl Fn(u32) -> bool) ->
 /// `text` numbered as [`numbered`] numbers it, each line taking its number
 /// from `map`, right-aligned to the widest one.
 fn mapped(text: &str, map: &[u32], changed: impl Fn(u32) -> bool) -> String {
-    let width = map.iter().max().map_or(1, |widest| widest.to_string().len());
+    let width = map
+        .iter()
+        .max()
+        .map_or(1, |widest| widest.to_string().len());
     prefixed(text, map.iter().copied(), width, changed)
 }
 

@@ -11,4 +11,6 @@ pub struct CheckItem {
     pub examples: Vec<RuleExample>,
     /// The pair piece of a two-file rule; `None` for a one-piece rule.
     pub pair: Option<Piece>,
+    /// The piece is asked in its short form.
+    pub short: bool,
 }

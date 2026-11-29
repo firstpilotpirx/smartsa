@@ -96,6 +96,34 @@ Feature: Code pieces and the dry run
       When the user asks for a dry run of the last commit
       Then the output lists no piece of that file
 
+  Rule: Package pieces
+
+    Scenario: A changed class gives the package piece of its folder
+      Given a git repository with two Java files of the package com.acme.billing in one folder, each holding one class
+      And a commit that changes one line inside a method of the first class
+      When the user asks for a dry run of the last commit with a package rule for Java
+      Then the output lists one package piece com.acme.billing under the folder's path with the package rule
+      And the model would receive both file names and both class declaration lines
+
+    Scenario: A deleted file gives the package piece of its folder
+      Given a git repository with two Go files of the package billing in one folder
+      And a commit that deletes one of them
+      When the user asks for a dry run of the last commit with a package rule for Go
+      Then the output lists the package piece billing of that folder, listing only the file that is left
+
+    Scenario: A rename alone gives the package pieces of both folders
+      Given a git repository whose last commit only moves a Python file from the folder src/acme/billing to the folder src/acme/orders, with no change to its content
+      When the user asks for a dry run of the last commit with a package rule for Python
+      Then the output lists the package pieces acme.billing and acme.orders
+
+  Rule: A moved class is a changed class
+
+    Scenario: A class moved to another package is a class piece
+      Given a git repository whose last commit moves a Java file to another folder and changes only its package declaration
+      When the user asks for a dry run of the last commit with a class rule and a package rule for Java
+      Then the output lists the class piece of its class with the class rule
+      And the output lists the package pieces of the old and the new folder with the package rule
+
   Rule: Pieces at four scopes
 
     Scenario: A changed method is cut whole in each language
@@ -212,7 +240,7 @@ Feature: Code pieces and the dry run
       And two method rules for Go that fit it, the second with 3 votes
       When the user asks for a dry run of the last commit
       Then the output lists the file path, then one line per rule with the method's line range and name
-      And the summary line reads 2 pairs, 4 model calls, 4 pieces and 1 file
+      And the summary line reads 2 pairs, 4 model calls, 5 pieces and 1 file
       And the run exits with code 0
 
     Scenario: Nothing changed

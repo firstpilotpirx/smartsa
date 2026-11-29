@@ -61,15 +61,15 @@ Needs: 4
 Files: `smartsa/smartsa/components/command-line/` (port `WorkingTree` renamed from `PairFiles` and its adapter, package step, mapping to selector and checker, dry run listing and output, slice features and fixtures), `smartsa/e2e/tests/` (features, steps, Java sample fixtures)
 Needs: 1, 2, 3, 4, 5
 
-- [ ] 6.1 Red: unit test of the dry run output "A short-form pair is marked" (dim `(short form)` at the line's end) and a package piece listed under its folder path
-- [ ] 6.2 Green: `DryRunListing` carries the short flag; the folder path sorts with the file paths
-- [ ] 6.3 Red: slice scenarios "A changed class is a class change piece", "A large class is checked in its short form" and "An excluded file is left out of the package piece" (dry run); update the kept piece counts ("The pairs and the call count are listed": 5 pieces)
-- [ ] 6.4 Green: rename `PairFiles` to `WorkingTree` with `list`; package step after cutting (changed, added, deleted and both rename sides, grouped by folder and language; excluded paths neither start nor join a package piece); map `short`, `line_numbers` and `report_unchanged_lines` into selection and check items
-- [ ] 6.5 Red: E2E scenarios in `code_pieces.feature` on a Java sample: "A changed class gives the package piece of its folder", "A deleted file gives the package piece of its folder", "A rename alone gives the package pieces of both folders", "A class moved to another package is a class piece"; update kept E2E piece counts
-- [ ] 6.6 Green: fix what the E2E runs show in the wiring
-- [ ] 6.7 Red: E2E scenario in `rule_check.feature`: "A rule that reports unchanged lines keeps the name line" with `only_changed_lines: true`, a stub server quoting the unchanged name line of a Java method
-- [ ] 6.8 Green: fix what the E2E run shows
-- [ ] 6.9 Commit the group
+- [x] 6.1 Red: unit test of the dry run output "A short-form pair is marked" (dim `(short form)` at the line's end) and a package piece listed under its folder path
+- [x] 6.2 Green: `DryRunListing` carries the short flag; the folder path sorts with the file paths
+- [x] 6.3 Red: slice scenarios "A changed class is a class change piece", "A large class is checked in its short form" and "An excluded file is left out of the package piece" (dry run); update the kept piece counts ("The pairs and the call count are listed": 5 pieces)
+- [x] 6.4 Green: rename `PairFiles` to `WorkingTree` with `list`; package step after cutting (changed, added, deleted and both rename sides, grouped by folder and language; excluded paths neither start nor join a package piece); map `short`, `line_numbers` and `report_unchanged_lines` into selection and check items
+- [x] 6.5 Red: E2E scenarios in `code_pieces.feature` on a Java sample: "A changed class gives the package piece of its folder", "A deleted file gives the package piece of its folder", "A rename alone gives the package pieces of both folders", "A class moved to another package is a class piece"; update kept E2E piece counts
+- [x] 6.6 Green: fix what the E2E runs show in the wiring
+- [x] 6.7 Red: E2E scenario in `rule_check.feature`: "A rule that reports unchanged lines keeps the name line" with `only_changed_lines: true`, a stub server quoting the unchanged name line of a Java method
+- [x] 6.8 Green: fix what the E2E run shows
+- [x] 6.9 Commit the group
 
 ## 7. Docs and release
 

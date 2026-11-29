@@ -416,13 +416,11 @@ fn cut_moved(
     files: &[ChangedFile],
 ) -> Vec<Piece> {
     let mut parser = MockParser::new();
-    parser.expect_package_line().returning(move |_, text| {
-        if text == BEFORE {
-            None
-        } else {
-            package_line
-        }
-    });
+    parser.expect_package_line().returning(
+        move |_, text| {
+            if text == BEFORE { None } else { package_line }
+        },
+    );
     parser.expect_units().returning(move |_, text| {
         if text == BEFORE {
             before.clone()
@@ -634,7 +632,11 @@ fn a_whole_file_has_no_class_change_piece() {
         whole_file: true,
         ..changed_since("src/Order.java", Vec::new(), None)
     };
-    let pieces = cut_changed(vec![class("Order", 1, 9)], vec![class("Order", 1, 9)], &[whole]);
+    let pieces = cut_changed(
+        vec![class("Order", 1, 9)],
+        vec![class("Order", 1, 9)],
+        &[whole],
+    );
     assert!(class_changes(&pieces).is_empty(), "{pieces:?}");
 }
 
@@ -679,7 +681,11 @@ fn a_class_piece_has_its_short_form() {
         .expect("a short form");
     assert_eq!(
         short.lines,
-        [(2, "l2".to_owned()), (4, "l4".to_owned()), (7, "l7".to_owned())]
+        [
+            (2, "l2".to_owned()),
+            (4, "l4".to_owned()),
+            (7, "l7".to_owned())
+        ]
     );
     assert_eq!(short.before, None);
     for scope in [Scope::Method, Scope::File, Scope::Diff] {
@@ -700,7 +706,11 @@ fn a_class_change_piece_has_the_short_form_before_the_change() {
         .expect("a short form");
     assert_eq!(
         short.lines,
-        [(2, "l2".to_owned()), (4, "l4".to_owned()), (7, "l7".to_owned())]
+        [
+            (2, "l2".to_owned()),
+            (4, "l4".to_owned()),
+            (7, "l7".to_owned())
+        ]
     );
     assert_eq!(
         short.before,

@@ -30,12 +30,13 @@ fn folder() -> TempDir {
 }
 
 fn read(cwd: &Path, mode: DiffModeSpec) -> Result<Vec<ChangedFileView>, DiffError> {
-    DiffReaderConfig::gateway().read(&DiffRequest {
-        cwd: cwd.to_path_buf(),
-        mode,
-        exclude_paths: Vec::new(),
-    })
-    .map(|changes| changes.files)
+    DiffReaderConfig::gateway()
+        .read(&DiffRequest {
+            cwd: cwd.to_path_buf(),
+            mode,
+            exclude_paths: Vec::new(),
+        })
+        .map(|changes| changes.files)
 }
 
 fn assert_app_changed(result: Result<Vec<ChangedFileView>, DiffError>) {

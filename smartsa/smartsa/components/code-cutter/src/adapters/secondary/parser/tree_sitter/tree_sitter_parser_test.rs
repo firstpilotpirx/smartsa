@@ -102,7 +102,10 @@ impl Order {
 
 #[test]
 fn a_rust_struct_has_its_declaration_and_field_lines() {
-    assert_eq!(outline(Language::Rust, RUST_ORDER, "Order"), (3, vec![5, 6]));
+    assert_eq!(
+        outline(Language::Rust, RUST_ORDER, "Order"),
+        (3, vec![5, 6])
+    );
 }
 
 #[test]
@@ -112,19 +115,28 @@ fn a_rust_impl_block_has_its_declaration_and_item_lines() {
         .iter()
         .find(|unit| unit.kind == UnitKind::Class && unit.node_kind == "impl_item")
         .expect("the impl block");
-    assert_eq!((block.header_line, block.member_lines.clone()), (9, vec![12, 16]));
+    assert_eq!(
+        (block.header_line, block.member_lines.clone()),
+        (9, vec![12, 16])
+    );
 }
 
 #[test]
 fn a_python_class_has_its_declaration_and_member_lines() {
     let text = "@dataclass\nclass Order:\n    \"\"\"An order.\"\"\"\n\n    id: int\n\n    # The total.\n    @property\n    def total(self):\n        return 1\n\n    class Meta:\n        pass\n";
-    assert_eq!(outline(Language::Python, text, "Order"), (2, vec![5, 9, 12]));
+    assert_eq!(
+        outline(Language::Python, text, "Order"),
+        (2, vec![5, 9, 12])
+    );
 }
 
 #[test]
 fn a_typescript_class_has_its_declaration_and_member_lines() {
     let text = "/** An order. */\n@Entity()\nexport class Order {\n  // the id\n  private id: number;\n\n  /** The total. */\n  @Memo()\n  total(): number {\n    return 1;\n  }\n}\n";
-    assert_eq!(outline(Language::TypeScript, text, "Order"), (3, vec![5, 9]));
+    assert_eq!(
+        outline(Language::TypeScript, text, "Order"),
+        (3, vec![5, 9])
+    );
 }
 
 #[test]
@@ -159,6 +171,9 @@ fn the_go_package_clause_has_its_line() {
 fn a_file_with_no_package_line_has_none() {
     let parser = TreeSitterParser::new();
     assert_eq!(parser.package_line(Language::Rust, "fn f() {}\n"), None);
-    assert_eq!(parser.package_line(Language::Java, "class Order {}\n"), None);
+    assert_eq!(
+        parser.package_line(Language::Java, "class Order {}\n"),
+        None
+    );
     assert_eq!(parser.package_line(Language::Yaml, "a: 1\n"), None);
 }

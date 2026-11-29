@@ -756,6 +756,16 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["python"]));
             Vec::new()
         }
+        "a class rule and a package rule for Java" => {
+            rules.push(RuleDef::new("Y01", "Class rule", "class", &["java"]));
+            rules.push(package_rule("java"));
+            Vec::new()
+        }
+        other if other.starts_with("a package rule for ") => {
+            let language = language_id(&other["a package rule for ".len()..]);
+            rules.push(package_rule(language));
+            Vec::new()
+        }
         other if other.starts_with("a change rule for ") => {
             let language = language_id(&other["a change rule for ".len()..]);
             rules.push(change_rule(language));
@@ -919,6 +929,44 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "the file path, then one line per rule with the method's line range and name" => {
             assert_rule_lines(world, &stdout);
+        }
+        "one package piece com.acme.billing under the folder's path with the package rule" => {
+            assert_package_pieces(&all, &[(&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE)], &stdout);
+        }
+        "the package piece billing of that folder, listing only the file that is left" => {
+            assert_package_pieces(&all, &[(&format!("{GO_BILLING_FOLDER}/"), "billing")], &stdout);
+            let prompt = package_prompt(world);
+            assert!(prompt.contains("invoice.go"), "the left file is not listed:\n{prompt}");
+            assert!(!prompt.contains("payment.go"), "the deleted file is listed:\n{prompt}");
+        }
+        "the package pieces acme.billing and acme.orders" => {
+            assert_package_pieces(
+                &all,
+                &[
+                    (&format!("{PY_BILLING_FOLDER}/"), "acme.billing"),
+                    (&format!("{PY_ORDERS_FOLDER}/"), "acme.orders"),
+                ],
+                &stdout,
+            );
+        }
+        "the class piece of its class with the class rule" => {
+            let found = all.iter().any(|p| {
+                p.path == format!("{ORDERS_FOLDER}/Invoice.java")
+                    && p.scope == "class"
+                    && p.name == "Invoice"
+                    && p.id == "Y01"
+            });
+            assert!(found, "no class piece of the moved class:\n{stdout}");
+        }
+        "the package pieces of the old and the new folder with the package rule" => {
+            assert_package_pieces(
+                &all,
+                &[
+                    (&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE),
+                    (&format!("{ORDERS_FOLDER}/"), ORDERS_PACKAGE),
+                ],
+                &stdout,
+            );
         }
         other => assert_role(world, other, &stdout),
     }
@@ -1498,4 +1546,157 @@ fn asked_with_empty_message(world: &mut E2eWorld) {
         message.trim().is_empty(),
         "the commit message is not empty: {message:?}"
     );
+}
+
+// ---------------------------------------------------------------- package pieces
+
+/// The package rule of the scenarios; no built-in rule has this id.
+const PACKAGE_RULE: &str = "N94";
+const PACKAGE_RULE_NAME: &str = "Package rule";
+/// The Java sample: a billing folder, and an orders folder a class moves to.
+const BILLING_FOLDER: &str = "src/main/java/com/acme/billing";
+const BILLING_PACKAGE: &str = "com.acme.billing";
+const ORDERS_FOLDER: &str = "src/main/java/com/acme/orders";
+const ORDERS_PACKAGE: &str = "com.acme.orders";
+const GO_BILLING_FOLDER: &str = "internal/billing";
+const PY_BILLING_FOLDER: &str = "src/acme/billing";
+const PY_ORDERS_FOLDER: &str = "src/acme/orders";
+
+fn package_rule(language: &str) -> RuleDef {
+    RuleDef::new(PACKAGE_RULE, PACKAGE_RULE_NAME, "package", &[language])
+}
+
+/// A Java file of `package` with one class `class` of one method `method`.
+fn java_class(package: &str, class: &str, method: &str) -> String {
+    format!(
+        "package {package};\n\npublic class {class} {{\n    public int {method}() {{\n        int value = 1; // mark-{method}\n        return value;\n    }}\n}}\n"
+    )
+}
+
+/// A Go file of the package billing with one function `name`.
+fn go_billing(name: &str) -> String {
+    format!("package billing\n\nfunc {name}() int {{\n\tvalue := 1 // mark-{name}\n\treturn value\n}}\n")
+}
+
+/// Checks the package pairs are exactly the `(folder path, name)` pairs, each
+/// with the package rule.
+fn assert_package_pieces(all: &[Pair], expected: &[(&str, &str)], stdout: &str) {
+    let found: BTreeSet<(String, String, String)> = all
+        .iter()
+        .filter(|p| p.scope == "package")
+        .map(|p| (p.path.clone(), p.name.clone(), p.id.clone()))
+        .collect();
+    let wanted: BTreeSet<(String, String, String)> = expected
+        .iter()
+        .map(|(path, name)| ((*path).to_owned(), (*name).to_owned(), PACKAGE_RULE.to_owned()))
+        .collect();
+    assert_eq!(found, wanted, "package pairs:\n{stdout}");
+}
+
+/// Checks the last commit for real against a stub model and returns the
+/// prompt of the package rule: what the model would receive in place of the
+/// dry run's listing.
+fn package_prompt(world: &mut E2eWorld) -> String {
+    super::rule_check::stub(world);
+    world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
+    world.run(&["--last-commit".to_owned(), "--no-cache".to_owned()]);
+    let all = run_text(world);
+    let rule = format!("RULE: {PACKAGE_RULE_NAME}");
+    prompts(world)
+        .into_iter()
+        .find(|prompt| prompt.contains(&rule))
+        .unwrap_or_else(|| panic!("the model was not asked with the package rule:\n{all}"))
+}
+
+#[given(
+    "a git repository with two Java files of the package com.acme.billing in one folder, each holding one class"
+)]
+fn two_billing_classes(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Invoice.java"),
+        &java_class(BILLING_PACKAGE, "Invoice", "total"),
+    );
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Payment.java"),
+        &java_class(BILLING_PACKAGE, "Payment", "pay"),
+    );
+    commit(world, "add the billing classes");
+}
+
+#[given("a commit that changes one line inside a method of the first class")]
+fn change_first_class(world: &mut E2eWorld) {
+    change_method(world, &format!("{BILLING_FOLDER}/Invoice.java"), "total");
+    commit(world, "change total");
+}
+
+#[then("the model would receive both file names and both class declaration lines")]
+fn package_text_has_both(world: &mut E2eWorld) {
+    let prompt = package_prompt(world);
+    for part in [
+        "Invoice.java",
+        "Payment.java",
+        "public class Invoice {",
+        "public class Payment {",
+    ] {
+        assert!(prompt.contains(part), "the package prompt has no {part:?}:\n{prompt}");
+    }
+}
+
+#[given("a git repository with two Go files of the package billing in one folder")]
+fn two_go_billing_files(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(&format!("{GO_BILLING_FOLDER}/invoice.go"), &go_billing("total"));
+    world.write_file(&format!("{GO_BILLING_FOLDER}/payment.go"), &go_billing("pay"));
+    commit(world, "add the billing files");
+}
+
+#[given("a commit that deletes one of them")]
+fn delete_one(world: &mut E2eWorld) {
+    fs::remove_file(world.path().join(format!("{GO_BILLING_FOLDER}/payment.go")))
+        .expect("delete the Go file");
+    commit(world, "delete payment.go");
+}
+
+#[given(
+    "a git repository whose last commit only moves a Python file from the folder src/acme/billing to the folder src/acme/orders, with no change to its content"
+)]
+fn python_rename(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, &format!("{PY_BILLING_FOLDER}/invoice.py"), &["total"]);
+    write_source(world, &format!("{PY_BILLING_FOLDER}/order.py"), &["place"]);
+    commit(world, "add the billing files");
+    fs::create_dir_all(world.path().join(PY_ORDERS_FOLDER)).expect("make the orders folder");
+    git(
+        world,
+        &[
+            "mv",
+            &format!("{PY_BILLING_FOLDER}/order.py"),
+            &format!("{PY_ORDERS_FOLDER}/order.py"),
+        ],
+    );
+    commit(world, "move order.py");
+}
+
+#[given(
+    "a git repository whose last commit moves a Java file to another folder and changes only its package declaration"
+)]
+fn java_move(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Invoice.java"),
+        &java_class(BILLING_PACKAGE, "Invoice", "total"),
+    );
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Payment.java"),
+        &java_class(BILLING_PACKAGE, "Payment", "pay"),
+    );
+    commit(world, "add the billing classes");
+    fs::remove_file(world.path().join(format!("{BILLING_FOLDER}/Invoice.java")))
+        .expect("move the Java file away");
+    world.write_file(
+        &format!("{ORDERS_FOLDER}/Invoice.java"),
+        &java_class(ORDERS_PACKAGE, "Invoice", "total"),
+    );
+    commit(world, "move Invoice to orders");
 }

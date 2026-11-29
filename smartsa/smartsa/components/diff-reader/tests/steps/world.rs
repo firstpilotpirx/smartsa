@@ -183,11 +183,8 @@ impl DiffWorld {
         };
         let worktree =
             ReadWorktreeFile::new(Box::new(NoRoot), Box::new(FakeText(self.texts.clone())));
-        let folder = ReadWorktreeFolder::new(
-            Box::new(NoRoot),
-            Box::new(NoFolder),
-            Box::new(NoFolder),
-        );
+        let folder =
+            ReadWorktreeFolder::new(Box::new(NoRoot), Box::new(NoFolder), Box::new(NoFolder));
         let top_commit = ReadTopCommit::new(Box::new(NoRoot));
         self.result = Some(
             DiffGateway::new(changes, worktree, folder, top_commit)

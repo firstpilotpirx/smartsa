@@ -7,7 +7,6 @@ use crate::core::application::check_run::CheckRun;
 use crate::core::application::chosen_mode::ChosenMode;
 use crate::core::application::code_cutting::MockCodeCutting;
 use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
-use crate::core::application::pair_files::MockPairFiles;
 use crate::core::application::reporting::{ProgressSteps, ReportInput, Reporting, WrittenReport};
 use crate::core::application::rule_selection::MockRuleSelection;
 use crate::core::application::run_command::RunCommand;
@@ -16,7 +15,8 @@ use crate::core::application::run_ports::RunPorts;
 use crate::core::application::settings_source::MockSettingsSource;
 use crate::core::application::settings_view::{MockSettingsView, SettingsView};
 use crate::core::application::stats_log::StatsLog;
-use crate::core::domain::changed_file::ChangedFile;
+use crate::core::application::working_tree::MockWorkingTree;
+use crate::core::domain::changed_file::{ChangedFile, ChangedFiles};
 use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::exit_code::ExitCode;
 use crate::core::domain::finding::Finding;
@@ -79,6 +79,7 @@ fn idle_ports() -> RunPorts {
     let mut changed = MockChangedCode::new();
     changed.expect_read().never();
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting.expect_cut().never();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().never();
@@ -94,7 +95,7 @@ fn ports(
         changed: Arc::new(changed),
         cutting: Arc::new(cutting),
         selection: Arc::new(selection),
-        pair_files: Arc::new(MockPairFiles::new()),
+        working_tree: Arc::new(MockWorkingTree::new()),
         checking: Arc::new(FakeChecking::answering(Ok(CheckOutput::default()))),
         reporting: Arc::new(FakeReporting::default()),
         stats: Arc::new(NoStats),
@@ -229,6 +230,7 @@ fn changed_file() -> ChangedFile {
         whole_file: false,
         before_text: None,
         message: None,
+        old_path: None,
     }
 }
 
@@ -245,6 +247,7 @@ fn method_piece() -> Piece {
         facts: PieceFacts::default(),
         before: None,
         message: None,
+        short: None,
     }
 }
 
@@ -256,10 +259,14 @@ fn main_check(ports: RunPorts) -> RunCheck {
 /// Changed code that reads [`changed_file`] and cuts it into [`method_piece`].
 fn one_method_code() -> (MockChangedCode, MockCodeCutting) {
     let mut changed = MockChangedCode::new();
-    changed
-        .expect_read()
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    changed.expect_read().returning(|_, _, _, _| {
+        Ok(ChangedFiles {
+            files: vec![changed_file()],
+            deleted: Vec::new(),
+        })
+    });
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting.expect_cut().returning(|_| vec![method_piece()]);
     (changed, cutting)
 }
@@ -267,6 +274,7 @@ fn one_method_code() -> (MockChangedCode, MockCodeCutting) {
 /// A cut that gives no piece and a selection that pairs nothing.
 fn cut_and_select_nothing() -> (MockCodeCutting, MockRuleSelection) {
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting.expect_cut().returning(|_| Vec::new());
     let mut selection = MockRuleSelection::new();
     selection.expect_select().returning(|_, _| Ok(Vec::new()));
@@ -343,6 +351,7 @@ fn one_pair_ports(checking: Arc<FakeChecking>, reporting: Arc<FakeReporting>) ->
             rule_name: "rule N01".into(),
             votes: 1,
             pairing: None,
+            short: false,
         }])
     });
     RunPorts {
@@ -434,7 +443,9 @@ fn a_run_sends_the_key_from_the_named_environment_variable() {
 #[test]
 fn a_run_with_no_pair_asks_nothing_and_reports_no_findings() {
     let mut changed = MockChangedCode::new();
-    changed.expect_read().returning(|_, _, _, _| Ok(Vec::new()));
+    changed
+        .expect_read()
+        .returning(|_, _, _, _| Ok(ChangedFiles::default()));
     let (cutting, selection) = cut_and_select_nothing();
     let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));
     let reporting = Arc::new(FakeReporting::default());
@@ -545,8 +556,14 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
                 && exclude == ["**/generated/**"]
         })
         .times(1)
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+        .returning(|_, _, _, _| {
+            Ok(ChangedFiles {
+                files: vec![changed_file()],
+                deleted: Vec::new(),
+            })
+        });
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting
         .expect_cut()
         .withf(|files| files == [changed_file()])
@@ -568,6 +585,7 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
                 rule_name: "rule N01".into(),
                 votes: 3,
                 pairing: None,
+                short: false,
             }])
         });
     let check = main_check(ports(changed, cutting, selection));
@@ -602,7 +620,7 @@ fn a_dry_run_with_no_mode_checks_the_branch_against_the_base() {
                 }
         })
         .times(1)
-        .returning(|_, _, _, _| Ok(Vec::new()));
+        .returning(|_, _, _, _| Ok(ChangedFiles::default()));
     let (cutting, selection) = cut_and_select_nothing();
     let check = RunCheck::new(
         Arc::new(source_with("develop", "smartsa.yaml")),
@@ -625,7 +643,7 @@ fn a_dry_run_passes_the_stdin_text_to_the_changed_code() {
         .expect_read()
         .withf(|_, mode, stdin, _| *mode == Mode::Stdin && stdin == "--- a/x\n")
         .times(1)
-        .returning(|_, _, _, _| Ok(Vec::new()));
+        .returning(|_, _, _, _| Ok(ChangedFiles::default()));
     let (cutting, selection) = cut_and_select_nothing();
     let check = main_check(ports(changed, cutting, selection));
     let command = RunCommand {
@@ -647,6 +665,7 @@ fn a_changed_code_error_fails_the_dry_run() {
         .expect_read()
         .returning(|_, _, _, _| Err(failure("/project is not a git repository")));
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting.expect_cut().never();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().never();
@@ -759,10 +778,14 @@ fn no_pair_file_run(verbose: bool) -> (super::RunOutcome, Arc<FakeChecking>) {
         Ok(Box::new(view_with("main", "default", vec![two_file])) as Box<dyn SettingsView>)
     });
     let mut changed = MockChangedCode::new();
-    changed
-        .expect_read()
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    changed.expect_read().returning(|_, _, _, _| {
+        Ok(ChangedFiles {
+            files: vec![changed_file()],
+            deleted: Vec::new(),
+        })
+    });
     let mut cutting = MockCodeCutting::new();
+    cutting.expect_code_language().returning(|_| None);
     cutting.expect_cut().returning(|_| {
         vec![Piece {
             name: "TestTotal".into(),
@@ -780,6 +803,7 @@ fn no_pair_file_run(verbose: bool) -> (super::RunOutcome, Arc<FakeChecking>) {
             rule_name: "rule T17".into(),
             votes: 1,
             pairing: None,
+            short: false,
         }])
     });
     let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));

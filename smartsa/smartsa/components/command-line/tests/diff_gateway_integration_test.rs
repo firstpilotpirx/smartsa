@@ -50,7 +50,8 @@ fn the_last_commit_gives_its_file_its_changed_lines_its_text_its_old_text_and_it
     let dir = repository().unwrap();
     let files = changed_code()
         .read(dir.path(), &Mode::LastCommit, "", &[])
-        .unwrap();
+        .unwrap()
+        .files;
     assert_eq!(
         files,
         [ChangedFile {
@@ -60,6 +61,7 @@ fn the_last_commit_gives_its_file_its_changed_lines_its_text_its_old_text_and_it
             whole_file: false,
             before_text: Some(FIRST.into()),
             message: Some("second".into()),
+            old_path: None,
         }]
     );
 }
@@ -69,7 +71,8 @@ fn every_file_marks_the_whole_file() {
     let dir = repository().unwrap();
     let files = changed_code()
         .read(dir.path(), &Mode::All, "", &[])
-        .unwrap();
+        .unwrap()
+        .files;
     assert_eq!(files.len(), 1);
     assert!(files[0].whole_file);
 }
@@ -84,10 +87,12 @@ fn the_base_mode_reads_the_branch_against_its_base() {
     git(dir.path(), &["branch", "old", "HEAD~1"]).unwrap();
     let since_old = changed_code()
         .read(dir.path(), &base_mode("old"), "", &[])
-        .unwrap();
+        .unwrap()
+        .files;
     let since_main = changed_code()
         .read(dir.path(), &base_mode("main"), "", &[])
-        .unwrap();
+        .unwrap()
+        .files;
     let paths: Vec<&str> = since_old.iter().map(|f| f.path.as_str()).collect();
     assert_eq!(paths, ["shop/total.go"]);
     assert_eq!(since_old[0].changed_lines, [4]);
@@ -99,10 +104,12 @@ fn the_exclude_paths_drop_a_file() {
     let dir = repository().unwrap();
     let kept = changed_code()
         .read(dir.path(), &Mode::LastCommit, "", &["other/**".to_owned()])
-        .unwrap();
+        .unwrap()
+        .files;
     let dropped = changed_code()
         .read(dir.path(), &Mode::LastCommit, "", &["shop/**".to_owned()])
-        .unwrap();
+        .unwrap()
+        .files;
     assert_eq!(kept.len(), 1, "a glob that does not match keeps the file");
     assert_eq!(dropped, []);
 }
@@ -114,7 +121,8 @@ fn the_stdin_text_is_the_diff() {
         "--- a/shop/total.go\n+++ b/shop/total.go\n@@ -4 +4 @@\n-\treturn a\n+\treturn a + 1\n";
     let files = changed_code()
         .read(dir.path(), &Mode::Stdin, diff, &[])
-        .unwrap();
+        .unwrap()
+        .files;
     assert_eq!(files.len(), 1);
     assert_eq!(files[0].changed_lines, [4]);
 }

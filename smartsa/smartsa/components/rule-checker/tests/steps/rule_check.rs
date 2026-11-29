@@ -76,11 +76,7 @@ async fn cached_violation_on_unchanged_line(world: &mut CheckWorld) {
     world.model.default = Reply::Violation;
     world.pairs[0].piece.changed_lines = vec![40, 42, 43];
     world.check().await;
-    assert_eq!(
-        world.outcome().findings.len(),
-        1,
-        "all lines were reported"
-    );
+    assert_eq!(world.outcome().findings.len(), 1, "all lines were reported");
 }
 
 #[when(regex = r"^the pairs? (?:is|are) checked$")]

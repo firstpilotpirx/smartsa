@@ -14,7 +14,10 @@ fn a_type_declaration_is_named_after_its_first_spec() {
 #[test]
 fn the_package_is_the_package_clause() {
     let text = "package billing\n\nfunc Total() int { return 1 }\n";
-    assert_eq!(TreeSitterParser::new().package(Language::Go, text), "billing");
+    assert_eq!(
+        TreeSitterParser::new().package(Language::Go, text),
+        "billing"
+    );
 }
 
 #[test]

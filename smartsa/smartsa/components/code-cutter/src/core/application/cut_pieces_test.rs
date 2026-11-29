@@ -134,7 +134,10 @@ fn a_go_methods_class_is_its_receiver() {
 #[test]
 fn a_rust_place_joins_with_two_colons_and_takes_the_path_package() {
     let pieces = cut_in_package(
-        vec![class("Order", 1, 9), signed("total", 3, 5, "fn total(&self) -> u32")],
+        vec![
+            class("Order", 1, 9),
+            signed("total", 3, 5, "fn total(&self) -> u32"),
+        ],
         "ignored",
         &[file("src/billing/order.rs", vec![4])],
     );
@@ -163,7 +166,13 @@ fn a_diff_piece_takes_its_methods_facts() {
     );
     assert_eq!(
         facts(only(&pieces, Scope::Diff)),
-        ("com.acme", "Order", "total", "int total()", "com.acme.Order.total")
+        (
+            "com.acme",
+            "Order",
+            "total",
+            "int total()",
+            "com.acme.Order.total"
+        )
     );
 }
 

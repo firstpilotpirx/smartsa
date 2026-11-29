@@ -35,7 +35,10 @@ fn order_total() -> PieceInput {
         signature: "public int total()".to_owned(),
         scope: "method".to_owned(),
         place: "com.acme.billing.Order.total".to_owned(),
-        text: (40..=52).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\n"),
+        text: (40..=52)
+            .map(|n| format!("line {n}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
         first_line: 40,
         last_line: 52,
         changed_lines: vec![42, 43, 50],
@@ -183,7 +186,9 @@ fn placeholders_are_filled() {
         "{prompt}"
     );
     assert!(
-        prompt.contains("Example (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: "),
+        prompt.contains(
+            "Example (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: "
+        ),
         "{prompt}"
     );
     assert!(prompt.contains("Language: java\n"), "{prompt}");

@@ -9,9 +9,11 @@ pub fn package_from_path(language: Language, path: &str) -> Option<String> {
         Language::Java | Language::Go => None,
         Language::Rust => Some(rust_module(path)),
         Language::Python => Some(python_module(path)),
-        Language::TypeScript | Language::Tsx => {
-            Some(path.rsplit_once('.').map_or(path, |(stem, _)| stem).to_owned())
-        }
+        Language::TypeScript | Language::Tsx => Some(
+            path.rsplit_once('.')
+                .map_or(path, |(stem, _)| stem)
+                .to_owned(),
+        ),
     }
 }
 

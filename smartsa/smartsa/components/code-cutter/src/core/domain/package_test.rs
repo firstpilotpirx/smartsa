@@ -16,7 +16,11 @@ fn a_rust_package_is_the_module_path_below_src() {
         ("tools/gen.rs", "tools::gen"),
     ];
     for (path, expected) in cases {
-        assert_eq!(package(Language::Rust, path).as_deref(), Some(expected), "{path}");
+        assert_eq!(
+            package(Language::Rust, path).as_deref(),
+            Some(expected),
+            "{path}"
+        );
     }
 }
 
@@ -28,7 +32,11 @@ fn a_python_package_is_the_module_below_a_leading_src() {
         ("app/shop.py", "app.shop"),
     ];
     for (path, expected) in cases {
-        assert_eq!(package(Language::Python, path).as_deref(), Some(expected), "{path}");
+        assert_eq!(
+            package(Language::Python, path).as_deref(),
+            Some(expected),
+            "{path}"
+        );
     }
 }
 
@@ -38,7 +46,10 @@ fn a_typescript_package_is_the_path_without_its_extension() {
         package(Language::TypeScript, "src/billing/order.ts").as_deref(),
         Some("src/billing/order")
     );
-    assert_eq!(package(Language::Tsx, "web/View.tsx").as_deref(), Some("web/View"));
+    assert_eq!(
+        package(Language::Tsx, "web/View.tsx").as_deref(),
+        Some("web/View")
+    );
 }
 
 #[test]

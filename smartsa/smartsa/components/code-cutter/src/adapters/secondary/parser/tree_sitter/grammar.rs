@@ -112,7 +112,12 @@ pub fn declared_name(root: Node<'_>, kind: &str, skip: &[&str], source: &[u8]) -
 /// (or the end of `start`), the nodes of `skipped` kinds left out, a trailing
 /// `{` or `:` dropped, white space collapsed to one space, trimmed.
 #[must_use]
-pub fn signature(start: Node<'_>, body: Option<Node<'_>>, skipped: &[&str], source: &[u8]) -> String {
+pub fn signature(
+    start: Node<'_>,
+    body: Option<Node<'_>>,
+    skipped: &[&str],
+    source: &[u8],
+) -> String {
     let from = start.start_byte();
     let to = body.map_or(start.end_byte(), |body| body.start_byte());
     let mut gaps = Vec::new();

@@ -307,13 +307,14 @@ fn check_failure(failure: &CheckFailure, origin: Origin) -> ConfigError {
             language: language.clone(),
             origin,
         },
-        CheckFailure::VotesBelowOne { key } | CheckFailure::LinesMinAboveMax { key } => {
-            ConfigError::BadRule {
-                key: key.to_string(),
-                origin,
-                what: failure.what(),
-            }
-        }
+        CheckFailure::VotesBelowOne { key }
+        | CheckFailure::LinesMinAboveMax { key }
+        | CheckFailure::PairNeedsMethodScope { key, .. }
+        | CheckFailure::PairPathsWithoutPair { key } => ConfigError::BadRule {
+            key: key.to_string(),
+            origin,
+            what: failure.what(),
+        },
     }
 }
 

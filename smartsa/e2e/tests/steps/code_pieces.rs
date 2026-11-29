@@ -63,7 +63,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -88,6 +88,8 @@ pub struct CodeState {
     roles: BTreeMap<String, Vec<String>>,
     /// A prompt template that replaces the default one.
     template: Option<String>,
+    /// Rule files taken whole from a fixture, turned on: id and file text.
+    pub fixture_rules: Vec<(String, String)>,
     /// Text a Then step expects in a prompt, by the words the step uses.
     expected: BTreeMap<String, String>,
 }
@@ -285,6 +287,7 @@ fn settings_text(code: &CodeState) -> String {
         .iter()
         .filter(|rule| rule.on)
         .map(|rule| rule.id.as_str())
+        .chain(code.fixture_rules.iter().map(|(id, _)| id.as_str()))
         .collect::<Vec<_>>()
         .join(", ");
     let mut text = format!(
@@ -297,20 +300,28 @@ fn settings_text(code: &CodeState) -> String {
     text
 }
 
+/// Writes the settings file and one rule file per rule of the scenario.
+pub fn write_settings_and_rules(world: &E2eWorld) {
+    world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
+    for (id, text) in &world.code.fixture_rules {
+        world.write_file(&format!("{RULE_PATH}/{id}.yaml"), text);
+    }
+}
+
 /// Writes the settings file and one rule file per rule (a method rule for
 /// all five languages when the scenario named no rule) and runs a dry run
 /// with `args`.
 fn dry_run(world: &mut E2eWorld, args: &[String]) {
-    if world.code.rules.is_empty() {
+    if world.code.rules.is_empty() && world.code.fixture_rules.is_empty() {
         world
             .code
             .rules
             .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
     }
-    world.write_file(SETTINGS, &settings_text(&world.code));
-    for rule in &world.code.rules {
-        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
-    }
+    write_settings_and_rules(world);
     let mut all = vec!["--dry-run".to_owned()];
     all.extend_from_slice(args);
     world.run(&all);

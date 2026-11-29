@@ -13,6 +13,18 @@ struct WireAnswer {
     quote: Option<String>,
     #[serde(default)]
     reason: Option<String>,
+    /// Any JSON value: only a number or a numeric string names a piece.
+    #[serde(default)]
+    piece: Option<serde_json::Value>,
+}
+
+/// The piece number a `piece` value names; `None` for any other value.
+fn piece_number(value: Option<&serde_json::Value>) -> Option<u32> {
+    match value? {
+        serde_json::Value::Number(number) => number.as_u64().and_then(|n| u32::try_from(n).ok()),
+        serde_json::Value::String(text) => text.trim().parse().ok(),
+        _ => None,
+    }
 }
 
 /// Reads the model's answer text: a JSON object, maybe in a code fence or
@@ -29,6 +41,7 @@ pub fn read_answer(content: &str) -> Result<Answer, CallError> {
         line: wire.line,
         quote: wire.quote,
         reason: wire.reason,
+        piece: piece_number(wire.piece.as_ref()),
     })
 }
 

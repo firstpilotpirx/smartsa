@@ -104,6 +104,7 @@ impl LlmClient for FakeModel {
                         .unwrap_or_else(|| VIOLATION_QUOTE.to_owned()),
                 ),
                 reason: Some(format!("answer {number}")),
+                piece: None,
             }),
             Reply::NoViolation => Ok(Answer::default()),
             Reply::Unreadable => Err(CallError::Unreadable),

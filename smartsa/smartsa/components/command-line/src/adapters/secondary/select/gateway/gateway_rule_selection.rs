@@ -89,5 +89,6 @@ fn pair(view: PairView) -> Pair {
         rule_id: view.rule_id,
         rule_name: view.rule_name,
         votes: view.votes,
+        pairing: None,
     }
 }

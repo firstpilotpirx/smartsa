@@ -9,6 +9,7 @@ votes: 3
 quote_required: true
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     The method changes or deletes a resource by an identifier that comes
@@ -30,6 +31,7 @@ language_sets:
     name_regex: '^(update|delete|remove|cancel|change|edit|set)[A-Z]'
     body_regex: null
     skip_if_regex: '@PreAuthorize|@Secured|@RolesAllowed|@UseGuards'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -54,6 +56,7 @@ language_sets:
     name_regex: '^(update|delete|remove|cancel|change|edit)_'
     body_regex: null
     skip_if_regex: '@permission_required|@requires_permission|Depends\(require_'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -78,6 +81,7 @@ language_sets:
     name_regex: '^(Update|Delete|Remove|Cancel|Change|Edit|Set|update|delete|remove|cancel|change|edit|set)[A-Z]'
     body_regex: null
     skip_if_regex: '\b(requirePermission|RequirePermission|authorize|Authorize|checkAccess|CheckAccess)\s*\('
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -111,6 +115,7 @@ language_sets:
     name_regex: '^(update|delete|remove|cancel|change|edit|set)_'
     body_regex: null
     skip_if_regex: '\b(require_permission|authorize|check_access)\s*\('
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

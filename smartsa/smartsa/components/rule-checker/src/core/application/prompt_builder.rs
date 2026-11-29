@@ -1,13 +1,15 @@
-//! The prompt for one pair, built from the shared prompt template.
+//! The prompt for one pair, built from the shared prompt template, the
+//! change prompt template or the pair prompt template.
 
 use super::json_text::json_string;
+use crate::core::domain::check_pair::CheckPair;
 use crate::core::domain::example::{Example, Verdict};
 use crate::core::domain::piece_input::PieceInput;
 use crate::core::domain::prompt::Prompt;
 use crate::core::domain::rule_input::RuleInput;
 
 /// The placeholders the template may name; any other braces stay as they are.
-const PLACEHOLDERS: [&str; 15] = [
+const PLACEHOLDERS: [&str; 20] = [
     "{name}",
     "{question}",
     "{violation_if}",
@@ -23,28 +25,39 @@ const PLACEHOLDERS: [&str; 15] = [
     "{scope}",
     "{lines}",
     "{changed_lines}",
+    "{pair_path}",
+    "{pair_lines}",
+    "{pair_function}",
+    "{pair_signature}",
+    "{pair_code}",
 ];
 
 /// The placeholders only the change prompt template may name, besides the
 /// shared ones.
 const CHANGE_PLACEHOLDERS: [&str; 3] = ["{before}", "{after}", "{message}"];
 
-/// Fills the known placeholders of the prompt template.
+/// Fills the known placeholders of the prompt template, of the change prompt
+/// template for a change piece, or of the pair prompt template for a pair
+/// with a pair piece.
 #[derive(Debug, Clone)]
 pub struct PromptBuilder {
     template: String,
     /// The template of a change piece.
     change_template: String,
+    /// The template of a pair with a pair piece.
+    pair_template: String,
 }
 
 impl PromptBuilder {
-    /// A builder whose change template is the shared template until
-    /// [`Self::with_change`] sets its own.
+    /// A builder whose change and pair templates are the shared template
+    /// until [`Self::with_change`] and [`Self::with_pair_template`] set
+    /// their own.
     #[must_use]
     pub fn new(template: &str) -> Self {
         Self {
             template: template.to_owned(),
             change_template: template.to_owned(),
+            pair_template: template.to_owned(),
         }
     }
 
@@ -55,6 +68,30 @@ impl PromptBuilder {
         self
     }
 
+    /// The same builder with `pair_template` for a pair with a pair piece.
+    #[must_use]
+    pub fn with_pair_template(self, pair_template: &str) -> Self {
+        Self {
+            pair_template: pair_template.to_owned(),
+            ..self
+        }
+    }
+
+    /// The prompt of `pair`: from the pair template when it has a pair
+    /// piece, else as [`Self::build`] builds it.
+    #[must_use]
+    pub fn build_pair(&self, pair: &CheckPair) -> Prompt {
+        let Some(other) = pair.pair.as_ref() else {
+            return self.build(&pair.piece, &pair.rule);
+        };
+        fill(
+            &self.pair_template,
+            pair.piece.text.len() + other.text.len(),
+            find_shared,
+            |name| value(name, &pair.piece, Some(other), &pair.rule),
+        )
+    }
+
     /// The prompt for `piece` checked against `rule`, in one pass over the
     /// template: a filled value is never searched for placeholders again.
     /// A change piece is built from the change template.
@@ -63,12 +100,9 @@ impl PromptBuilder {
         if piece.is_change {
             return self.build_change(piece, rule);
         }
-        fill(
-            &self.template,
-            piece.text.len(),
-            |tail| PLACEHOLDERS.into_iter().find(|name| tail.starts_with(name)),
-            |name| value(name, piece, rule),
-        )
+        fill(&self.template, piece.text.len(), find_shared, |name| {
+            value(name, piece, None, rule)
+        })
     }
 
     /// The prompt of a change piece from the change template: the shared
@@ -114,12 +148,17 @@ fn fill(
     Prompt::new(out)
 }
 
+/// The shared placeholder at the start of `tail`, if any.
+fn find_shared(tail: &str) -> Option<&'static str> {
+    PLACEHOLDERS.into_iter().find(|name| tail.starts_with(name))
+}
+
 fn change_value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
     match placeholder {
         "{before}" => before(piece),
         "{after}" => code(piece),
         "{message}" => piece.message.clone().unwrap_or_default(),
-        _ => value(placeholder, piece, rule),
+        _ => value(placeholder, piece, None, rule),
     }
 }
 
@@ -132,13 +171,28 @@ fn before(piece: &PieceInput) -> String {
     numbered(text, first, last, |_| false)
 }
 
-fn value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+fn value(
+    placeholder: &str,
+    piece: &PieceInput,
+    pair: Option<&PieceInput>,
+    rule: &RuleInput,
+) -> String {
+    if let Some(field) = placeholder.strip_prefix("{pair_") {
+        return pair.map_or_else(String::new, |pair| piece_value(&format!("{{{field}"), pair));
+    }
     match placeholder {
         "{name}" => rule.name.clone(),
         "{question}" => rule.question.clone(),
         "{violation_if}" => list(&rule.violation_if),
         "{not_violation}" => list(&rule.not_violation),
         "{examples}" => examples(&rule.examples),
+        _ => piece_value(placeholder, piece),
+    }
+}
+
+/// The value of a piece placeholder (`{path}`, `{code}` ...) for `piece`.
+fn piece_value(placeholder: &str, piece: &PieceInput) -> String {
+    match placeholder {
         "{language}" => piece.language.clone(),
         "{path}" => piece.path.clone(),
         "{package}" => piece.package.clone(),

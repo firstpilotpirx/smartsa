@@ -26,6 +26,43 @@ impl CodeCutting for GatewayCodeCutting {
             .filter_map(piece)
             .collect()
     }
+
+    fn pair_candidates(
+        &self,
+        path: &str,
+        language: &str,
+        patterns: Option<Vec<String>>,
+    ) -> Vec<String> {
+        self.gateway
+            .pair_candidates(path, language, patterns.as_deref())
+    }
+
+    fn tested_piece(&self, test: &Piece, file: &ChangedFile) -> Option<Piece> {
+        self.gateway
+            .tested_piece(&piece_view(test), &source_file(file))
+            .and_then(piece)
+    }
+}
+
+/// The view of a piece the command line already holds.
+fn piece_view(piece: &Piece) -> PieceView {
+    PieceView {
+        path: piece.path.clone(),
+        language: piece.language.clone(),
+        scope: piece.scope.as_str().to_owned(),
+        name: piece.name.clone(),
+        text: piece.text.clone(),
+        first_line: piece.first_line,
+        last_line: piece.last_line,
+        changed_lines: piece.changed_lines.clone(),
+        package: piece.facts.package.clone(),
+        class: piece.facts.class.clone(),
+        function: piece.facts.function.clone(),
+        signature: piece.facts.signature.clone(),
+        place: piece.facts.place.clone(),
+        before: None,
+        message: piece.message.clone(),
+    }
 }
 
 fn source_file(file: &ChangedFile) -> SourceFile {

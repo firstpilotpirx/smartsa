@@ -1,0 +1,184 @@
+# T17. The test calls its method but never checks what the method returns or does.
+#      A two-file rule: the model gets the test and the method it tests.
+id: T17
+name: Test does not check its method's result
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: tested_code
+prompt:
+  question: >
+    Piece 1 is a test and piece 2 is the method it tests.
+    Does the test check what the tested method returns or does?
+    Quote the line of the test that calls the tested method without checking its result.
+  violation_if:
+    - the test calls the tested method but never asserts on the value it returns
+    - the tested method changes state and the test never checks that change
+    - the test only prints or logs the result of the tested method
+  not_violation:
+    - the test asserts the value the tested method returns
+    - the tested method returns nothing and the test checks its effect
+    - the test checks that the tested method throws or returns a specific error
+    - the test is a helper or setup step of other tests
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@Test'
+    skip_if_regex: '@Disabled|@Ignore'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          public long shippingCost(Parcel parcel) {
+              return parcel.weightGrams() * RATE_PER_GRAM;
+          }
+
+          @Test
+          void shippingCostGrowsWithWeight() {
+              Parcel parcel = new Parcel(500);
+              tariff.shippingCost(parcel);
+          }
+        quote: 'tariff.shippingCost(parcel);'
+        reason: The test calls shippingCost but never checks the cost it returns.
+      - verdict: ok
+        code: |
+          public long shippingCost(Parcel parcel) {
+              return parcel.weightGrams() * RATE_PER_GRAM;
+          }
+
+          @Test
+          void shippingCostGrowsWithWeight() {
+              Parcel parcel = new Parcel(500);
+              assertEquals(500 * RATE_PER_GRAM, tariff.shippingCost(parcel));
+          }
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: '^Test'
+    body_regex: null
+    skip_if_regex: '\bt\.Skip(f|Now)?\s*\('
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          func (t Tariff) ShippingCost(p Parcel) int64 {
+              return p.WeightGrams * t.RatePerGram
+          }
+
+          func TestShippingCostGrowsWithWeight(t *testing.T) {
+              tariff := Tariff{RatePerGram: 2}
+              tariff.ShippingCost(Parcel{WeightGrams: 500})
+          }
+        quote: 'tariff.ShippingCost(Parcel{WeightGrams: 500})'
+        reason: The test calls ShippingCost but never checks the cost it returns.
+      - verdict: ok
+        code: |
+          func (t Tariff) ShippingCost(p Parcel) int64 {
+              return p.WeightGrams * t.RatePerGram
+          }
+
+          func TestShippingCostGrowsWithWeight(t *testing.T) {
+              tariff := Tariff{RatePerGram: 2}
+              if got := tariff.ShippingCost(Parcel{WeightGrams: 500}); got != 1000 {
+                  t.Errorf("cost = %d, want 1000", got)
+              }
+          }
+        quote: null
+        reason: null
+  - languages: [python]
+    paths: null
+    name_regex: '^test'
+    body_regex: null
+    skip_if_regex: '@pytest\.mark\.skip|@unittest\.skip'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          def shipping_cost(parcel, rate_per_gram):
+              return parcel.weight_grams * rate_per_gram
+
+          def test_shipping_cost_grows_with_weight():
+              parcel = Parcel(weight_grams=500)
+              shipping_cost(parcel, 2)
+        quote: 'shipping_cost(parcel, 2)'
+        reason: The test calls shipping_cost but never checks the cost it returns.
+      - verdict: ok
+        code: |
+          def shipping_cost(parcel, rate_per_gram):
+              return parcel.weight_grams * rate_per_gram
+
+          def test_shipping_cost_grows_with_weight():
+              parcel = Parcel(weight_grams=500)
+              assert shipping_cost(parcel, 2) == 1000
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '#\[(tokio::)?test\]'
+    skip_if_regex: '#\[ignore\b'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          pub fn shipping_cost(parcel: &Parcel, rate_per_gram: u64) -> u64 {
+              parcel.weight_grams * rate_per_gram
+          }
+
+          #[test]
+          fn shipping_cost_grows_with_weight() {
+              let parcel = Parcel { weight_grams: 500 };
+              shipping_cost(&parcel, 2);
+          }
+        quote: 'shipping_cost(&parcel, 2);'
+        reason: The test calls shipping_cost but never checks the cost it returns.
+      - verdict: ok
+        code: |
+          pub fn shipping_cost(parcel: &Parcel, rate_per_gram: u64) -> u64 {
+              parcel.weight_grams * rate_per_gram
+          }
+
+          #[test]
+          fn shipping_cost_grows_with_weight() {
+              let parcel = Parcel { weight_grams: 500 };
+              assert_eq!(shipping_cost(&parcel, 2), 1000);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript]
+    paths: ["**/*.test.ts", "**/*.spec.ts", "**/*.test.tsx", "**/*.spec.tsx"]
+    name_regex: null
+    body_regex: null
+    skip_if_regex: '\.skip\('
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          export function shippingCost(parcel: Parcel, ratePerGram: number): number {
+            return parcel.weightGrams * ratePerGram;
+          }
+
+          it("grows the shipping cost with the weight", () => {
+            const parcel = { weightGrams: 500 };
+            shippingCost(parcel, 2);
+          });
+        quote: 'shippingCost(parcel, 2);'
+        reason: The test calls shippingCost but never checks the cost it returns.
+      - verdict: ok
+        code: |
+          export function shippingCost(parcel: Parcel, ratePerGram: number): number {
+            return parcel.weightGrams * ratePerGram;
+          }
+
+          it("grows the shipping cost with the weight", () => {
+            const parcel = { weightGrams: 500 };
+            expect(shippingCost(parcel, 2)).toBe(1000);
+          });
+        quote: null
+        reason: null

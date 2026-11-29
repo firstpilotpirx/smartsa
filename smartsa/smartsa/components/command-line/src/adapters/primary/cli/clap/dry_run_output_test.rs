@@ -1,5 +1,8 @@
 use super::dry_run_text;
-use crate::core::domain::dry_run_listing::{DryRunListing, ListedFile, ListedPair, ListingCounts};
+use crate::core::domain::dry_run_listing::{
+    DryRunListing, ListedFile, ListedPair, ListedPairing, ListingCounts,
+};
+use crate::core::domain::pairing::NoPair;
 use crate::core::domain::scope::Scope;
 
 fn pair(range: &str, scope: Scope, name: &str, rule_id: &str, rule_name: &str) -> ListedPair {
@@ -9,6 +12,103 @@ fn pair(range: &str, scope: Scope, name: &str, rule_id: &str, rule_name: &str) -
         name: name.to_owned(),
         rule_id: rule_id.to_owned(),
         rule_name: rule_name.to_owned(),
+        pairing: None,
+    }
+}
+
+/// The mock's listing of one two-file pair with its pair and two with none.
+fn two_file_listing() -> DryRunListing {
+    let rule = "Test does not check its method's result";
+    let with = |range: &str, name: &str, pairing: ListedPairing| ListedPair {
+        pairing: Some(pairing),
+        ..pair(range, Scope::Method, name, "T17", rule)
+    };
+    DryRunListing {
+        mode: "every file".to_owned(),
+        files: vec![
+            ListedFile {
+                path: "billing/invoice_test.go".to_owned(),
+                pairs: vec![
+                    with(
+                        "12-16",
+                        "TestTotalAddsTax",
+                        ListedPairing::Pair {
+                            path: "billing/invoice.go".to_owned(),
+                            range: "22-30".to_owned(),
+                            name: "Total".to_owned(),
+                        },
+                    ),
+                    with(
+                        "18-21",
+                        "TestRound",
+                        ListedPairing::Missing(NoPair::NoTestedMethod),
+                    ),
+                ],
+            },
+            ListedFile {
+                path: "report/csv_test.go".to_owned(),
+                pairs: vec![with(
+                    "5-9",
+                    "TestWriteHeader",
+                    ListedPairing::Missing(NoPair::NoPairFile),
+                )],
+            },
+        ],
+        counts: ListingCounts {
+            pairs: 1,
+            model_calls: 1,
+            pieces: 9,
+            files: 4,
+        },
+    }
+}
+
+#[test]
+fn the_pair_line_follows_the_pair() {
+    let text = dry_run_text(&two_file_listing(), false);
+    let lines: Vec<&str> = text.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| line.contains("TestTotalAddsTax"))
+        .unwrap_or_else(|| panic!("no test line in:\n{text}"));
+    assert_eq!(
+        lines.get(at + 1).copied(),
+        Some("     ↳ pair billing/invoice.go  22-30  Total"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_pair_with_no_pair_piece_ends_with_the_mark() {
+    let text = dry_run_text(&two_file_listing(), false);
+    let round = text
+        .lines()
+        .find(|line| line.contains("TestRound"))
+        .unwrap_or_else(|| panic!("no TestRound line in:\n{text}"));
+    assert!(
+        round.ends_with("Test does not check its method's result  (no pair: no tested method)"),
+        "{round:?}"
+    );
+    let header = text
+        .lines()
+        .find(|line| line.contains("TestWriteHeader"))
+        .unwrap_or_else(|| panic!("no TestWriteHeader line in:\n{text}"));
+    assert!(header.ends_with("  (no pair: no pair file)"), "{header:?}");
+    assert_eq!(
+        text.lines().filter(|line| line.contains('↳')).count(),
+        1,
+        "a pair with no pair piece has no pair line:\n{text}"
+    );
+}
+
+#[test]
+fn the_pair_line_and_the_mark_are_dim_with_colour() {
+    let text = dry_run_text(&two_file_listing(), true);
+    for part in [
+        "\u{1b}[2m↳ pair billing/invoice.go  22-30  Total\u{1b}[0m",
+        "\u{1b}[2m  (no pair: no pair file)\u{1b}[0m",
+    ] {
+        assert!(text.contains(part), "no {part:?} in {text:?}");
     }
 }
 

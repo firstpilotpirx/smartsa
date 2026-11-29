@@ -14,6 +14,7 @@ use crate::core::domain::fail_on::FailOn;
 use crate::core::domain::key_path::KeyPath;
 use crate::core::domain::language_set::LanguageSet;
 use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::pair_kind::PairKind;
 use crate::core::domain::rule::Rule;
 use crate::core::domain::rule_prompt::RulePrompt;
 use crate::core::domain::scope::Scope;
@@ -162,6 +163,7 @@ fn to_config(dto: ConfigDto) -> Result<Config, DecodeError> {
         settings: to_settings(dto.settings)?,
         prompt_template: dto.prompt_template,
         change_prompt_template: dto.change_prompt_template,
+        pair_prompt_template: dto.pair_prompt_template,
         rules: Vec::new(),
     })
 }
@@ -223,6 +225,10 @@ fn to_rule(dto: RuleDto, key: &KeyPath) -> Result<Rule, DecodeError> {
         quote_required: dto.quote_required,
         callee_signatures: dto.callee_signatures,
         needs_message: dto.needs_message,
+        pair: dto
+            .pair
+            .map(|text| pick(&text, &key.key("pair"), PairKind::parse, PairKind::allowed))
+            .transpose()?,
         prompt: to_prompt(dto.prompt),
         language_sets: dto
             .language_sets
@@ -249,6 +255,7 @@ fn to_language_set(dto: LanguageSetDto, key: &KeyPath) -> Result<LanguageSet, De
         name_regex: dto.name_regex,
         body_regex: dto.body_regex,
         skip_if_regex: dto.skip_if_regex,
+        pair_paths: dto.pair_paths,
         examples: dto
             .examples
             .into_iter()

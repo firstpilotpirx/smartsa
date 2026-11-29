@@ -140,6 +140,20 @@ Feature: Settings
       Then the run fails with exit code 2
       And the error output names the rule P01 and java
 
+    Scenario: A two-file rule of another scope fails
+      Given a rule file of the rule P01 that pairs tested code and has the file scope
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the rule file, the pair field and the method scope
+
+    Scenario: Pair paths in a one-piece rule fail
+      Given a rule file of the rule P01 with no pair and a language set with pair paths
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the rule file and the pair paths field
+
     Scenario: A rule file with no needs-message field fails
       Given a rule file of the rule P01 written for an earlier version, with no needs-message field
       And a settings file that names it as a rule path
@@ -210,6 +224,18 @@ Feature: Settings
       When the user asks for the merged settings
       Then the output shows the change prompt template from the settings file
       And the output shows the prompt template from the default
+
+  Rule: Built-in pair prompt template
+
+    Scenario: The built-in pair prompt template is used
+      Given a settings file with no pair prompt template
+      When the user asks for the merged settings
+      Then the output shows the pair prompt template from the default
+
+    Scenario: The settings file replaces the pair prompt template
+      Given a settings file with its own pair prompt template
+      When the user asks for the merged settings
+      Then the output shows that pair prompt template from the settings file
 
   Rule: The API key comes only from the environment
 

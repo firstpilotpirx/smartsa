@@ -9,6 +9,7 @@ votes: 1
 quote_required: false
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     Does the test check the result of the behavior named in the test name?
@@ -30,6 +31,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: '@Disabled|@Ignore|\.skip\('
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -58,6 +60,7 @@ language_sets:
     name_regex: '^test_'
     body_regex: null
     skip_if_regex: '@pytest\.mark\.skip|@unittest\.skip'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -80,6 +83,7 @@ language_sets:
     name_regex: '^Test'
     body_regex: null
     skip_if_regex: '\bt\.Skip(f|Now)?\s*\('
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -108,6 +112,7 @@ language_sets:
     name_regex: null
     body_regex: '#\[(tokio::)?test\]'
     skip_if_regex: '#\[ignore\b'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

@@ -25,6 +25,7 @@ fn input() -> ReportInput {
             place: String::new(),
             quote: "count = 0;".to_owned(),
             reason: "the check resets the counter".to_owned(),
+            pair: None,
         }],
         calls: 2,
         duration: Duration::from_secs(3),

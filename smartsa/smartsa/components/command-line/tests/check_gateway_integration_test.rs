@@ -118,6 +118,7 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
                 ..RuleFilter::default()
             },
             examples: Vec::new(),
+            pair: None,
         }],
     }
 }

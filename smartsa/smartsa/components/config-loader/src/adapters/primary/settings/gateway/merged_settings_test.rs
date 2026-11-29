@@ -47,6 +47,7 @@ fn the_cache_view_holds_the_switch_and_the_folder() {
 fn the_template_the_changed_lines_switch_and_the_model_are_read() {
     let merged = merged();
     assert_eq!(merged.prompt_template(), "RULE: {name}\n");
+    assert_eq!(merged.pair_prompt_template(), "PAIR: {name}\n");
     assert!(merged.only_changed_lines());
     assert_eq!(merged.model(), "fake-model:1b");
 }

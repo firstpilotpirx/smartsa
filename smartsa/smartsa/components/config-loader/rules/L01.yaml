@@ -8,6 +8,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     Does the text of the error message match the condition
@@ -25,6 +26,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(throw|raise)\b'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -51,6 +53,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(errors\.New|fmt\.Errorf|panic)\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -79,6 +82,7 @@ language_sets:
     name_regex: null
     body_regex: '\bErr\s*\(|\b(bail|anyhow|panic)!'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

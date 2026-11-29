@@ -11,6 +11,8 @@ pub struct Config {
     pub prompt_template: String,
     /// The template of the prompt for a change piece.
     pub change_prompt_template: String,
+    /// The prompt template of a two-file rule's pair.
+    pub pair_prompt_template: String,
     pub rules: Vec<Rule>,
 }
 

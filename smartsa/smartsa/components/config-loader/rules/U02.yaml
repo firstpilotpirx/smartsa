@@ -8,6 +8,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     Use the names of variables, methods and constants to work out the unit
@@ -27,6 +28,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -49,6 +51,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i:millis|seconds|secs|minutes|hours|timeout|delay|ttl|bytes)|[a-z](Ms|Kb|Mb)\b|time\.(Millisecond|Second|Minute|Hour)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -71,6 +74,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

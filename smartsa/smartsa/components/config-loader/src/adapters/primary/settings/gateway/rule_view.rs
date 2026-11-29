@@ -30,6 +30,8 @@ pub struct LanguageSetView {
     pub name_regex: Option<String>,
     pub body_regex: Option<String>,
     pub skip_if_regex: Option<String>,
+    /// Pair path patterns of a two-file rule; `None` uses the built-in candidates.
+    pub pair_paths: Option<Vec<String>>,
     pub examples: Vec<ExampleView>,
 }
 
@@ -57,6 +59,8 @@ pub struct RuleView {
     pub quote_required: bool,
     /// The rule is paired only with a piece that has a commit message.
     pub needs_message: bool,
+    /// The pair kind as the rule file writes it (`tested_code`); `None` is a one-piece rule.
+    pub pair: Option<String>,
     pub prompt: RulePromptView,
     pub language_sets: Vec<LanguageSetView>,
 }
@@ -99,6 +103,7 @@ impl From<&LanguageSet> for LanguageSetView {
             name_regex: set.name_regex.clone(),
             body_regex: set.body_regex.clone(),
             skip_if_regex: set.skip_if_regex.clone(),
+            pair_paths: set.pair_paths.clone(),
             examples: set.examples.iter().map(ExampleView::from).collect(),
         }
     }
@@ -115,6 +120,7 @@ impl From<&Rule> for RuleView {
             votes: rule.votes,
             quote_required: rule.quote_required,
             needs_message: rule.needs_message,
+            pair: rule.pair.map(|kind| kind.as_str().to_owned()),
             prompt: RulePromptView::from(&rule.prompt),
             language_sets: rule
                 .language_sets

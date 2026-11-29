@@ -9,7 +9,8 @@ use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairCheck
 use crate::core::application::run_failure::RunFailure;
 use crate::core::domain::call_line::{CallKind, CallLine};
 use crate::core::domain::check_item::CheckItem;
-use crate::core::domain::finding::Finding as RunFinding;
+use crate::core::domain::finding::{Finding as RunFinding, FindingPair};
+use crate::core::domain::piece::Piece;
 use crate::core::domain::rule_example::RuleExample;
 use crate::core::domain::scope::Scope;
 
@@ -65,33 +66,37 @@ fn request(input: &CheckInput) -> CheckRequest {
         },
         template: config.prompt_template.clone(),
         change_template: config.change_prompt_template.clone(),
+        pair_template: config.pair_prompt_template.clone(),
         only_changed_lines: config.only_changed_lines,
         pairs: input.items.iter().map(pair).collect(),
     }
 }
 
+fn piece_input(piece: &Piece) -> PieceInput {
+    PieceInput {
+        path: piece.path.clone(),
+        language: piece.language.clone(),
+        package: piece.facts.package.clone(),
+        class: piece.facts.class.clone(),
+        function: piece.facts.function.clone(),
+        signature: piece.facts.signature.clone(),
+        scope: piece.scope.as_str().to_owned(),
+        place: piece.facts.place.clone(),
+        text: piece.text.clone(),
+        first_line: piece.first_line,
+        last_line: piece.last_line,
+        changed_lines: piece.changed_lines.clone(),
+        before: piece.before.as_ref().map(|before| before.text.clone()),
+        before_first_line: piece.before.as_ref().map_or(0, |before| before.first_line),
+        message: piece.message.clone(),
+        is_change: piece.scope == Scope::Change,
+    }
+}
+
 fn pair(item: &CheckItem) -> CheckPair {
-    let piece = &item.piece;
     let rule = &item.rule;
     CheckPair {
-        piece: PieceInput {
-            path: piece.path.clone(),
-            language: piece.language.clone(),
-            package: piece.facts.package.clone(),
-            class: piece.facts.class.clone(),
-            function: piece.facts.function.clone(),
-            signature: piece.facts.signature.clone(),
-            scope: piece.scope.as_str().to_owned(),
-            place: piece.facts.place.clone(),
-            text: piece.text.clone(),
-            first_line: piece.first_line,
-            last_line: piece.last_line,
-            changed_lines: piece.changed_lines.clone(),
-            before: piece.before.as_ref().map(|before| before.text.clone()),
-            before_first_line: piece.before.as_ref().map_or(0, |before| before.first_line),
-            message: piece.message.clone(),
-            is_change: piece.scope == Scope::Change,
-        },
+        piece: piece_input(&item.piece),
         rule: RuleInput {
             id: rule.id.clone(),
             name: rule.name.clone(),
@@ -103,6 +108,7 @@ fn pair(item: &CheckItem) -> CheckPair {
             not_violation: rule.prompt.not_violation.clone(),
             examples: item.examples.iter().map(example).collect(),
         },
+        pair: item.pair.as_ref().map(piece_input),
     }
 }
 
@@ -146,6 +152,11 @@ fn finding(finding: Finding) -> RunFinding {
         place: finding.place,
         quote: finding.quote,
         reason: finding.reason,
+        pair: finding.pair.map(|place| FindingPair {
+            path: place.path,
+            line: place.line,
+            name: place.name,
+        }),
     }
 }
 

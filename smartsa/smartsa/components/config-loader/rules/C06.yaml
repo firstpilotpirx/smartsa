@@ -8,6 +8,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     Does the method contain two similar lines or two similar blocks
@@ -26,6 +27,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -50,6 +52,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -74,6 +77,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

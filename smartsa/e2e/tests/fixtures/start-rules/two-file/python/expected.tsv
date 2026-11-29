@@ -1,0 +1,3 @@
+# kind	rule	file	piece	line	quote	pair file	pair name
+planted	T17	billing/tests/test_invoice.py	test_gross_total_adds_tax	6	print("gross total computed", result)	billing/invoice.py	gross_total
+near	T17	billing/tests/test_invoice.py	test_gross_total_without_tax_is_net			billing/invoice.py	gross_total

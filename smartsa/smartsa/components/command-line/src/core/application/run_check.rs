@@ -1,9 +1,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use super::check_items::check_items;
+use super::check_items::{check_items, skip_notes};
 use super::check_run::CheckRun;
 use super::pair_checking::{CheckInput, CheckOutput};
+use super::pair_up::{PairSources, pair_up};
 use super::reporting::ReportInput;
 use super::rule_choice::RuleChoice;
 use super::run_command::RunCommand;
@@ -98,7 +99,8 @@ fn with_no_rule_note(mut outcome: RunOutcome, view: &dyn SettingsView) -> RunOut
 }
 
 impl RunCheck {
-    /// Settings → mode → changed code → pieces → pairs.
+    /// Settings → mode → changed code → pieces → pairs → the pair pieces
+    /// of two-file rules.
     fn select(
         &self,
         command: &RunCommand,
@@ -120,7 +122,20 @@ impl RunCheck {
             rules: rules.clone(),
             lines: view.lines(),
         };
-        let pairs = self.ports.selection.select(&choice, &pieces)?;
+        let selected = self.ports.selection.select(&choice, &pieces)?;
+        let sources = PairSources {
+            cwd: &command.cwd,
+            mode: &mode,
+            files: &files,
+            pieces: &pieces,
+            rules: &rules,
+        };
+        let pairs = pair_up(
+            selected,
+            &sources,
+            self.ports.cutting.as_ref(),
+            self.ports.pair_files.as_ref(),
+        );
         Ok(Selected {
             mode,
             files,
@@ -183,7 +198,13 @@ impl RunCheck {
             calls_made: output.calls_made,
         };
         let written = self.ports.reporting.write(&report)?;
+        let notes = if command.verbose {
+            skip_notes(&selected.pieces, &selected.pairs)
+        } else {
+            Vec::new()
+        };
         Ok(RunOutcome {
+            notes,
             exit: if written.fails {
                 ExitCode::Findings
             } else {

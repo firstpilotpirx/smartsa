@@ -1,20 +1,24 @@
+use std::path::Path;
+
 use super::changed_file_view::ChangedFileView;
 use super::diff_error::DiffError;
 use super::diff_mode_spec::DiffModeSpec;
 use super::diff_request::DiffRequest;
 use crate::core::application::read_changes::ReadChanges;
+use crate::core::application::read_worktree_file::ReadWorktreeFile;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::diff_mode::DiffMode;
 
 /// The diff reader as other components call it.
 pub struct DiffGateway {
     changes: ReadChanges,
+    worktree: ReadWorktreeFile,
 }
 
 impl DiffGateway {
     #[must_use]
-    pub fn new(changes: ReadChanges) -> Self {
-        Self { changes }
+    pub fn new(changes: ReadChanges, worktree: ReadWorktreeFile) -> Self {
+        Self { changes, worktree }
     }
 
     /// The changed files of the request's mode, by path.
@@ -28,6 +32,14 @@ impl DiffGateway {
             self.changes
                 .read(&request.cwd, &mode(&request.mode), &request.exclude_paths)?;
         Ok(files.into_iter().map(view).collect())
+    }
+
+    /// The working-tree text of `path`: under the git top level of `cwd` in
+    /// a git mode, under `cwd` itself with a ready diff (`git` false, no git
+    /// run); `None` for a missing or non-UTF-8 file.
+    #[must_use]
+    pub fn worktree_file(&self, cwd: &Path, path: &str, git: bool) -> Option<String> {
+        self.worktree.read(cwd, path, git)
     }
 }
 

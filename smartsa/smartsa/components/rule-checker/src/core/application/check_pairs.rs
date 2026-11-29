@@ -25,6 +25,8 @@ pub struct CheckSettings {
     pub template: String,
     /// The change prompt template, for change pieces.
     pub change_template: String,
+    /// The pair prompt template, for a pair with a pair piece.
+    pub pair_template: String,
     pub model: String,
     /// The temperature as the settings wrote it.
     pub temperature: String,
@@ -98,11 +100,13 @@ pub async fn check_pairs<L: LlmClient, C: VerdictCache, K: Clock>(
     pairs: &[CheckPair],
     step: &mut dyn FnMut(&str, &str),
 ) -> Result<CheckOutcome, CheckFailure> {
-    let builder = PromptBuilder::new(&settings.template).with_change(&settings.change_template);
+    let builder = PromptBuilder::new(&settings.template)
+        .with_change(&settings.change_template)
+        .with_pair_template(&settings.pair_template);
     let asks: Vec<(Prompt, CacheKey)> = pairs
         .iter()
         .map(|pair| {
-            let prompt = builder.build(&pair.piece, &pair.rule);
+            let prompt = builder.build_pair(pair);
             let key = CacheKey::new(
                 prompt.as_str(),
                 &settings.model,

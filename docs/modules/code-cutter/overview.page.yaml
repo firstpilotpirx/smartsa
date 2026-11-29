@@ -15,7 +15,7 @@ blocks:
           title: L4 Code — Code cutter
           caption: "The main types, traits and functions of Code cutter, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: gw, at: [0, 0], name: "CutGateway", stereotype: "struct · primary adapter", methods: ["+ cut(files: &[SourceFile]): Vec<PieceView>"]}
+            - {id: gw, at: [0, 0], name: "CutGateway", stereotype: "struct · primary adapter", methods: ["+ cut(files: &[SourceFile]): Vec<PieceView>", "+ pair_candidates(path: &str, language: &str, patterns: Option<&[String]>): Vec<String>", "+ tested_piece(test: &PieceView, file: &SourceFile): Option<PieceView>"]}
             - {id: cc, at: [0, 1], name: "CutPieces", stereotype: "struct · use case", methods: ["+ cut(files: &[ChangedFile]): Vec<Piece>"]}
             - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool", "+ before_text: Option<String>", "+ message: Option<String>"]}
             - {id: pa, at: [1, 1], name: "UnitParser", stereotype: "trait · port", methods: ["+ units(language: Language, text: &str): Vec<CodeUnit>"]}

@@ -33,6 +33,8 @@ const DEFAULTED_SETTINGS: &str = "settings:
 const DEFAULTED_TEMPLATE: &str = "prompt_template: \"RULE: {name}\\n\"\n";
 /// The change prompt template the defaults layer gives when the file has none.
 const DEFAULTED_CHANGE_TEMPLATE: &str = "change_prompt_template: \"BEFORE: {before}\\n\"\n";
+/// The pair prompt template the defaults layer gives when the file has none.
+const DEFAULTED_PAIR_TEMPLATE: &str = "pair_prompt_template: \"PAIR: {name}\\n\"\n";
 
 /// Reads the text the way the loader hands it on: flattened and rebuilt.
 /// The outer error is a fixture that does not read; the inner one is the decoder's answer.
@@ -42,11 +44,17 @@ fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
     } else {
         text.replacen("settings:\n", DEFAULTED_SETTINGS, 1)
     };
-    if !merged.contains("\nprompt_template:") {
+    if !merged
+        .lines()
+        .any(|line| line.starts_with("prompt_template:"))
+    {
         merged.push_str(DEFAULTED_TEMPLATE);
     }
     if !merged.contains("change_prompt_template:") {
         merged.push_str(DEFAULTED_CHANGE_TEMPLATE);
+    }
+    if !merged.contains("pair_prompt_template:") {
+        merged.push_str(DEFAULTED_PAIR_TEMPLATE);
     }
     let tree = parse_yaml(&merged)?;
     Ok(SerdeDecoder::new().decode(&Value::unflatten(&tree.flatten())))

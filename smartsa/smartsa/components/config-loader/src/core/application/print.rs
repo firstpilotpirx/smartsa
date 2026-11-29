@@ -8,7 +8,7 @@ const MIN_GAP: usize = 2;
 
 /// The settings keys in the example file's order; `llm_api_key` is the line
 /// of the API key, printed after `llm_api_key_env`.
-const SETTINGS_ORDER: [&str; 20] = [
+const SETTINGS_ORDER: [&str; 21] = [
     "model",
     "temperature",
     "exclude_paths",
@@ -29,10 +29,11 @@ const SETTINGS_ORDER: [&str; 20] = [
     "rules",
     "prompt_template",
     CHANGE_PROMPT_TEMPLATE,
+    PAIR_PROMPT_TEMPLATE,
 ];
 
 /// The rule fields in the rule file's order.
-const RULE_ORDER: [&str; 10] = [
+const RULE_ORDER: [&str; 11] = [
     "name",
     "severity",
     "scope",
@@ -41,6 +42,7 @@ const RULE_ORDER: [&str; 10] = [
     "quote_required",
     "callee_signatures",
     "needs_message",
+    "pair",
     "prompt",
     "language_sets",
 ];
@@ -49,6 +51,7 @@ const API_KEY: &str = "llm_api_key";
 const SETTINGS: &str = "settings";
 const PROMPT_TEMPLATE: &str = "prompt_template";
 const CHANGE_PROMPT_TEMPLATE: &str = "change_prompt_template";
+const PAIR_PROMPT_TEMPLATE: &str = "pair_prompt_template";
 const RULES: &str = "rules";
 
 /// Characters that make YAML read a plain scalar as something else when it
@@ -62,7 +65,8 @@ const SPECIAL_START: &[char] = &[
 ///
 /// `mode:` first, then the settings in the example file's key order with the
 /// `llm_api_key` line after `settings.llm_api_key_env`, then
-/// `prompt_template` and `change_prompt_template`, then the rules in file order.
+/// `prompt_template`, `change_prompt_template` and `pair_prompt_template`,
+/// then the rules in file order.
 #[must_use]
 pub fn print_merged(
     mode_line: &str,
@@ -100,8 +104,13 @@ fn rank_of(key: &str) -> usize {
 fn top_rank(entry: &Entry) -> Option<usize> {
     match entry.key.segments() {
         [first, key, ..] if first == SETTINGS => Some(rank_of(key)),
-        [first, ..] if first == PROMPT_TEMPLATE => Some(rank_of(PROMPT_TEMPLATE)),
-        [first, ..] if first == CHANGE_PROMPT_TEMPLATE => Some(rank_of(CHANGE_PROMPT_TEMPLATE)),
+        [first, ..]
+            if first == PROMPT_TEMPLATE
+                || first == CHANGE_PROMPT_TEMPLATE
+                || first == PAIR_PROMPT_TEMPLATE =>
+        {
+            Some(rank_of(first))
+        }
         [first, ..] if first == RULES => None,
         _ => Some(SETTINGS_ORDER.len()),
     }

@@ -8,6 +8,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+pair: null
 prompt:
   question: >
     Does the behavior of the method match what its doc comment says?
@@ -26,6 +27,7 @@ language_sets:
     name_regex: null
     body_regex: '/\*\*'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -56,6 +58,7 @@ language_sets:
     name_regex: null
     body_regex: '"""'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -79,6 +82,7 @@ language_sets:
     name_regex: null
     body_regex: '(?m)^\s*//\s'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -109,6 +113,7 @@ language_sets:
     name_regex: null
     body_regex: '///'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

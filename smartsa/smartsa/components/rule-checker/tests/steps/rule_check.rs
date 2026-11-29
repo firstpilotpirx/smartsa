@@ -48,6 +48,7 @@ fn pairs_and_slow_model(world: &mut CheckWorld, count: usize) {
         .map(|i| CheckPair {
             piece: java_method(&format!("src/Login{i}.java")),
             rule: query_rule(),
+            pair: None,
         })
         .collect();
     world.model.yields = 5;
@@ -144,6 +145,7 @@ fn two_pairs_first_fails(world: &mut CheckWorld) {
     let second = CheckPair {
         piece: java_method("src/Login1.java"),
         rule: query_rule(),
+        pair: None,
     };
     world.pairs.push(second);
     let mut script = world.model.script.lock().unwrap();

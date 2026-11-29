@@ -82,10 +82,12 @@ impl CheckWorld {
             pairs: vec![CheckPair {
                 piece: java_method("src/Login.java"),
                 rule: query_rule(),
+                pair: None,
             }],
             settings: CheckSettings {
                 template: TEMPLATE.to_owned(),
                 change_template: CHANGE_TEMPLATE.to_owned(),
+                pair_template: TEMPLATE.to_owned(),
                 model: MODEL.to_owned(),
                 temperature: "0.1".to_owned(),
                 retries: 0,

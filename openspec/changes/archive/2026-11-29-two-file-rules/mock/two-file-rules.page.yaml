@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: smartsa two-file rules (mock)
+template: report
+sub: the report, dry run, verbose note and prompt of a two-file rule; invented values only
+blocks:
+  - kind: box
+    title: "Report: a two-file finding shows its pair"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.13.0 · every file · 4 files · 9 pieces · 1 rule · qwen2.5-coder-14b-instruct-mlx
+
+          billing/invoice_test.go
+            14:2   [error]  T17  Test does not check its method's result  in billing.TestTotalAddsTax
+                   inv.Total()
+                   → the test calls Total but never checks the sum it returns
+                   ↔ billing/invoice.go:22  Total
+      - kind: alert
+        tone: info
+        text: "The ↔ line is new and dim on a terminal. A finding of a one-piece rule keeps its three lines."
+  - kind: box
+    title: "Dry run: the pair line, and a test with no pair"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          Dry run · every file
+
+          billing/invoice_test.go
+            12-16   method  TestTotalAddsTax   T17  Test does not check its method's result
+              ↳ pair billing/invoice.go  22-30  Total
+            18-21   method  TestRound          T17  Test does not check its method's result  (no pair: no tested method)
+
+          report/csv_test.go
+            5-9     method  TestWriteHeader    T17  Test does not check its method's result  (no pair: no pair file)
+
+          1 pair · 1 model call · 9 pieces · 4 files
+  - kind: box
+    title: "Verbose run: a note for each test with no pair"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          note: T17 skipped billing/invoice_test.go:18 TestRound: no tested method
+          note: T17 skipped report/csv_test.go:5 TestWriteHeader: no pair file
+  - kind: box
+    title: "Pair prompt: two numbered pieces, the answer names its piece"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          PIECE 1 — THE TEST (go, billing/invoice_test.go, lines 12-16):
+            12 | func TestTotalAddsTax(t *testing.T) {
+            13 |     inv := Invoice{Net: 100, TaxRate: 0.2}
+            14 |     inv.Total()
+            15 |     t.Log("ok")
+            16 | }
+
+          PIECE 2 — THE TESTED METHOD (billing/invoice.go, lines 22-30, Total):
+          Signature: func (i Invoice) Total() float64
+            22 | func (i Invoice) Total() float64 {
+            ...
+            30 | }
+
+          Answer with JSON only, no text around it:
+          {"violation": true|false, "piece": 1|2, "line": number, "quote": "...", "reason": "..."}
+          - piece: 1 when the quote is from the test, 2 when it is from the tested method.
+          - line: the file line shown before the quoted line of that piece.

@@ -10,6 +10,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: true
+pair: null
 prompt:
   question: >
     Does the commit message describe what the code change really does
@@ -28,6 +29,7 @@ language_sets:
     name_regex: null
     body_regex: null
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

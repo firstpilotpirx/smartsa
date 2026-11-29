@@ -27,7 +27,7 @@ Current stage: PoC. Target stage: PoC.
 Scope: the 35 built-in Java rules, the removal of 4 start rules, their sample tests based on real open-source cases, and the real-model measurement on the samples.
 Acceptance bar: every rule reaches its 6 sample pieces and the stub report lists exactly its 3 planted pieces; the measurement table names, per rule, the found, missed and false findings on the samples with the real model.
 Out of scope: running smartsa on open-source projects; NP2 (needs the package piece of naming-on-every-change), N04F (not for Java), DD2 and DD5 (deferred on the board); the class move case of N13P (needs naming-on-every-change); new rules for other languages.
-Interface: CLI — the rule list and the findings of the report.
+Interface: none.
 
 ## Capabilities
 

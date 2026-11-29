@@ -5,6 +5,7 @@ use super::diff_error::DiffError;
 use super::diff_mode_spec::DiffModeSpec;
 use super::diff_request::DiffRequest;
 use crate::core::application::read_changes::ReadChanges;
+use crate::core::application::read_top_commit::ReadTopCommit;
 use crate::core::application::read_worktree_file::ReadWorktreeFile;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::diff_mode::DiffMode;
@@ -13,12 +14,29 @@ use crate::core::domain::diff_mode::DiffMode;
 pub struct DiffGateway {
     changes: ReadChanges,
     worktree: ReadWorktreeFile,
+    top_commit: ReadTopCommit,
 }
 
 impl DiffGateway {
     #[must_use]
-    pub fn new(changes: ReadChanges, worktree: ReadWorktreeFile) -> Self {
-        Self { changes, worktree }
+    pub fn new(
+        changes: ReadChanges,
+        worktree: ReadWorktreeFile,
+        top_commit: ReadTopCommit,
+    ) -> Self {
+        Self {
+            changes,
+            worktree,
+            top_commit,
+        }
+    }
+
+    /// The commit at the top of the mode's checked change in `cwd`: the
+    /// `to` ref of a range, else HEAD; `None` for a ready diff or with no
+    /// such commit.
+    #[must_use]
+    pub fn top_commit(&self, cwd: &Path, spec: &DiffModeSpec) -> Option<String> {
+        self.top_commit.read(cwd, &mode(spec))
     }
 
     /// The changed files of the request's mode, by path.

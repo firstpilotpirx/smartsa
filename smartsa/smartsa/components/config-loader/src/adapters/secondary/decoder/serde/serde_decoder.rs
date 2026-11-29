@@ -198,6 +198,8 @@ fn to_settings(dto: SettingsDto) -> Result<Settings, DecodeError> {
         )?,
         cache: dto.cache,
         cache_dir: PathBuf::from(dto.cache_dir),
+        stats: dto.stats,
+        stats_dir: PathBuf::from(dto.stats_dir),
     })
 }
 

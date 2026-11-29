@@ -26,4 +26,8 @@ pub struct CheckConfig {
     pub fail_on: String,
     /// `settings.color` as written: `auto`, `always`, `never`.
     pub color: String,
+    /// `settings.stats`: whether a check run keeps its stats records.
+    pub stats: bool,
+    /// The stats folder as written, relative to the working folder.
+    pub stats_dir: PathBuf,
 }

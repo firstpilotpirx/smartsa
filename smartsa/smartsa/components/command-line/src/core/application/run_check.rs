@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use super::check_items::{check_items, skip_notes};
 use super::check_run::CheckRun;
@@ -13,13 +14,17 @@ use super::run_outcome::RunOutcome;
 use super::run_ports::RunPorts;
 use super::settings_source::SettingsSource;
 use super::settings_view::SettingsView;
+use crate::core::domain::call_line::CallLine;
 use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::dry_run_listing::DryRunListing;
 use crate::core::domain::exit_code::ExitCode;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::Piece;
 use crate::core::domain::rule_filter::RuleFilter;
+use crate::core::domain::stats_records::{RunFacts, stats_records, with_no_pair};
+use crate::core::domain::utc_time::UtcTime;
 
 /// Runs one check: reads the settings, prints the merged view on request,
 /// lists the piece and rule pairs on a dry run, else asks the model about
@@ -151,6 +156,7 @@ impl RunCheck {
         command: &RunCommand,
         view: &dyn SettingsView,
     ) -> Result<RunOutcome, RunFailure> {
+        let started = SystemTime::now();
         let selected = self.select(command, view)?;
         let config = view.check_config();
         let items = check_items(&selected.pieces, &selected.pairs, &selected.rules);
@@ -178,19 +184,20 @@ impl RunCheck {
             checked?
         };
         let rules: BTreeSet<&str> = selected.pairs.iter().map(|p| p.rule_id.as_str()).collect();
+        let calls_made = output.calls_made.clone();
         let report = ReportInput {
             mode: selected.mode.text(),
             files: count(selected.files.len()),
             pieces: count(selected.pieces.len()),
             rules: count(rules.len()),
-            model: config.model,
+            model: config.model.clone(),
             findings: output.findings,
             calls: output.calls,
             cache_hits: output.cache_hits,
             unchecked: output.unchecked,
             duration: output.duration,
-            fail_on: config.fail_on,
-            color: config.color,
+            fail_on: config.fail_on.clone(),
+            color: config.color.clone(),
             env: command.env.clone(),
             stdout_is_terminal: command.stdout_is_terminal,
             quiet: command.quiet,
@@ -203,6 +210,19 @@ impl RunCheck {
         } else {
             Vec::new()
         };
+        let mut warnings = output.warnings;
+        if config.stats {
+            let run = StatsRun {
+                command,
+                view,
+                config: &config,
+                started,
+                calls: &calls_made,
+            };
+            if let Err(warning) = self.keep_stats(&run, &selected) {
+                warnings.push(warning);
+            }
+        }
         Ok(RunOutcome {
             notes,
             exit: if written.fails {
@@ -211,10 +231,61 @@ impl RunCheck {
                 ExitCode::Passed
             },
             report: written.text,
-            warnings: output.warnings,
+            warnings,
             ..RunOutcome::default()
         })
     }
+
+    /// Appends one stats record per fitting piece and rule to the month's
+    /// stats file; the warning text when the file cannot be written.
+    fn keep_stats(&self, run: &StatsRun<'_>, selected: &Selected) -> Result<(), String> {
+        let time = UtcTime::from_system_time(run.started);
+        let path = run
+            .command
+            .cwd
+            .join(&run.config.stats_dir)
+            .join(time.month_file());
+        let cannot = |reason: &str| {
+            format!(
+                "cannot write stats file {}: {reason}",
+                path.to_string_lossy()
+            )
+        };
+        let choice = RuleChoice {
+            rules: selected.rules.clone(),
+            lines: run.view.lines(),
+        };
+        let decisions = self
+            .ports
+            .selection
+            .explain(&choice, &selected.pieces)
+            .map_err(|failure| cannot(&failure.text))?;
+        let facts = RunFacts {
+            time: time.rfc3339(),
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            commit: self
+                .ports
+                .changed
+                .top_commit(&run.command.cwd, &selected.mode),
+            mode: selected.mode.text(),
+            model: run.config.model.clone(),
+        };
+        let decisions = with_no_pair(decisions, &selected.pairs);
+        let records = stats_records(&facts, &selected.pieces, &decisions, run.calls);
+        self.ports
+            .stats
+            .append(&path, &records)
+            .map_err(|reason| cannot(&reason))
+    }
+}
+
+/// What the stats of a check run read besides the selection.
+struct StatsRun<'a> {
+    command: &'a RunCommand,
+    view: &'a dyn SettingsView,
+    config: &'a CheckConfig,
+    started: SystemTime,
+    calls: &'a [CallLine],
 }
 
 fn count(len: usize) -> u64 {

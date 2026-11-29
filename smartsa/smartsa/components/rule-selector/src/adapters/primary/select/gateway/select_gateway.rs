@@ -1,3 +1,4 @@
+use super::decision_view::DecisionView;
 use super::language_set_spec::LanguageSetSpec;
 use super::line_limit_spec::LineLimitSpec;
 use super::pair_view::PairView;
@@ -48,6 +49,22 @@ impl SelectGateway {
                 rule_id: pair.rule_id,
                 rule_name: pair.rule_name,
                 votes: pair.votes,
+            })
+            .collect()
+    }
+
+    /// The detector result of every piece and rule that applies to it, in
+    /// piece order, then in rule order.
+    #[must_use]
+    pub fn explain(&self, pieces: &[PieceSpec]) -> Vec<DecisionView> {
+        let pieces: Vec<Piece> = pieces.iter().map(piece).collect();
+        self.rules
+            .explain(&pieces)
+            .into_iter()
+            .map(|decision| DecisionView {
+                piece: decision.piece,
+                rule_id: decision.rule_id,
+                result: decision.result.as_str().to_owned(),
             })
             .collect()
     }

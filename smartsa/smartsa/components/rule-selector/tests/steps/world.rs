@@ -1,6 +1,6 @@
 use rule_selector::{
-    LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSelectorConfig, RuleSpec, SelectError,
-    SelectRequest,
+    DecisionView, LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSelectorConfig,
+    RuleSpec, SelectError, SelectRequest,
 };
 
 /// The shared size limit: wide, so only a rule's own limit drops a piece.
@@ -25,9 +25,36 @@ pub struct SelectWorld {
     pieces: Vec<PieceSpec>,
     rules: Vec<RuleSpec>,
     result: Option<Result<Vec<PairView>, SelectError>>,
+    decisions: Option<Vec<DecisionView>>,
 }
 
 impl SelectWorld {
+    /// Compiles the rules through the gateway and explains every applying pair.
+    pub fn explain(&mut self) {
+        let request = SelectRequest {
+            rules: self.rules.clone(),
+            lines: SHARED,
+        };
+        let gateway = RuleSelectorConfig::gateway(&request).expect("the rules compile");
+        self.decisions = Some(gateway.explain(&self.pieces));
+    }
+
+    /// The (method name, rule id, detector result) of each explained pair.
+    pub fn decisions(&self) -> Vec<(String, String, String)> {
+        self.decisions
+            .as_ref()
+            .expect("the check ran")
+            .iter()
+            .map(|d| {
+                (
+                    self.pieces[d.piece].name.clone(),
+                    d.rule_id.clone(),
+                    d.result.clone(),
+                )
+            })
+            .collect()
+    }
+
     /// A changed method of `lines` lines in `folder`, with `call` in its body.
     pub fn add_method(&mut self, word: &str, name: &str, folder: &str, lines: u32, call: &str) {
         let (id, extension) = language(word);

@@ -1,5 +1,6 @@
 use super::rule_choice::RuleChoice;
 use super::run_failure::RunFailure;
+use crate::core::domain::decision::Decision;
 use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::Piece;
 
@@ -12,4 +13,13 @@ pub trait RuleSelection {
     ///
     /// A rule's regex or glob that does not compile, naming the rule and key.
     fn select(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Pair>, RunFailure>;
+
+    /// Why each turned-on rule whose scope and language fit a piece was
+    /// asked or not: `asked`, or the first detector that turned it away; in
+    /// piece order, then rule file order.
+    ///
+    /// # Errors
+    ///
+    /// A rule's regex or glob that does not compile, naming the rule and key.
+    fn explain(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Decision>, RunFailure>;
 }

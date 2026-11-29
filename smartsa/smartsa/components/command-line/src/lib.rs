@@ -17,6 +17,7 @@ pub use adapters::secondary::diff::gateway::gateway_pair_files::GatewayPairFiles
 pub use adapters::secondary::report::gateway::gateway_reporting::GatewayReporting;
 pub use adapters::secondary::select::gateway::gateway_rule_selection::GatewayRuleSelection;
 pub use adapters::secondary::settings::gateway::gateway_settings_source::GatewaySettingsSource;
+pub use adapters::secondary::stats::jsonl::json_lines_stats_log::JsonLinesStatsLog;
 pub use core::application::check_run::CheckRun;
 pub use core::application::run_check::RunCheck;
 pub use core::application::run_ports::RunPorts;

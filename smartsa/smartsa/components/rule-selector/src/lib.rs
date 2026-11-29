@@ -9,6 +9,7 @@ pub mod adapters;
 pub mod core;
 mod rule_selector_config;
 
+pub use adapters::primary::select::gateway::decision_view::DecisionView;
 pub use adapters::primary::select::gateway::language_set_spec::LanguageSetSpec;
 pub use adapters::primary::select::gateway::line_limit_spec::LineLimitSpec;
 pub use adapters::primary::select::gateway::pair_view::PairView;

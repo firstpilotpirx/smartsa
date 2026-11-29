@@ -21,4 +21,8 @@ pub trait ChangedCode {
         stdin: &str,
         exclude_paths: &[String],
     ) -> Result<Vec<ChangedFile>, RunFailure>;
+
+    /// The commit at the top of `mode`'s checked change in `cwd`; `None`
+    /// for a diff file or standard input, or with no such commit.
+    fn top_commit(&self, cwd: &Path, mode: &Mode) -> Option<String>;
 }

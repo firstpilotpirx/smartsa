@@ -96,7 +96,7 @@ impl DefaultValue {
 }
 
 /// The defaults of `docs/architecture/cli-io.page.yaml`, in the example order.
-const DEFAULTS: [(&str, DefaultValue); 17] = [
+const DEFAULTS: [(&str, DefaultValue); 19] = [
     ("temperature", DefaultValue::Number("0")),
     ("exclude_paths", DefaultValue::EmptyList),
     ("lines.min", DefaultValue::Number("3")),
@@ -112,6 +112,8 @@ const DEFAULTS: [(&str, DefaultValue); 17] = [
     ("color", DefaultValue::Text("auto")),
     ("cache", DefaultValue::Flag(true)),
     ("cache_dir", DefaultValue::Text(".smartsa/cache")),
+    ("stats", DefaultValue::Flag(true)),
+    ("stats_dir", DefaultValue::Text(".smartsa/stats")),
     ("rule_paths", DefaultValue::EmptyList),
     ("rules", DefaultValue::EmptyList),
 ];

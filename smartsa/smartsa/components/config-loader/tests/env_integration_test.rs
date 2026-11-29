@@ -70,6 +70,26 @@ fn the_rules_variable_sets_the_rules_setting() {
 }
 
 #[test]
+fn the_stats_variables_set_the_stats_settings() {
+    assert_eq!(
+        leaves(&[("SMARTSA_STATS", "false")]),
+        [(
+            "settings.stats".to_owned(),
+            Value::Bool(false),
+            env("SMARTSA_STATS")
+        )]
+    );
+    assert_eq!(
+        leaves(&[("SMARTSA_STATS_DIR", "build/stats")]),
+        [(
+            "settings.stats_dir".to_owned(),
+            Value::Str("build/stats".into()),
+            env("SMARTSA_STATS_DIR")
+        )]
+    );
+}
+
+#[test]
 fn a_rule_field_is_an_unknown_key() {
     assert_eq!(
         load(&[("SMARTSA_RULES__N01__SEVERITY", "hint")]),

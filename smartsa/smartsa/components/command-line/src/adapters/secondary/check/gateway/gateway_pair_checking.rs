@@ -7,7 +7,7 @@ use rule_checker::{
 
 use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
 use crate::core::application::run_failure::RunFailure;
-use crate::core::domain::call_line::{CallKind, CallLine};
+use crate::core::domain::call_line::{Answer, CallKind, CallLine};
 use crate::core::domain::check_item::CheckItem;
 use crate::core::domain::finding::{Finding as RunFinding, FindingPair};
 use crate::core::domain::piece::Piece;
@@ -170,5 +170,9 @@ fn call_line(call: PairCall) -> CallLine {
             CallOutcome::Cached => CallKind::Cached,
             CallOutcome::Unchecked => CallKind::Unchecked,
         },
+        answer: call.answer.map(|verdict| match verdict {
+            Verdict::Violation => Answer::Violation,
+            Verdict::Ok => Answer::Ok,
+        }),
     }
 }

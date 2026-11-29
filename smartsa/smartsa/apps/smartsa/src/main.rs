@@ -8,7 +8,8 @@ use std::sync::Arc;
 use code_cutter::CodeCutterConfig;
 use command_line::{
     CliIo, GatewayChangedCode, GatewayCodeCutting, GatewayPairChecking, GatewayPairFiles,
-    GatewayReporting, GatewayRuleSelection, GatewaySettingsSource, RunCheck, RunPorts, run,
+    GatewayReporting, GatewayRuleSelection, GatewaySettingsSource, JsonLinesStatsLog, RunCheck,
+    RunPorts, run,
 };
 use config_loader::ConfigLoaderConfig;
 use diff_reader::DiffReaderConfig;
@@ -22,6 +23,7 @@ fn main() -> std::process::ExitCode {
         pair_files: Arc::new(GatewayPairFiles::new(DiffReaderConfig::gateway())),
         checking: Arc::new(GatewayPairChecking::new()),
         reporting: Arc::new(GatewayReporting::new()),
+        stats: Arc::new(JsonLinesStatsLog::new()),
     };
     let use_case = RunCheck::new(Arc::new(settings), ports);
     let mut io = CliIo {

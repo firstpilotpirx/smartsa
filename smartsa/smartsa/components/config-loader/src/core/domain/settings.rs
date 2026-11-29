@@ -27,4 +27,8 @@ pub struct Settings {
     pub color: ColorChoice,
     pub cache: bool,
     pub cache_dir: PathBuf,
+    /// Whether a check run appends its stats records.
+    pub stats: bool,
+    /// The folder of the monthly stats files.
+    pub stats_dir: PathBuf,
 }

@@ -17,3 +17,4 @@ pub mod run_outcome;
 pub mod run_ports;
 pub mod settings_source;
 pub mod settings_view;
+pub mod stats_log;

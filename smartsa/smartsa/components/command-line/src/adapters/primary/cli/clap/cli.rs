@@ -107,6 +107,9 @@ pub struct Cli {
     /// Folder of the result cache
     #[arg(long, value_name = "PATH", help_heading = SETTINGS)]
     cache_dir: Option<String>,
+    /// Do not write the run stats
+    #[arg(long, help_heading = SETTINGS)]
+    no_stats: bool,
 
     /// Read rule files from this folder or file (repeat)
     #[arg(long = "rule-path", value_name = "PATH", help_heading = RULES)]
@@ -255,6 +258,11 @@ impl Cli {
                 switch(self.no_cache, "false"),
             ),
             ("--cache-dir", "settings.cache_dir", text(&self.cache_dir)),
+            (
+                "--no-stats",
+                "settings.stats",
+                switch(self.no_stats, "false"),
+            ),
             ("--rule-path", "settings.rule_paths", list(&self.rule_paths)),
             ("--rule", "settings.rules", list(&self.rules)),
         ];

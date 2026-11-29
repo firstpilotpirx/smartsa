@@ -75,7 +75,10 @@ fn the_mode_comes_first() {
 fn settings_follow_the_example_order_then_template_then_rules_in_file_order() {
     let entries = [
         entry("rules.N01.name", s("Query"), file()),
+        entry("settings.stats_dir", s(".smartsa/stats"), Origin::Default),
         entry("settings.cache", Value::Bool(true), Origin::Default),
+        entry("settings.rules", Value::List(vec![]), Origin::Default),
+        entry("settings.stats", Value::Bool(true), Origin::Default),
         entry("prompt_template", s("one\ntwo\n"), file()),
         entry("settings.llm_api_key_env", s(KEY_VAR), Origin::Default),
         entry("settings.llm_timeout_seconds", n("60"), Origin::Default),
@@ -96,6 +99,9 @@ fn settings_follow_the_example_order_then_template_then_rules_in_file_order() {
             "llm_api_key",
             "settings.llm_timeout_seconds",
             "settings.cache",
+            "settings.stats",
+            "settings.stats_dir",
+            "settings.rules",
             "prompt_template",
             "rules.N01.name",
             "rules.D01.name",

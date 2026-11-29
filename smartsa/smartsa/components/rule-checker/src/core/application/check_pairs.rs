@@ -11,6 +11,7 @@ use crate::core::domain::answer::Answer;
 use crate::core::domain::cache_key::CacheKey;
 use crate::core::domain::call_error::CallError;
 use crate::core::domain::check_pair::CheckPair;
+use crate::core::domain::example::Verdict;
 use crate::core::domain::finding::Finding;
 use crate::core::domain::prompt::Prompt;
 
@@ -62,6 +63,9 @@ pub struct PairCall {
     /// The piece's first line.
     pub line: u32,
     pub outcome: CallOutcome,
+    /// The voted or cached verdict, before the answer is verified; `None`
+    /// when the pair stayed unchecked.
+    pub answer: Option<Verdict>,
 }
 
 /// The result of a check.
@@ -252,6 +256,13 @@ fn outcome(
             }
             None => (None, CallOutcome::Unchecked),
         };
+        let verdict = answer.as_ref().map(|answer| {
+            if answer.violation {
+                Verdict::Violation
+            } else {
+                Verdict::Ok
+            }
+        });
         match answer {
             None => result.unchecked += 1,
             Some(answer) => result
@@ -263,7 +274,12 @@ fn outcome(
             path: pair.piece.path.clone(),
             line: pair.piece.first_line,
             outcome,
+            answer: verdict,
         });
     }
     result
 }
+
+#[cfg(test)]
+#[path = "check_pairs_test.rs"]
+mod check_pairs_test;

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: smartsa run stats (mock)
+template: report
+sub: the stats file of a check run, its settings and its warning; invented values only
+blocks:
+  - kind: box
+    title: "Stats file: .smartsa/stats/2026-11.jsonl, one record per fitting piece and rule"
+    blocks:
+      - kind: code-block
+        lang: json
+        code: |
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"restockShelf","scope":"method","language":"java","lines":"56-61","rule":"L01","result":"asked","answer":"violation","cached":false,"ms":48120}
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"drainShelf","scope":"method","language":"java","lines":"88-93","rule":"L01","result":"body_regex","answer":null,"cached":false,"ms":null}
+          {"time":"2026-11-29T15:02:11Z","version":"0.14.0","commit":"3c2ebe2","mode":"the last commit","model":"qwen3-30b-a3b-thinking-2507-mlx","file":"src/inventory/Stock.java","piece":"drainShelf","scope":"method","language":"java","lines":"88-93","rule":"C01","result":"asked","answer":"ok","cached":true,"ms":null}
+      - kind: alert
+        tone: info
+        text: "result is asked, or the first detector that turned the rule away: message, paths, size, name_regex, body_regex, skip_if_regex, or no_pair for a two-file rule."
+  - kind: box
+    title: "Settings and option"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          settings:
+            stats: true                 # keep a record of each fitting piece and rule
+            stats_dir: .smartsa/stats   # one file per month: YYYY-MM.jsonl
+      - kind: code-block
+        lang: markdown
+        code: |
+          $ smartsa --last-commit --no-stats      # this run writes no stats
+  - kind: box
+    title: "Warning when the file cannot be written (the run goes on)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          warning: cannot write stats file .smartsa/stats/2026-11.jsonl: Permission denied

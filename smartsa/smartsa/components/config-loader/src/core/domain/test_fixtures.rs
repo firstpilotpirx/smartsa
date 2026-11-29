@@ -65,6 +65,8 @@ pub fn settings() -> Settings {
         color: ColorChoice::Auto,
         cache: true,
         cache_dir: PathBuf::from(".smartsa/cache"),
+        stats: true,
+        stats_dir: PathBuf::from(".smartsa/stats"),
     }
 }
 

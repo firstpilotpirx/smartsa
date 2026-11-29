@@ -44,6 +44,8 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
             "settings.color",
             "settings.cache",
             "settings.cache_dir",
+            "settings.stats",
+            "settings.stats_dir",
             "settings.rule_paths",
             "settings.rules",
             "prompt_template",
@@ -118,6 +120,8 @@ fn the_values_are_those_of_the_design() {
             s("auto"),
             Value::Bool(true),
             s(".smartsa/cache"),
+            Value::Bool(true),
+            s(".smartsa/stats"),
             Value::List(vec![]),
             Value::List(vec![]),
         ]

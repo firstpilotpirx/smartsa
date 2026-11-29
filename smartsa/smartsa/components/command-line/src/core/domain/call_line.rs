@@ -17,4 +17,14 @@ pub struct CallLine {
     /// The piece's first line.
     pub line: u32,
     pub kind: CallKind,
+    /// The model's answer after the vote, or the cached one; `None` when the
+    /// pair stayed unchecked.
+    pub answer: Option<Answer>,
+}
+
+/// The model's answer to one pair.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Violation,
+    Ok,
 }

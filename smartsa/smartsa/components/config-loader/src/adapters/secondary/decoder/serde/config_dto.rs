@@ -43,6 +43,8 @@ pub struct SettingsDto {
     pub color: String,
     pub cache: bool,
     pub cache_dir: String,
+    pub stats: bool,
+    pub stats_dir: String,
 }
 
 #[derive(Deserialize, Clone, Copy)]

@@ -48,6 +48,8 @@ No rule is on by default. Each entry of `settings.rules` is a full id, which tur
 | `exclude_paths` | Glob patterns of files that are never checked |
 | `lines` | Shared size limit of a piece: `{min, max}` lines |
 | `only_changed_lines` | `true` — report a finding only if its quote falls on changed lines |
+| `stats` | `true` (default) — a check run appends one JSON Lines record per fitting piece and rule to `<stats_dir>/YYYY-MM.jsonl`; `--no-stats` turns it off |
+| `stats_dir` | Folder of the stats files; default `.smartsa/stats`, relative to the folder of the run |
 | `rule_paths` | Folders or files of rule files, besides the built-in rules; default `[]` |
 | `rules` | Rule ids or prefixes to turn on; default `[]` |
 
@@ -132,6 +134,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 6. Parse the JSON answer. Invalid JSON counts as no finding.
 7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines.
 8. Report the findings: file, line, `id`, `name`, `severity`, `reason`.
+9. After the report, a check run (not a dry run) appends its stats records (§ 3.1 `stats`); a write error is only a warning.
 
 The model's answer format:
 

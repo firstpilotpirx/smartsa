@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::MergedSettings;
-use crate::adapters::primary::settings::gateway::settings_views::{CacheView, LlmView};
+use crate::adapters::primary::settings::gateway::settings_views::{CacheView, LlmView, StatsView};
 use crate::core::application::loaded::Loaded;
 use crate::core::domain::test_fixtures::config;
 
@@ -39,6 +39,17 @@ fn the_cache_view_holds_the_switch_and_the_folder() {
         CacheView {
             enabled: true,
             dir: PathBuf::from(".smartsa/cache"),
+        }
+    );
+}
+
+#[test]
+fn the_stats_view_holds_the_switch_and_the_folder() {
+    assert_eq!(
+        merged().stats(),
+        StatsView {
+            enabled: true,
+            dir: PathBuf::from(".smartsa/stats"),
         }
     );
 }

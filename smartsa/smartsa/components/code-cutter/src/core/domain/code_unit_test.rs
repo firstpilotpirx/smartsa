@@ -11,6 +11,8 @@ fn unit(start_line: u32, end_line: u32, start_byte: usize, end_byte: usize) -> C
         end_byte,
         signature: String::new(),
         receiver: String::new(),
+        header_line: 0,
+        member_lines: Vec::new(),
     }
 }
 

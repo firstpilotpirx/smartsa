@@ -11,6 +11,7 @@ mockall::mock! {
     impl UnitParser for Parser {
         fn units(&self, language: Language, text: &str) -> Vec<CodeUnit>;
         fn package(&self, language: Language, text: &str) -> String;
+        fn package_line(&self, language: Language, text: &str) -> Option<u32>;
     }
 }
 
@@ -30,6 +31,8 @@ fn unit(kind: UnitKind, name: &str, start: u32, end: u32) -> CodeUnit {
         end_byte,
         signature: String::new(),
         receiver: String::new(),
+        header_line: if kind == UnitKind::Class { start } else { 0 },
+        member_lines: Vec::new(),
     }
 }
 
@@ -71,6 +74,7 @@ fn cut_in_package(units: Vec<CodeUnit>, package: &str, files: &[ChangedFile]) ->
     parser
         .expect_package()
         .returning(move |_, _| package.clone());
+    parser.expect_package_line().returning(|_, _| None);
     CutPieces::new(Box::new(parser)).cut(files)
 }
 
@@ -262,6 +266,8 @@ fn the_parser_gets_the_language_and_text_of_the_file() {
         .withf(|language, text| *language == Language::Python && text == TEXT)
         .times(1)
         .returning(|_, _| Vec::new());
+    parser.expect_package().returning(|_, _| String::new());
+    parser.expect_package_line().returning(|_, _| None);
     let pieces = CutPieces::new(Box::new(parser)).cut(&[file("app/shop.py", vec![2])]);
     assert_ne!(pieces, Vec::new());
 }
@@ -398,7 +404,25 @@ fn changed_since(path: &str, changed_lines: Vec<u32>, message: Option<&str>) -> 
 /// Cuts with a parser that gives `before` for the text `BEFORE` and `after`
 /// for any other text.
 fn cut_changed(after: Vec<CodeUnit>, before: Vec<CodeUnit>, files: &[ChangedFile]) -> Vec<Piece> {
+    cut_moved(after, before, None, files)
+}
+
+/// As `cut_changed`, with a parser that gives `package_line` as the package
+/// line of the text after the change.
+fn cut_moved(
+    after: Vec<CodeUnit>,
+    before: Vec<CodeUnit>,
+    package_line: Option<u32>,
+    files: &[ChangedFile],
+) -> Vec<Piece> {
     let mut parser = MockParser::new();
+    parser.expect_package_line().returning(move |_, text| {
+        if text == BEFORE {
+            None
+        } else {
+            package_line
+        }
+    });
     parser.expect_units().returning(move |_, text| {
         if text == BEFORE {
             before.clone()
@@ -535,4 +559,209 @@ fn files_keep_their_order() {
         .map(|p| p.path.as_str())
         .collect();
     assert_eq!(paths, ["b/two.go", "a/one.go"]);
+}
+
+fn class_changes(pieces: &[Piece]) -> Vec<&Piece> {
+    pieces
+        .iter()
+        .filter(|p| p.scope == Scope::ClassChange)
+        .collect()
+}
+
+#[test]
+fn a_changed_class_with_an_old_version_is_a_class_change_piece() {
+    let pieces = cut_changed(
+        vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
+        vec![class("Order", 2, 8), signed("total", 3, 5, "int total()")],
+        &[changed_since("src/Order.java", vec![4], Some("Fix total"))],
+    );
+    let class_piece = only(&pieces, Scope::Class);
+    let change = only(&pieces, Scope::ClassChange);
+    assert_eq!(
+        (change.name.as_str(), change.first_line, change.last_line),
+        ("Order", 1, 9)
+    );
+    assert_eq!(change.text, class_piece.text);
+    assert_eq!(change.changed_lines, [4]);
+    assert_eq!(facts(change), facts(class_piece));
+    let before = change.before.as_ref().expect("the class code before");
+    assert_eq!(
+        (before.text.as_str(), before.first_line),
+        ("b2\nb3\nb4\nb5\nb6\nb7\nb8", 2)
+    );
+    assert_eq!(change.message.as_deref(), Some("Fix total"));
+    assert_eq!(class_piece.before, None);
+    assert_eq!(only(&pieces, Scope::Change).name, "total");
+}
+
+#[test]
+fn classes_of_one_name_are_matched_in_file_order() {
+    let pieces = cut_changed(
+        vec![class("Node", 1, 3), class("Node", 5, 7)],
+        vec![class("Node", 1, 3), class("Node", 6, 8)],
+        &[changed_since("app/tree.py", vec![6], None)],
+    );
+    let found = class_changes(&pieces);
+    assert_eq!(found.len(), 1, "{pieces:?}");
+    assert_eq!(found[0].first_line, 5);
+    let before = found[0].before.as_ref().expect("the class code before");
+    assert_eq!(before.first_line, 6);
+}
+
+#[test]
+fn a_new_class_has_no_class_change_piece() {
+    let pieces = cut_changed(
+        vec![class("Order", 1, 9)],
+        vec![class("Invoice", 1, 9)],
+        &[changed_since("src/Order.java", vec![4], None)],
+    );
+    assert!(class_changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_file_with_no_old_text_has_no_class_change_piece() {
+    let pieces = cut_changed(
+        vec![class("Order", 1, 9)],
+        vec![class("Order", 1, 9)],
+        &[file("src/Order.java", vec![4])],
+    );
+    assert!(class_changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_whole_file_has_no_class_change_piece() {
+    let whole = ChangedFile {
+        whole_file: true,
+        ..changed_since("src/Order.java", Vec::new(), None)
+    };
+    let pieces = cut_changed(vec![class("Order", 1, 9)], vec![class("Order", 1, 9)], &[whole]);
+    assert!(class_changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_class_change_piece_comes_right_after_its_class_piece() {
+    let pieces = cut_changed(
+        shop(),
+        vec![class("Shop", 1, 5)],
+        &[changed_since("src/Shop.java", vec![2], None)],
+    );
+    assert_eq!(
+        order(&pieces),
+        [
+            (1, Scope::Class),
+            (1, Scope::ClassChange),
+            (1, Scope::File),
+            (2, Scope::Diff),
+            (2, Scope::Method),
+        ]
+    );
+}
+
+/// A class `Order` of lines 1..=9, declared on line `header`, with members
+/// starting on `members`.
+fn outlined(header: u32, members: Vec<u32>, last: u32) -> CodeUnit {
+    CodeUnit {
+        header_line: header,
+        member_lines: members,
+        ..class("Order", 1, last)
+    }
+}
+
+#[test]
+fn a_class_piece_has_its_short_form() {
+    let pieces = cut_with(
+        vec![outlined(2, vec![4, 7], 9), method("total", 3, 5)],
+        &[file("src/Order.java", vec![4])],
+    );
+    let short = only(&pieces, Scope::Class)
+        .short
+        .clone()
+        .expect("a short form");
+    assert_eq!(
+        short.lines,
+        [(2, "l2".to_owned()), (4, "l4".to_owned()), (7, "l7".to_owned())]
+    );
+    assert_eq!(short.before, None);
+    for scope in [Scope::Method, Scope::File, Scope::Diff] {
+        assert_eq!(only(&pieces, scope).short, None, "{scope:?}");
+    }
+}
+
+#[test]
+fn a_class_change_piece_has_the_short_form_before_the_change() {
+    let pieces = cut_changed(
+        vec![outlined(2, vec![4, 7], 9)],
+        vec![outlined(1, vec![3, 5], 8)],
+        &[changed_since("src/Order.java", vec![4], None)],
+    );
+    let short = only(&pieces, Scope::ClassChange)
+        .short
+        .clone()
+        .expect("a short form");
+    assert_eq!(
+        short.lines,
+        [(2, "l2".to_owned()), (4, "l4".to_owned()), (7, "l7".to_owned())]
+    );
+    assert_eq!(
+        short.before,
+        Some(vec![
+            (1, "b1".to_owned()),
+            (3, "b3".to_owned()),
+            (5, "b5".to_owned())
+        ])
+    );
+}
+
+/// Two outermost classes, `Order` (lines 3..=5, holding the method `total`)
+/// and `Other` (lines 7..=9).
+fn two_classes() -> Vec<CodeUnit> {
+    vec![
+        class("Order", 3, 5),
+        method("total", 4, 4),
+        class("Other", 7, 9),
+    ]
+}
+
+#[test]
+fn a_changed_java_package_line_counts_every_class_as_changed() {
+    let pieces = cut_moved(
+        two_classes(),
+        vec![class("Order", 2, 4), class("Other", 6, 8)],
+        Some(1),
+        &[changed_since("src/Order.java", vec![1], None)],
+    );
+    assert_eq!(
+        spans(&pieces, Scope::Class),
+        [span("Order", 3, 5), span("Other", 7, 9)]
+    );
+    assert_eq!(
+        spans(&pieces, Scope::ClassChange),
+        [span("Order", 3, 5), span("Other", 7, 9)]
+    );
+    assert!(spans(&pieces, Scope::Method).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_changed_go_package_clause_counts_every_class_as_changed() {
+    let pieces = cut_moved(
+        two_classes(),
+        Vec::new(),
+        Some(1),
+        &[file("billing/order.go", vec![1])],
+    );
+    assert_eq!(
+        spans(&pieces, Scope::Class),
+        [span("Order", 3, 5), span("Other", 7, 9)]
+    );
+}
+
+#[test]
+fn a_changed_line_off_the_package_line_leaves_the_classes_unchanged() {
+    let pieces = cut_moved(
+        two_classes(),
+        Vec::new(),
+        Some(1),
+        &[file("src/Order.java", vec![6])],
+    );
+    assert!(spans(&pieces, Scope::Class).is_empty(), "{pieces:?}");
 }

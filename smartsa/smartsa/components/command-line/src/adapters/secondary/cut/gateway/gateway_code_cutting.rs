@@ -62,6 +62,7 @@ fn piece_view(piece: &Piece) -> PieceView {
         place: piece.facts.place.clone(),
         before: None,
         message: piece.message.clone(),
+        short: None,
     }
 }
 

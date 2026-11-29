@@ -26,6 +26,14 @@ pub struct CodeUnit {
     /// A Go method's receiver type, `*` and type arguments stripped; empty
     /// otherwise.
     pub receiver: String,
+    /// A class's declaration line: the line, 1-based, that holds its name
+    /// (an impl block's type); 0 for a method.
+    pub header_line: u32,
+    /// The first line, 1-based, of each direct named member of a class's
+    /// body, past the member's own doc comments, annotations, attributes and
+    /// decorators (the line of its name when it has one), in order; comments
+    /// and docstrings are no members. Empty for a method.
+    pub member_lines: Vec<u32>,
 }
 
 impl CodeUnit {

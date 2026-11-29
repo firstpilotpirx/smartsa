@@ -17,6 +17,9 @@ pub struct Grammar {
     pub anchor: fn(Node<'_>) -> Node<'_>,
     /// The package the file declares, read from its root node; empty when none.
     pub package: fn(Node<'_>, &[u8]) -> String,
+    /// The node kind of the root's package declaration (Java) or package
+    /// clause (Go); `None` for a language whose package comes from the path.
+    pub package_kind: Option<&'static str>,
     /// Where a method's header starts and where its body starts, if it has one.
     pub header: fn(Node<'_>) -> (Node<'_>, Option<Node<'_>>),
     /// The node kinds inside a header that the signature leaves out:
@@ -25,6 +28,15 @@ pub struct Grammar {
     /// The receiver type of a method, `*` and type arguments stripped; empty
     /// when the method has none.
     pub receiver: fn(Node<'_>, &[u8]) -> String,
+    /// The node that holds a class unit's direct members; `None` when it
+    /// has none.
+    pub members: fn(Node<'_>) -> Option<Node<'_>>,
+}
+
+/// The `body` child of a class node.
+#[must_use]
+pub fn field_body(node: Node<'_>) -> Option<Node<'_>> {
+    node.child_by_field_name("body")
 }
 
 /// The source text of `node`.

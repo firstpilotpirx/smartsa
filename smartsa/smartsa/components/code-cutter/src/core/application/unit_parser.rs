@@ -12,4 +12,9 @@ pub trait UnitParser: Send + Sync {
     /// clause); empty when it declares none or the language has no such
     /// declaration.
     fn package(&self, language: Language, text: &str) -> String;
+
+    /// The line, 1-based, of the package declaration (Java) or package clause
+    /// (Go) of `text`; `None` when it has none or the language has no such
+    /// line.
+    fn package_line(&self, language: Language, text: &str) -> Option<u32>;
 }

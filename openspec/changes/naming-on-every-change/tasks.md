@@ -24,15 +24,15 @@ Needs: 1
 Files: `smartsa/smartsa/components/code-cutter/`, `smartsa/smartsa/components/command-line/src/` (neutral values for the new fields)
 Needs: 2
 
-- [ ] 3.1 Red: unit tests of `change_pieces` for "A changed class is a class change piece" (the class gets a `class_change` piece, the method keeps its `change` piece) and "A new class is not a class change piece"
-- [ ] 3.2 Green: scope `class_change`; class twin of `change_pieces`, matched by name then order
-- [ ] 3.3 Red: unit tests of the short form: declaration line and first line of each direct member with their file lines, for after and before code, per language grammar ("A large class is checked in its short form")
-- [ ] 3.4 Green: parser `header_line` and `member_lines` on class units; `Piece.short` on class and class change pieces
-- [ ] 3.5 Red: unit test "A class moved to another package is a class piece" (a changed Java package line and a changed Go package clause give class pieces of every outermost class)
-- [ ] 3.6 Green: parser gives the package line; `cut_file` counts every outermost class as changed when that line is changed
-- [ ] 3.7 Red: unit tests of `package_piece`: "Package names per language", "A package piece has only its package", the text lines (file name line, class declaration lines, outermost function signatures), every line changed, "A config file gives no package piece"
-- [ ] 3.8 Green: scope `package`; `CutGateway::package_piece(folder, files) -> Option<PieceView>`
-- [ ] 3.9 Commit the group
+- [x] 3.1 Red: unit tests of `change_pieces` for "A changed class is a class change piece" (the class gets a `class_change` piece, the method keeps its `change` piece) and "A new class is not a class change piece"
+- [x] 3.2 Green: scope `class_change`; class twin of `change_pieces`, matched by name then order
+- [x] 3.3 Red: unit tests of the short form: declaration line and first line of each direct member with their file lines, for after and before code, per language grammar ("A large class is checked in its short form")
+- [x] 3.4 Green: parser `header_line` and `member_lines` on class units; `Piece.short` on class and class change pieces
+- [x] 3.5 Red: unit test "A class moved to another package is a class piece" (a changed Java package line and a changed Go package clause give class pieces of every outermost class)
+- [x] 3.6 Green: parser gives the package line; `cut_file` counts every outermost class as changed when that line is changed
+- [x] 3.7 Red: unit tests of `package_piece`: "Package names per language", "A package piece has only its package", the text lines (file name line, class declaration lines, outermost function signatures), every line changed, "A config file gives no package piece"
+- [x] 3.8 Green: scope `package`; `CutGateway::package_piece(folder, files) -> Option<PieceView>`
+- [x] 3.9 Commit the group
 
 ## 4. Short-form fallback in rule-selector
 

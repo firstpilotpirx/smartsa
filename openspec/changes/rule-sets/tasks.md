@@ -71,8 +71,8 @@ Needs: 4
 - [x] 5.2 Rewrite `docs/smartsa-spec.md` §2 item 3, §3 and §3.3 (settings file, rule files, no `enabled`) and fix `docs/rule-catalog.md` where it points at rule bodies in `docs/smartsa.example.yaml`
 - [x] 5.3 Update `docs/architecture/rule-sources.page.yaml` to the chosen scheme, and the rows of `docs/architecture/cli-io.page.yaml` that set rule fields from the environment or `--set` to the new keys and flags
 - [x] 5.4 Update `docs/architecture/smartsa-cli.page.yaml` (the loader reads rule files; the selector pairs turned-on rules) and the overview pages of config-loader (`RuleFiles` port, no `Rule.enabled`), rule-selector and command-line
-- [ ] 5.5 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.5.0 and the version line of `CLAUDE.md`
-- [ ] 5.6 Commit the group (`kit ship`)
+- [x] 5.5 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.8.0 and the version line of `CLAUDE.md`
+- [x] 5.6 Commit the group (`kit ship`)
 
 ## Manual checks
 

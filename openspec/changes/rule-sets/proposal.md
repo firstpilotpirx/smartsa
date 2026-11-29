@@ -58,4 +58,4 @@ Every open point of the filed proposal, settled at explore with no gate picked:
 ## Release
 
 SemVer: MINOR — new behavior; the 0.x line allows moving rules out of `smartsa.yaml`.
-Target version: 0.5.0.
+Target version: 0.8.0 (main moved to 0.7.0 while this change ran).

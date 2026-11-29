@@ -82,5 +82,5 @@ Needs: 6
 Files: `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4, 5, 6, 7
 
-- [ ] 8.1 Bump `[workspace.package] version` to 0.13.0
-- [ ] 8.2 Commit the group
+- [x] 8.1 Bump `[workspace.package] version` to 0.13.0
+- [x] 8.2 Commit the group

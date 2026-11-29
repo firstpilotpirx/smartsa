@@ -266,7 +266,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "code-cutter"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "command-line"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "config-loader"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "diff-reader"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -1814,7 +1814,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "report-writer"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -1874,7 +1874,7 @@ dependencies = [
 
 [[package]]
 name = "rule-checker"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "rule-selector"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cucumber",
  "futures",
@@ -2198,7 +2198,7 @@ dependencies = [
 
 [[package]]
 name = "smartsa"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "code-cutter",
  "command-line",

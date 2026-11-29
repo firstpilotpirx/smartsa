@@ -332,8 +332,10 @@ rules:
     callee_signatures: false
     prompt:
       question: >
-        Does the text of the error message match the condition
-        under which it is raised?
+        First restate the error message as the requirement that must hold
+        for the call to succeed. Then check the condition under which the error
+        is raised: it must be true exactly when that requirement is broken.
+        Is there an error whose condition is true while its requirement holds?
       violation_if:
         - the text states a requirement, but the condition fires exactly when that requirement is met
         - the text names a different variable than the one checked in the condition
@@ -341,6 +343,8 @@ rules:
       not_violation:
         - the message is generic and does not contradict the condition
         - the message states a requirement and the condition checks that it is broken
+        - the message states a negative requirement such as "x must not exceed N", and the condition is true exactly when x is greater than N, for example x > N
+        - the message says a value "cannot be empty", and the condition is true exactly when the value is empty
     language_sets:
       - languages: [java, typescript, python]
         paths: null
@@ -365,6 +369,16 @@ rules:
                   throw new IllegalArgumentException("count must be positive");
                 }
                 this.count = count;
+              }
+            quote: null
+            reason: null
+          - verdict: ok
+            code: |
+              void setVolume(int level) {
+                if (level > MAX_VOLUME) {
+                  throw new IllegalArgumentException("level must not exceed " + MAX_VOLUME);
+                }
+                this.level = level;
               }
             quote: null
             reason: null
@@ -396,6 +410,17 @@ rules:
               }
             quote: null
             reason: null
+          - verdict: ok
+            code: |
+              func (p *Player) SetVolume(level int) error {
+                  if level > MaxVolume {
+                      return fmt.Errorf("level must not exceed %d", MaxVolume)
+                  }
+                  p.level = level
+                  return nil
+              }
+            quote: null
+            reason: null
       - languages: [rust]
         paths: null
         name_regex: null
@@ -420,6 +445,17 @@ rules:
                       bail!("count must be positive");
                   }
                   self.count = count;
+                  Ok(())
+              }
+            quote: null
+            reason: null
+          - verdict: ok
+            code: |
+              fn set_volume(&mut self, level: u32) -> Result<()> {
+                  if level > MAX_VOLUME {
+                      bail!("level must not exceed {MAX_VOLUME}");
+                  }
+                  self.level = level;
                   Ok(())
               }
             quote: null
@@ -546,9 +582,10 @@ rules:
     callee_signatures: true
     prompt:
       question: >
-        Compare the names of the passed arguments with the parameter names
-        in the signatures of the called methods. Is there a call where
-        arguments of the same type are in the wrong positions?
+        For each call to a method whose signature is given, pair each argument
+        with the parameter at the same position in that signature. Report only
+        when an argument clearly means a different parameter of the same
+        signature, so that arguments of the same type are in the wrong positions.
       violation_if:
         - an argument name matches the meaning of a different parameter of the same signature
         - a pair of opposite values is passed the other way round, for example from and to, source and target, width and height
@@ -556,6 +593,8 @@ rules:
         - the argument names are neutral and say nothing about the order
         - the signature of the called method is unknown
         - the order is unusual, but argument names and parameter names agree
+        - an argument's name differs from its parameter's name but fits that parameter's meaning, for example a supply tank passed as source, or an archive passed as target
+        - only one argument's name can be matched to a parameter, and that argument sits in its own position
     language_sets:
       - languages: [java, typescript, python]
         paths: null
@@ -583,6 +622,17 @@ rules:
               void backup(Path source, Path backupDir) {
                 Path target = backupDir.resolve(source.getFileName());
                 files.copy(source, target);
+              }
+            quote: null
+            reason: null
+          - verdict: ok
+            code: |
+              // Signatures of called methods:
+              // void pour(Tank source, Tank target, int litres)
+
+              void topUpBoiler(Tank boiler, Tank cistern) {
+                int litres = boiler.free();
+                pipes.pour(cistern, boiler, litres);
               }
             quote: null
             reason: null
@@ -615,6 +665,17 @@ rules:
               }
             quote: null
             reason: null
+          - verdict: ok
+            code: |
+              // Signatures of called methods:
+              // func (p *Pipes) Pour(source, target Tank, litres int) error
+
+              func (h *Heating) TopUpBoiler(boiler, cistern Tank) error {
+                  litres := boiler.Free()
+                  return h.pipes.Pour(cistern, boiler, litres)
+              }
+            quote: null
+            reason: null
       - languages: [rust]
         paths: null
         name_regex: null
@@ -641,6 +702,17 @@ rules:
               fn backup(source: &Path, backup_dir: &Path) -> Result<()> {
                   let target = backup_dir.join(source.file_name().unwrap());
                   files::copy(source, &target)
+              }
+            quote: null
+            reason: null
+          - verdict: ok
+            code: |
+              // Signatures of called methods:
+              // fn pour(&self, source: &Tank, target: &Tank, litres: u32) -> Result<()>
+
+              fn top_up_boiler(&self, boiler: &Tank, cistern: &Tank) -> Result<()> {
+                  let litres = boiler.free();
+                  self.pipes.pour(cistern, boiler, litres)
               }
             quote: null
             reason: null

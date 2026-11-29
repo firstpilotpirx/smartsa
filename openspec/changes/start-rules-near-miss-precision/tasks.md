@@ -3,11 +3,11 @@
 Files: `docs/smartsa.example.yaml`
 Needs: none
 
-- [ ] 1.1 L01: rewrite `prompt.question` to restate the message as a requirement first and check that the condition is true exactly when it is broken; add `not_violation` items for negative requirements ("must not exceed", "cannot be empty") whose guard checks the opposite
-- [ ] 1.2 L01: add a second `ok` example with a "must not exceed" message and its correct guard to each language set (java/typescript/python, go, rust); no name or code from `smartsa/e2e/tests/fixtures/start-rules/`
-- [ ] 1.3 C01: rewrite `prompt.question` to pair each argument with the parameter at its position and report only when an argument clearly means a different parameter of the same signature; add `not_violation` items for an argument whose name differs from the parameter but fits its meaning, and for a call where only one argument's name can be matched
-- [ ] 1.4 C01: add a second `ok` example with a correctly ordered call whose argument names differ from the parameter names to each language set; no name or code from `smartsa/e2e/tests/fixtures/start-rules/`
-- [ ] 1.5 Run `just e2e "start rules"` (the start-rules E2E scenarios) and the config-loader tests that read the example file; both pass
+- [x] 1.1 L01: rewrite `prompt.question` to restate the message as a requirement first and check that the condition is true exactly when it is broken; add `not_violation` items for negative requirements ("must not exceed", "cannot be empty") whose guard checks the opposite
+- [x] 1.2 L01: add a second `ok` example with a "must not exceed" message and its correct guard to each language set (java/typescript/python, go, rust); no name or code from `smartsa/e2e/tests/fixtures/start-rules/`
+- [x] 1.3 C01: rewrite `prompt.question` to pair each argument with the parameter at its position and report only when an argument clearly means a different parameter of the same signature; add `not_violation` items for an argument whose name differs from the parameter but fits its meaning, and for a call where only one argument's name can be matched
+- [x] 1.4 C01: add a second `ok` example with a correctly ordered call whose argument names differ from the parameter names to each language set; no name or code from `smartsa/e2e/tests/fixtures/start-rules/`
+- [x] 1.5 Run `just e2e "start rules"` (the start-rules E2E scenarios) and the config-loader tests that read the example file; both pass
 - [ ] 1.6 Commit the group
 
 ## 2. Manual run with the real model

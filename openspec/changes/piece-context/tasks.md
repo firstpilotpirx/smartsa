@@ -58,12 +58,12 @@ Needs: 2
 Files: `smartsa/smartsa/components/report-writer/src/core/domain/finding.rs`, `smartsa/smartsa/components/report-writer/src/core/application/layout.rs`
 Needs: none
 
-- [ ] 4.1 Red: unit test for "A finding shows its place" (Java `com.acme.billing.Order.total`, Rust `billing::order::Order::total`)
-- [ ] 4.2 Green: report `Finding` gains `place`; the first finding line ends with `  in <place>` (dim) when it is not empty
-- [ ] 4.3 Red: unit test for "A file finding shows its package only"
-- [ ] 4.4 Green: a place of the package alone is shown as it is; no place shows nothing
-- [ ] 4.5 Keep "Findings in two files" and "Positions are aligned" green
-- [ ] 4.6 Commit the group
+- [x] 4.1 Red: unit test for "A finding shows its place" (Java `com.acme.billing.Order.total`, Rust `billing::order::Order::total`)
+- [x] 4.2 Green: report `Finding` gains `place`; the first finding line ends with `  in <place>` (dim) when it is not empty
+- [x] 4.3 Red: unit test for "A file finding shows its package only"
+- [x] 4.4 Green: a place of the package alone is shown as it is; no place shows nothing
+- [x] 4.5 Keep "Findings in two files" and "Positions are aligned" green
+- [x] 4.6 Commit the group
 
 ## 5. Run wiring, example settings and E2E
 

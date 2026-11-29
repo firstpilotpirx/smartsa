@@ -26,6 +26,7 @@ prompt:
     - the computation needs data from other services, stores or entities that the entity cannot reach
     - getters only copy fields into a DTO, an event or a log line
     - a class that holds only data, which PMD DataClass already reports
+    - one setter puts a status constant into an entity with no computation from its fields; rule DD04 reports that case
 language_sets:
   - languages: [java]
     paths: ["**/*Service.java", "**/*Handler.java", "**/*Facade.java"]

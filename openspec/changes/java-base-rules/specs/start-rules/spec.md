@@ -41,7 +41,7 @@ With the example settings file, the Java language set of each Java base rule SHA
 - **THEN** the model server was asked about each planted method and each near miss of X01, X05 and X08 with its own rule
 
 ### Requirement: Noisy base rules are warnings
-The Java base rules whose question is broad or whose code alone cannot settle it — N04, N13, C01, P03, X05, S03, DD01 and DD03 — SHALL be warnings, so their findings do not fail a run with the failure level `error`.
+The Java base rules whose question is broad or whose code alone cannot settle it — N04, N13, C01, P03, X05, S03, DD01, DD03 and DD04 — SHALL be warnings, so their findings do not fail a run with the failure level `error`.
 
 #### Scenario: A warning base rule does not fail the run
 - **GIVEN** a git repository holding the Java base samples

@@ -1,7 +1,7 @@
 # DD04. Entity state is changed by public setters instead of a domain method.
 id: DD04
 name: Entity state changed by public setters
-severity: error
+severity: warning
 scope: method
 lines: null
 votes: 1
@@ -25,6 +25,7 @@ prompt:
     - setters fill a view, a DTO, a form, a report or a builder, not a domain entity
     - setters set up a new object in a factory or a mapper before it is used
     - setters in a test that prepare test data
+    - the method first checks the entity's current state and then sets it; rule DD03 reports that case
 language_sets:
   - languages: [java]
     paths: null

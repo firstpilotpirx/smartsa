@@ -185,9 +185,9 @@ planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	markOrde
 near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	prepareOrder
 planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	applyLoyaltyDiscount	58	invoice.setNetCents(net);
 near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	discountInvoice
-planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	moveTenant	15	if (town.isBlank() || town.length() > 80) {
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	moveTenant	18	tenant.setTown(town);
 near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	renameTenantTown
-planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	shipParcel	34	if (shipment.getStatus() != ShipmentStatus.PAID) {
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	shipParcel	37	shipment.setStatus(ShipmentStatus.SHIPPED);
 near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	dispatchParcel
-planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	restockShelf	53	if (shelf.getQuantity() - taken < 0) {
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	restockShelf	56	shelf.setQuantity(shelf.getQuantity() - taken);
 near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	takeFromShelf

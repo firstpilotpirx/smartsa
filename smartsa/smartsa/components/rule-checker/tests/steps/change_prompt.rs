@@ -43,7 +43,9 @@ fn two_templates(world: &mut CheckWorld) {
     change_template(world);
 }
 
-#[given(regex = r"^a change piece (?:of a Go method with a commit message|whose removed line is not in the code after the change)$")]
+#[given(
+    regex = r"^a change piece (?:of a Go method with a commit message|whose removed line is not in the code after the change)$"
+)]
 fn change_piece(world: &mut CheckWorld) {
     world.pairs[0].piece = go_change_piece();
 }

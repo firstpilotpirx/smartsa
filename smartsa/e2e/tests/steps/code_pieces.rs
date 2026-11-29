@@ -889,7 +889,11 @@ fn output_lists(world: &mut E2eWorld, what: String) {
             );
         }
         "no pair with the change rule" => {
-            assert_eq!(world.output().code, Some(0), "the dry run failed:\n{stdout}");
+            assert_eq!(
+                world.output().code,
+                Some(0),
+                "the dry run failed:\n{stdout}"
+            );
             assert!(stdout.contains(" piece"), "no summary:\n{stdout}");
             assert!(
                 all.iter().all(|p| p.id != CHANGE_RULE),
@@ -1326,9 +1330,7 @@ fn go_return_changed(world: &mut E2eWorld) {
     expect(world, "after", after);
 }
 
-#[given(
-    "a git repository with a staged change and then an unstaged change to one Java method"
-)]
+#[given("a git repository with a staged change and then an unstaged change to one Java method")]
 fn java_staged_then_unstaged(world: &mut E2eWorld) {
     init_repo(world);
     write_source(world, JAVA_FILE, &["first", "second"]);
@@ -1445,9 +1447,18 @@ fn change_parts(world: &E2eWorld) -> (String, String, String) {
 fn asked_before_and_after(world: &mut E2eWorld) {
     let (_, before, after) = change_parts(world);
     let (old, new) = (expected(world, "before"), expected(world, "after"));
-    assert!(before.contains(&old), "the code before has no {old:?}:\n{before}");
-    assert!(!before.contains(&new), "the code before has {new:?}:\n{before}");
-    assert!(after.contains(&new), "the code after has no {new:?}:\n{after}");
+    assert!(
+        before.contains(&old),
+        "the code before has no {old:?}:\n{before}"
+    );
+    assert!(
+        !before.contains(&new),
+        "the code before has {new:?}:\n{before}"
+    );
+    assert!(
+        after.contains(&new),
+        "the code after has no {new:?}:\n{after}"
+    );
 }
 
 #[then(

@@ -14,7 +14,8 @@ use super::gateway::StubServer;
 
 pub const TEMPLATE: &str =
     "Rule: {name}\nQuestion: {question}\nLanguage: {language}\nCode:\n{code}\n";
-pub const CHANGE_TEMPLATE: &str = "Change rule: {name}\nMessage:\n{message}\nBefore:\n{before}\nAfter:\n{after}\n";
+pub const CHANGE_TEMPLATE: &str =
+    "Change rule: {name}\nMessage:\n{message}\nBefore:\n{before}\nAfter:\n{after}\n";
 
 /// A Java method at lines 40-43 whose second line resets a counter.
 pub fn java_method(path: &str) -> PieceInput {

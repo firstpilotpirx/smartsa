@@ -464,7 +464,9 @@ fn x01_asked_about_both(world: &mut E2eWorld) {
         .iter()
         .filter(|piece| {
             !chats.iter().any(|r| {
-                r.body.contains(&rule) && r.body.contains(&piece.name) && r.body.contains(X01_MESSAGE)
+                r.body.contains(&rule)
+                    && r.body.contains(&piece.name)
+                    && r.body.contains(X01_MESSAGE)
             })
         })
         .map(|piece| piece.name.as_str())

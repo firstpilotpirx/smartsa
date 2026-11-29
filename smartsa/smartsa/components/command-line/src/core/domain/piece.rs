@@ -26,7 +26,9 @@ impl Piece {
     /// The piece has a commit message that is not empty.
     #[must_use]
     pub fn has_message(&self) -> bool {
-        self.message.as_ref().is_some_and(|text| !text.trim().is_empty())
+        self.message
+            .as_ref()
+            .is_some_and(|text| !text.trim().is_empty())
     }
 }
 

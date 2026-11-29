@@ -89,6 +89,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | A test with no pair is noted in verbose mode | Verbose notes the missing pair | E2E (`two_file_rules.feature`) |
 | A test with no pair is noted in verbose mode | No note out of verbose mode | slice (command-line) |
 | The start rules are built in | A start rule runs with no rule path | E2E (kept) |
+| The start rules are built in | A config start rule runs with no rule path | E2E (kept) |
 | The start two-file rule reports in each language | A test that does not check its method is reported in each language | E2E (`start_rules.feature`, one example row per language) |
 | The start two-file rule reports in each language | Both tests reach the model with their pair | E2E (`start_rules.feature`, stub server log) |
 

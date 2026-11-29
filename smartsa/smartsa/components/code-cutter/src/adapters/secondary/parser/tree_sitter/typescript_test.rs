@@ -1,5 +1,6 @@
 use crate::adapters::secondary::parser::tree_sitter::tree_sitter_parser::TreeSitterParser;
 use crate::core::application::unit_parser::UnitParser;
+use crate::core::domain::code_unit::UnitKind;
 use crate::core::domain::language::Language;
 
 fn names(language: Language, text: &str) -> Vec<String> {
@@ -35,6 +36,27 @@ fn a_method_signature_leaves_out_decorator_and_body() {
 fn a_function_variable_signature_is_the_declaration_up_to_the_body() {
     let text = "export const sum = (a: number): number => {\n  return a;\n};\n";
     assert_eq!(signature(text, "sum"), "const sum = (a: number): number =>");
+}
+
+#[test]
+fn test_callbacks_are_method_pieces() {
+    let text = "describe('Invoice', () => {\n  it('adds tax', () => {\n    total();\n  });\n  test(\"rounds\", function () {\n    round();\n  });\n});\n";
+    let methods: Vec<(String, u32, u32)> = TreeSitterParser::new()
+        .units(Language::TypeScript, text)
+        .into_iter()
+        .filter(|u| u.kind == UnitKind::Method)
+        .map(|u| (u.name, u.start_line, u.end_line))
+        .collect();
+    assert_eq!(
+        methods,
+        [("adds tax".to_owned(), 2, 4), ("rounds".to_owned(), 5, 7)]
+    );
+}
+
+#[test]
+fn a_describe_call_is_no_unit() {
+    let text = "describe('Invoice', () => {\n  const a = 1;\n});\n";
+    assert_eq!(names(Language::TypeScript, text), Vec::<String>::new());
 }
 
 #[test]

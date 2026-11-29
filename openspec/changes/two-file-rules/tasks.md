@@ -15,13 +15,13 @@ Needs: none
 Files: `smartsa/smartsa/components/code-cutter/`
 Needs: 1
 
-- [ ] 2.1 Red: unit test "Test callbacks are method pieces" for the TypeScript grammar
-- [ ] 2.2 Green: an `it`/`test` call whose last argument is a function is a method unit named by its first string argument
-- [ ] 2.3 Red: unit tests of `pair_candidates` for each language ("The pair file is found in each language"), "A Java test under the test sources finds the main sources", "A Python test in a tests folder finds its parent folder", "A Rust test in a tests module pairs with its own file" and "A project's own layout" (`{dir}`, `{stem}`, `{ext}`, folded `..`, a path above the root dropped)
-- [ ] 2.4 Green: test marks and built-in candidates on `Language`; `CutGateway::pair_candidates(path, language, patterns)`
-- [ ] 2.5 Red: unit tests of `tested_piece`: "The called method is the pair", "The test name picks among called methods", "A called test is not the pair", no called method gives none
-- [ ] 2.6 Green: `CutGateway::tested_piece(test, file)`: called-name scan, test exclusion per language, the pick order of the spec
-- [ ] 2.7 Commit the group
+- [x] 2.1 Red: unit test "Test callbacks are method pieces" for the TypeScript grammar
+- [x] 2.2 Green: an `it`/`test` call whose last argument is a function is a method unit named by its first string argument
+- [x] 2.3 Red: unit tests of `pair_candidates` for each language ("The pair file is found in each language"), "A Java test under the test sources finds the main sources", "A Python test in a tests folder finds its parent folder", "A Rust test in a tests module pairs with its own file" and "A project's own layout" (`{dir}`, `{stem}`, `{ext}`, folded `..`, a path above the root dropped)
+- [x] 2.4 Green: test marks and built-in candidates on `Language`; `CutGateway::pair_candidates(path, language, patterns)`
+- [x] 2.5 Red: unit tests of `tested_piece`: "The called method is the pair", "The test name picks among called methods", "A called test is not the pair", no called method gives none
+- [x] 2.6 Green: `CutGateway::tested_piece(test, file)`: called-name scan, test exclusion per language, the pick order of the spec
+- [x] 2.7 Commit the group
 
 ## 3. The two-piece check in rule-checker
 

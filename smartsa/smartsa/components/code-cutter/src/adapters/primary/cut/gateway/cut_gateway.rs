@@ -2,7 +2,10 @@ use super::piece_view::PieceView;
 use super::source_file::SourceFile;
 use crate::core::application::cut_pieces::CutPieces;
 use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::language::Language;
+use crate::core::domain::pair_path::pair_candidates;
 use crate::core::domain::piece::Piece;
+use crate::core::domain::tested_method::{TestPiece, tested_method};
 
 /// The code cutter's entry for other components.
 pub struct CutGateway {
@@ -22,6 +25,36 @@ impl CutGateway {
     pub fn cut(&self, files: &[SourceFile]) -> Vec<PieceView> {
         let changed: Vec<ChangedFile> = files.iter().map(changed_file).collect();
         self.cut.cut(&changed).into_iter().map(piece_view).collect()
+    }
+
+    /// The candidate pair files of the test file `path` of `language` (the
+    /// settings file's id): `patterns` when given, else the built-in
+    /// conventions.
+    #[must_use]
+    pub fn pair_candidates(
+        &self,
+        path: &str,
+        language: &str,
+        patterns: Option<&[String]>,
+    ) -> Vec<String> {
+        Language::from_path(path)
+            .filter(|found| found.id() == language)
+            .map_or_else(Vec::new, |found| pair_candidates(path, found, patterns))
+    }
+
+    /// The method of `file` that the test piece `test` calls, never a test.
+    #[must_use]
+    pub fn tested_piece(&self, test: &PieceView, file: &SourceFile) -> Option<PieceView> {
+        let language = Language::from_path(&test.path)?;
+        let facts = TestPiece {
+            path: &test.path,
+            first_line: test.first_line,
+            name: &test.name,
+            text: &test.text,
+            language,
+        };
+        let methods = self.cut.methods(&changed_file(file));
+        tested_method(&facts, methods).map(piece_view)
     }
 }
 
@@ -51,3 +84,7 @@ fn piece_view(piece: Piece) -> PieceView {
         place: piece.place,
     }
 }
+
+#[cfg(test)]
+#[path = "cut_gateway_test.rs"]
+mod cut_gateway_test;

@@ -24,6 +24,33 @@ impl CutPieces {
         files.iter().flat_map(|file| self.cut_file(file)).collect()
     }
 
+    /// Every method piece of `file`, changed or not, in file order; each with
+    /// the file's changed lines within it.
+    #[must_use]
+    pub fn methods(&self, file: &ChangedFile) -> Vec<Piece> {
+        let Some(language) = Language::from_path(&file.path) else {
+            return Vec::new();
+        };
+        let changed = file.changed();
+        let units = self.parser.units(language, &file.text);
+        let package = package_from_path(language, &file.path)
+            .unwrap_or_else(|| self.parser.package(language, &file.text));
+        let cutter = FileCutter {
+            file,
+            language,
+            changed: &changed,
+            units: &units,
+            package,
+        };
+        let mut pieces: Vec<Piece> = kept_units(&units)
+            .into_iter()
+            .filter(|unit| unit.kind == UnitKind::Method)
+            .map(|unit| cutter.unit_piece(unit))
+            .collect();
+        pieces.sort_by_key(|piece| piece.first_line);
+        pieces
+    }
+
     fn cut_file(&self, file: &ChangedFile) -> Vec<Piece> {
         let Some(language) = Language::from_path(&file.path) else {
             return Vec::new();

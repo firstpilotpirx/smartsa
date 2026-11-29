@@ -38,6 +38,7 @@ On the 14B model, B leaves L01 answering a bare `{"violation": false}` for every
 | Sample answers | violation: `{"reason": …, "violation": true, "line": …, "quote": …}`; allowed: `{"violation": false}` as today | B used exactly this; a generic reason on allowed examples (B3) made L01 worse | reasons on allowed examples (B2, B3) |
 | Reading the answer | unchanged: JSON keys in any order are read | the answer reader already takes a JSON object by keys | |
 | Model for manual runs | `qwen3-30b-a3b-thinking-2507-mlx` (LM Studio, MLX 4-bit, loaded with a context of at least 16384) in the project instructions; the 14B model stays for comparison | 20 of 20 right against 11 of 20 | Qwen3-32B (about 4 times slower); a 70B model (slower still, memory tight) |
+| Default model | `docs/smartsa.example.yaml` names `qwen3:30b-a3b-thinking-2507-q4_K_M` (the same model under its Ollama name); `smartsa-spec.md` § 1 and level A in `rule-catalog.md` say "a local reasoning model of about 30B parameters (3B active)" | the owner's choice (proposal, Decided points); with reason first, the 14B model misses the planted L01 violations | keep the 14B default (loses L01) |
 | Timeout | `llm_timeout_seconds: 180` in the example settings file | the reasoning model takes about 68 s per call; 60 s would leave pairs unchecked | a new default in code (the example file is where users copy it from) |
 | Structured output | not used | with a JSON schema, LM Studio turned the model's reasoning off; 3 of 8 answers went wrong | `response_format: json_schema` |
 | Manual run | L01 and C01 only (other rules off in a copied settings file), with the reasoning model, on the five sample sets | the whole start-rule set would take hours at ~68 s per call | all thirteen rules |
@@ -61,6 +62,7 @@ The E2E start-rules scenarios keep passing unchanged: the stub answers by rule i
 
 ## Risks / Trade-offs
 
-- A reasoning model is about 30 times slower per call → a full run of all rules takes much longer; the 14B model stays usable with the same template.
+- A reasoning model is about 30 times slower per call → a full run of all rules takes much longer; the cache and `only_changed_lines` keep a commit check short.
+- With the reason-first template, the 14B model finds 0 of 5 planted L01 violations → a user who keeps a 7–14B model loses L01; the example file and docs name the reasoning model instead.
 - Reason first could change other rules' verdicts on the 14B model → the E2E tests cannot see it; the manual run covers L01 and C01 only, and the change states this in `manual-run.md`.
 - A cached verdict from the old template is never reused: the cache key holds the full prompt, which changes.

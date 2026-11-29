@@ -53,6 +53,11 @@ On the 14B model, B leaves L01 answering a bare `{"violation": false}` for every
 | settings: The built-in prompt template is used | existing component scenario, unchanged |
 | settings: The settings file replaces the prompt template | existing component scenario, unchanged |
 | settings: The built-in template asks for the reason first | unit (config-loader test on the built-in template text) |
+| settings: The settings file replaces the change prompt template | existing component scenario, unchanged |
+| settings: The built-in change prompt template asks for the reason first | unit (`defaults_layer_test.rs`) |
+| settings: The built-in pair prompt template is used | existing component scenario, unchanged |
+| settings: The settings file replaces the pair prompt template | existing component scenario, unchanged |
+| settings: The built-in pair prompt template asks for the reason first | unit (`defaults_layer_test.rs`) |
 
 The E2E start-rules scenarios keep passing unchanged: the stub answers by rule id and piece name. The real-model effect is shown by the manual run.
 

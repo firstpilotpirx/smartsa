@@ -51,13 +51,22 @@ Needs: 3, 4
 - [x] 5.2 Add to `manual-run.md`: the strategy comparison table of `design.md`, the counts of 5.1 with the date, model, binary and time, and the same Java run on `qwen3-30b-a3b-instruct-2507-mlx` (no reasoning) for comparison
 - [x] 5.3 Commit the group
 
-## 6. Release
+## 6. Reason first in the change and pair templates
+
+Files: `smartsa/smartsa/components/config-loader/rules/change_prompt_template.txt`, `pair_prompt_template.txt`, `defaults_layer_test.rs`
+Needs: 3
+
+- [x] 6.1 Red: `defaults_layer_test.rs` checks that the built-in change and pair templates show the reason first in the answer line and carry the "write it first" requirement; run them, they fail
+- [x] 6.2 Green: both templates show `reason` first (the pair one keeps `piece`) and carry the requirement of `prompt_template.txt`
+- [x] 6.3 Commit the group
+
+## 7. Release
 
 Files: `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`
-Needs: 5
+Needs: 5, 6
 
-- [ ] 6.1 Bump `[workspace.package] version` to the next MINOR above `origin/main` (0.12.0 when nothing else took it), and the proposal's target version with it
-- [ ] 6.2 Commit the group
+- [ ] 7.1 Bump `[workspace.package] version` to the next MINOR above `origin/main` (0.14.0: `main` is at 0.13.0), and the proposal's target version with it
+- [ ] 7.2 Commit the group
 
 ## Manual checks
 

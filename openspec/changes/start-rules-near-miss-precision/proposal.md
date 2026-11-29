@@ -7,7 +7,7 @@ Three rounds of sharper L01 and C01 prompts alone did not move these verdicts (`
 ## What Changes
 
 - The sharper L01 and C01 prompts and a second `ok` example per language set (rule files `L01.yaml` and `C01.yaml`).
-- The answer format asks for the reason first: the built-in prompt template lists `reason` before `violation` and asks the model to set the verdict from its reason; each example's sample answer gives its reason before the verdict.
+- The answer format asks for the reason first: the built-in prompt templates (single piece, change piece and pair) list `reason` before `violation` and asks the model to set the verdict from its reason; each example's sample answer gives its reason before the verdict.
 - The example settings file sets `llm_timeout_seconds: 180`, since a reasoning model thinks about a minute per call.
 - The project instructions name `qwen3-30b-a3b-thinking-2507-mlx` as the model for manual runs.
 - The default local model becomes a reasoning model of about 30B parameters (Qwen3-30B-A3B-Thinking-2507): the example settings file names it, and the design doc and rule catalog drop the 7–14B target.
@@ -45,4 +45,4 @@ Interface: none.
 ## Release
 
 SemVer: MINOR — the prompt asks for a new answer order, which changes what every rule's model call returns first.
-Target version: 0.12.0.
+Target version: 0.14.0.

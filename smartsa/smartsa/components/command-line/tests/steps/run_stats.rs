@@ -118,11 +118,13 @@ fn month_file(world: &CliWorld) -> (String, String) {
         .to_owned();
     let month_name = name.len() == "YYYY-MM.jsonl".len()
         && path.extension().and_then(|ext| ext.to_str()) == Some("jsonl")
-        && name
-            .chars()
-            .take(7)
-            .enumerate()
-            .all(|(at, c)| if at == 4 { c == '-' } else { c.is_ascii_digit() });
+        && name.chars().take(7).enumerate().all(|(at, c)| {
+            if at == 4 {
+                c == '-'
+            } else {
+                c.is_ascii_digit()
+            }
+        });
     assert!(month_name, "{name:?} is not YYYY-MM.jsonl");
     let text = std::fs::read_to_string(path).expect("the stats file");
     (name, text)
@@ -137,7 +139,12 @@ fn records(world: &CliWorld) -> Vec<Value> {
 
 #[then("no stats file is written")]
 fn no_stats_file(world: &mut CliWorld) {
-    assert_eq!(stats_files(world), Vec::<PathBuf>::new(), "{}", world.stderr);
+    assert_eq!(
+        stats_files(world),
+        Vec::<PathBuf>::new(),
+        "{}",
+        world.stderr
+    );
 }
 
 #[then(
@@ -195,7 +202,10 @@ fn check_one_fitting_pair(world: &mut CliWorld) {
 fn record_under(world: &mut CliWorld, dir: String) {
     let files = files_in(world, &dir);
     let [path] = files.as_slice() else {
-        panic!("want one stats file in {dir}, found {files:?}; stderr: {}", world.stderr);
+        panic!(
+            "want one stats file in {dir}, found {files:?}; stderr: {}",
+            world.stderr
+        );
     };
     assert_eq!(
         path.extension().and_then(|ext| ext.to_str()),
@@ -212,7 +222,11 @@ fn record_under(world: &mut CliWorld, dir: String) {
     };
     assert_eq!(record["piece"], "GetUser", "{record}");
     assert_eq!(record["rule"], RULE.0, "{record}");
-    assert_eq!(stats_files(world), Vec::<PathBuf>::new(), "default folder unused");
+    assert_eq!(
+        stats_files(world),
+        Vec::<PathBuf>::new(),
+        "default folder unused"
+    );
 }
 
 /// The plain file the blocked stats folder setting names.
@@ -265,7 +279,7 @@ fn finding_and_exit(world: &mut CliWorld, code: i32) {
     assert_eq!(world.code, Some(code), "stderr: {}", world.stderr);
 }
 
-#[then("each line of the file is one JSON object")]
+#[then("each line of the file is one whole record")]
 fn each_line_is_an_object(world: &mut CliWorld) {
     let (name, text) = month_file(world);
     assert!(text.ends_with('\n'), "{name}: {text:?}");

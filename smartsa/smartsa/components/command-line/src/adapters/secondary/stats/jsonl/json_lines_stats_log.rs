@@ -24,7 +24,10 @@ impl StatsLog for JsonLinesStatsLog {
             .iter()
             .map(|record| json_line(record) + "\n")
             .collect();
-        if let Some(folder) = path.parent().filter(|folder| !folder.as_os_str().is_empty()) {
+        if let Some(folder) = path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+        {
             fs::create_dir_all(folder).map_err(|error| error.to_string())?;
         }
         OpenOptions::new()

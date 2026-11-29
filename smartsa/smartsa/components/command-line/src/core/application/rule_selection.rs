@@ -21,6 +21,5 @@ pub trait RuleSelection {
     /// # Errors
     ///
     /// A rule's regex or glob that does not compile, naming the rule and key.
-    fn explain(&self, choice: &RuleChoice, pieces: &[Piece])
-    -> Result<Vec<Decision>, RunFailure>;
+    fn explain(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Decision>, RunFailure>;
 }

@@ -1,6 +1,6 @@
 use rule_selector::{
-    DecisionView, LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSelectorConfig, RuleSpec, SelectError,
-    SelectRequest,
+    DecisionView, LanguageSetSpec, LineLimitSpec, PairView, PieceSpec, RuleSelectorConfig,
+    RuleSpec, SelectError, SelectRequest,
 };
 
 /// The shared size limit: wide, so only a rule's own limit drops a piece.

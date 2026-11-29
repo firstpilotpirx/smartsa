@@ -12,9 +12,9 @@ use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::application::run_ports::RunPorts;
 use crate::core::domain::call_line::{Answer, CallKind, CallLine};
-use crate::core::domain::finding::Finding;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::decision::Decision;
+use crate::core::domain::finding::Finding;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::{Piece, PieceFacts};
@@ -316,11 +316,7 @@ impl RuleSelection for FixtureCode {
             .collect())
     }
 
-    fn explain(
-        &self,
-        choice: &RuleChoice,
-        pieces: &[Piece],
-    ) -> Result<Vec<Decision>, RunFailure> {
+    fn explain(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Decision>, RunFailure> {
         Ok(decide(choice, pieces)
             .map(|(index, rule, result)| Decision {
                 piece: index,
@@ -352,7 +348,11 @@ fn decide<'a>(
                         )
                     })
                 });
-                let result = if missed { "name_regex" } else { Decision::ASKED };
+                let result = if missed {
+                    "name_regex"
+                } else {
+                    Decision::ASKED
+                };
                 (index, rule, result)
             })
     })

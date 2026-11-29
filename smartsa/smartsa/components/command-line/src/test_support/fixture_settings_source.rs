@@ -104,7 +104,11 @@ impl FixtureSettingsSource {
         let Some((id, regex)) = value.split_once(" | ") else {
             return;
         };
-        let Some(filter) = self.filters.iter_mut().find(|filter| filter.id == id.trim()) else {
+        let Some(filter) = self
+            .filters
+            .iter_mut()
+            .find(|filter| filter.id == id.trim())
+        else {
             return;
         };
         if filter.language_sets.is_empty() {

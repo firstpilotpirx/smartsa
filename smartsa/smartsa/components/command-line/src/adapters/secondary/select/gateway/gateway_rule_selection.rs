@@ -34,11 +34,7 @@ impl RuleSelection for GatewayRuleSelection {
         Ok(gateway.select(&specs).into_iter().map(pair).collect())
     }
 
-    fn explain(
-        &self,
-        choice: &RuleChoice,
-        pieces: &[Piece],
-    ) -> Result<Vec<Decision>, RunFailure> {
+    fn explain(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Decision>, RunFailure> {
         let gateway = SelectGateway::new(&request(choice)).map_err(|error| RunFailure {
             text: error.text().to_owned(),
             hint: error.hint().to_owned(),

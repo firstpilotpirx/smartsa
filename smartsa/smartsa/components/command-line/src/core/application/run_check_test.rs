@@ -16,7 +16,6 @@ use crate::core::application::run_ports::RunPorts;
 use crate::core::application::settings_source::MockSettingsSource;
 use crate::core::application::settings_view::{MockSettingsView, SettingsView};
 use crate::core::application::stats_log::StatsLog;
-use crate::core::domain::stats_record::StatsRecord;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::exit_code::ExitCode;
@@ -27,6 +26,7 @@ use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::rule_filter::RuleFilter;
 use crate::core::domain::scope::Scope;
+use crate::core::domain::stats_record::StatsRecord;
 
 /// A view whose base is `base` from `origin`, printing the mode line it gets.
 fn view(base: &str, origin: &str) -> MockSettingsView {

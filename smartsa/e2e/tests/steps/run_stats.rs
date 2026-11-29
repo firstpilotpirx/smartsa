@@ -165,7 +165,10 @@ fn check_no_stats(world: &mut E2eWorld) {
 )]
 fn two_p01_records(world: &mut E2eWorld) {
     let all = records(world);
-    let p01: Vec<&Value> = all.iter().filter(|record| record["rule"] == "P01").collect();
+    let p01: Vec<&Value> = all
+        .iter()
+        .filter(|record| record["rule"] == "P01")
+        .collect();
     assert_eq!(p01.len(), 2, "P01 records: {all:?}");
     let mut pieces: Vec<&str> = p01
         .iter()
@@ -173,7 +176,11 @@ fn two_p01_records(world: &mut E2eWorld) {
         .collect();
     pieces.sort_unstable();
     assert_eq!(pieces, ["GetUser", "SaveUser"], "{all:?}");
-    assert_eq!(record_of(&all, "GetUser", "P01")["result"], "asked", "{all:?}");
+    assert_eq!(
+        record_of(&all, "GetUser", "P01")["result"],
+        "asked",
+        "{all:?}"
+    );
     assert_eq!(
         record_of(&all, "SaveUser", "P01")["result"],
         "name_regex",

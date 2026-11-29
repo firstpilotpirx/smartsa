@@ -118,18 +118,19 @@ fn answer(violation: bool) -> Answer {
     }
 }
 
-fn run<L: LlmClient, C: VerdictCache>(
-    llm: &L,
-    cache: &C,
-    cache_enabled: bool,
-) -> super::PairCall {
+fn run<L: LlmClient, C: VerdictCache>(llm: &L, cache: &C, cache_enabled: bool) -> super::PairCall {
     let ports = CheckPorts {
         llm,
         cache,
         clock: &StillClock,
     };
-    let outcome = block_on(check_pairs(&ports, &settings(cache_enabled), &[pair()], &mut |_, _| {}))
-        .expect("the check runs");
+    let outcome = block_on(check_pairs(
+        &ports,
+        &settings(cache_enabled),
+        &[pair()],
+        &mut |_, _| {},
+    ))
+    .expect("the check runs");
     outcome.per_pair.into_iter().next().expect("one pair call")
 }
 
@@ -155,7 +156,11 @@ fn an_unchecked_pair_holds_no_verdict() {
 
 #[test]
 fn a_cached_pair_holds_the_cached_verdict() {
-    let call = run(&FixedModel(Err(CallError::Unreadable)), &FullCache(answer(true)), true);
+    let call = run(
+        &FixedModel(Err(CallError::Unreadable)),
+        &FullCache(answer(true)),
+        true,
+    );
     assert_eq!(call.answer, Some(Verdict::Violation));
     assert_eq!(call.outcome, CallOutcome::Cached);
 }

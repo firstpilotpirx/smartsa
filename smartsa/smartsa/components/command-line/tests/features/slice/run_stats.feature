@@ -31,7 +31,7 @@ Feature: Run stats on the command line
       And a stub model server
       When smartsa checks the last commit twice with the cache turned off
       Then the stats file of the month holds two records, one per run
-      And each line of the file is one JSON object
+      And each line of the file is one whole record
 
   Rule: Turning the stats off
 

@@ -14,7 +14,7 @@ Related files:
 
 A linter that checks code against rules that cannot be described formally: whether a name matches the behavior, docs match the code, a message matches its condition, what the arguments mean, units of measurement and the like. It adds to regular linters and static analyzers; it does not replace them.
 
-A small local model (about 7–14B parameters) does the check.
+A local reasoning model of about 30B parameters (3B active) does the check.
 
 ## 2. Decisions taken
 

@@ -37,9 +37,9 @@ Needs: 2
 Files: `docs/smartsa.example.yaml`, `AGENTS.md`, `CLAUDE.md`, `docs/smartsa-spec.md`, `docs/rule-catalog.md`
 Needs: 3
 
-- [ ] 4.1 `docs/smartsa.example.yaml`: `llm_timeout_seconds: 180`, with a comment that a reasoning model needs about a minute per call
-- [ ] 4.2 `AGENTS.md` and `CLAUDE.md` § Local LLM for manual runs: the manual-run model is `qwen3-30b-a3b-thinking-2507-mlx` (Qwen3-30B-A3B-Thinking-2507, MLX 4-bit, loaded with a context of at least 16384; about 68 s per call; its reasoning comes apart from the answer content); `qwen2.5-coder-14b-instruct-mlx` stays for comparison; the run line uses the new id and `SMARTSA_LLM_TIMEOUT_SECONDS=180`
-- [ ] 4.3 `docs/smartsa.example.yaml`: `model: qwen3:30b-a3b-thinking-2507-q4_K_M`, with a comment that a 7–14B model is faster but misses more; `docs/smartsa-spec.md` § 1 (line 17) and level A in `docs/rule-catalog.md` (line 26): "a local reasoning model of about 30B parameters (3B active)"; the `CLAUDE.md`/`AGENTS.md` § Release version line says the current version
+- [x] 4.1 `docs/smartsa.example.yaml`: `llm_timeout_seconds: 180`, with a comment that a reasoning model needs about a minute per call
+- [x] 4.2 `AGENTS.md` and `CLAUDE.md` § Local LLM for manual runs: the manual-run model is `qwen3-30b-a3b-thinking-2507-mlx` (Qwen3-30B-A3B-Thinking-2507, MLX 4-bit, loaded with a context of at least 16384; about 68 s per call; its reasoning comes apart from the answer content); `qwen2.5-coder-14b-instruct-mlx` stays for comparison; the run line uses the new id and `SMARTSA_LLM_TIMEOUT_SECONDS=180`
+- [x] 4.3 `docs/smartsa.example.yaml`: `model: qwen3:30b-a3b-thinking-2507-q4_K_M`, with a comment that a 7–14B model is faster but misses more; `docs/smartsa-spec.md` § 1 (line 17) and level A in `docs/rule-catalog.md` (line 26): "a local reasoning model of about 30B parameters (3B active)"; the `CLAUDE.md`/`AGENTS.md` § Release version line says the current version
 - [ ] 4.4 Commit the group
 
 ## 5. Manual run with the reasoning model

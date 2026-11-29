@@ -62,6 +62,9 @@ The cutter (`components/code-cutter`) finds method and class units with tree-sit
 | Quote and changed-line check | A copied number prefix is stripped | unit |
 | Quote and changed-line check | A finding on an unchanged line is dropped | unit (kept) |
 | Quote and changed-line check | A quote is not checked when the rule does not require one | unit (kept) |
+| Result cache | A second run answers from the cache | E2E (kept) |
+| Result cache | A changed rule is asked again | component (kept) |
+| Result cache | A cached answer is checked again | component (same diff, changed-lines setting only) |
 | Findings grouped by file | Findings in two files | component (kept) |
 | Findings grouped by file | Positions are aligned | unit (kept) |
 | Findings grouped by file | A finding shows its place | unit (`layout`) |

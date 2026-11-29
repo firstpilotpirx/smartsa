@@ -8,7 +8,7 @@ Needs: none
 - [x] 1.3 Green: decode `pair` (`null | tested_code`) and `pair_paths` (`null | [string]`), require both, fail a `pair` rule whose scope is not method and `pair_paths` without `pair`, with the file and field named
 - [x] 1.4 Red: component scenarios "The built-in pair prompt template is used" and "The settings file replaces the pair prompt template"
 - [x] 1.5 Green: embed `rules/pair_prompt_template.txt` (two pieces, answer with `"piece": 1|2`), add the `pair_prompt_template` setting with the same layers and merged-view row as `prompt_template`; pass `pair`, `pair_paths` and the pair template to command-line's settings view
-- [ ] 1.6 Commit the group
+- [x] 1.6 Commit the group
 
 ## 2. Finding the pair in code-cutter
 

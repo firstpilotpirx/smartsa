@@ -6,7 +6,7 @@ How smartsa asks an LLM one yes/no question per piece + rule pair: it builds the
 ## Requirements
 
 ### Requirement: Prompt from the template
-For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
+For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts of the next requirement. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
 
 #### Scenario: Placeholders are filled
 - **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code
@@ -21,14 +21,34 @@ For each piece + rule pair, smartsa SHALL build the prompt from the shared promp
 - **WHEN** a piece is checked
 - **THEN** the model receives the JSON answer sample and the unknown placeholder unchanged
 
+### Requirement: Piece facts in the prompt
+The prompt SHALL be filled with the piece's facts: `{path}`, `{package}`, `{class}`, `{function}`, `{signature}`, `{scope}`, `{lines}` and `{changed_lines}`. The class SHALL be its chain joined by the language's separator (`::` for Rust, `.` else), the lines `first-last`, the changed lines runs such as `42-44, 50`. A fact the piece does not have SHALL be filled with an empty text.
+
+#### Scenario: Piece facts are filled
+- **GIVEN** a template that names the path, package, class, function, signature, scope, lines and changed lines
+- **AND** a Java method total of the class Order in the package com.acme.billing at lines 40 to 52 of src/Order.java, with lines 42, 43 and 50 changed
+- **WHEN** the method is checked
+- **THEN** the model receives src/Order.java, com.acme.billing, Order, total, the method's signature, method, 40-52 and 42-43, 50
+
+#### Scenario: A missing fact is empty
+- **GIVEN** a template that names the class and the function
+- **WHEN** a file piece is checked
+- **THEN** the model receives an empty text in place of both
+
 ### Requirement: Examples in the prompt
-Each example SHALL be written as its code followed by a sample answer in the answer format: built from its quote and reason for a violation, and a plain no-violation answer for an allowed case.
+Each example SHALL be written as its code, each line prefixed with its number counted from 1, followed by a sample answer in the answer format: built from its quote and reason, with the line that holds the quote, for a violation, and a plain no-violation answer for an allowed case.
 
 #### Scenario: Examples carry sample answers
 - **GIVEN** a rule with one violation example and one allowed example for Java
 - **WHEN** a Java method is checked against that rule
 - **THEN** the violation example is followed by an answer that reports a violation with its quote and reason
 - **AND** the allowed example is followed by an answer that reports no violation
+
+#### Scenario: Example lines are numbered
+- **GIVEN** a violation example of three lines whose quote stands on its second line
+- **WHEN** a pair with that example is checked
+- **THEN** the example's lines are prefixed with the numbers 1, 2 and 3
+- **AND** its sample answer names line 2
 
 ### Requirement: Asking the model
 smartsa SHALL ask the model through an OpenAI-compatible chat API at the configured server address, with the configured model and temperature. When the environment variable named by the settings holds a value, smartsa SHALL send it as the API key; the key SHALL never be shown in any output. One call SHALL wait at most the configured timeout.
@@ -58,29 +78,8 @@ When a rule asks for more than one vote, smartsa SHALL ask the model that many t
 - **WHEN** the pair is checked
 - **THEN** no finding is reported
 
-### Requirement: Reading the answer
-smartsa SHALL read the model's answer as a JSON object with a violation flag and, for a violation, a line inside the piece, a quote and a reason. A JSON object wrapped in a markdown code fence, or surrounded by other text, SHALL be accepted. The line inside the piece SHALL be turned into the line of the file. An answer with no readable JSON object SHALL make that call unchecked.
-
-#### Scenario: A fenced answer is read
-- **GIVEN** a model that wraps its JSON answer in a markdown code fence
-- **WHEN** a pair is checked
-- **THEN** the answer is read and its finding is reported
-
-#### Scenario: The line is counted from the piece
-- **GIVEN** a method that starts at line 40 of its file
-- **AND** a model that reports a violation at line 3 of the piece
-- **WHEN** the pair is checked
-- **THEN** the finding is reported at line 42 of the file
-
-#### Scenario: An unreadable answer leaves the pair unchecked
-- **GIVEN** a model that answers with plain text and no JSON object
-- **WHEN** a pair is checked
-- **THEN** no finding is reported for the pair
-- **AND** the summary counts one unchecked pair
-- **AND** nothing is kept in the cache
-
 ### Requirement: Quote and changed-line check
-When the rule requires a quote, smartsa SHALL keep a violation only when its quote, without surrounding spaces, appears word for word in the piece; the finding's line SHALL be the line that holds the quote, the one the model named when several do, and its column SHALL be where the quote starts in that line. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
+When the rule requires a quote, smartsa SHALL keep a violation only when its quote, trimmed and without a copied line-number prefix, appears word for word in the piece; the finding's line SHALL be the file line holding the quote (the one the model named when several do), its column where the quote starts. When only changed lines are reported, smartsa SHALL keep a violation only when its line is a changed line. These checks SHALL also run on answers taken from the result cache.
 
 #### Scenario: A made-up quote is dropped
 - **GIVEN** a rule that requires a quote and a model that reports a violation with a quote that is not in the piece
@@ -88,9 +87,14 @@ When the rule requires a quote, smartsa SHALL keep a violation only when its quo
 - **THEN** no finding is reported
 
 #### Scenario: The quote sets the line and column
-- **GIVEN** a rule that requires a quote and a model that reports a quote found at line 5 of the piece, at a wrong line number
+- **GIVEN** a rule that requires a quote and a model that reports a quote found at file line 44, at a wrong line number
 - **WHEN** the pair is checked
-- **THEN** the finding is reported at the file line of piece line 5, at the column where the quote starts
+- **THEN** the finding is reported at line 44, at the column where the quote starts
+
+#### Scenario: A copied number prefix is stripped
+- **GIVEN** a rule that requires a quote and a model that quotes `> 43 | return total;` from the code
+- **WHEN** the pair is checked
+- **THEN** the finding is kept with the quote `return total;` at line 43
 
 #### Scenario: A finding on an unchanged line is dropped
 - **GIVEN** only changed lines are reported and a model that reports a violation on a line the diff did not change
@@ -164,9 +168,10 @@ smartsa SHALL keep the read answer of every checked pair in a result cache in th
 - **THEN** the model is asked again for that pair
 
 #### Scenario: A cached answer is checked again
-- **GIVEN** a cached violation whose line is not changed in the new diff
-- **WHEN** smartsa runs again with only changed lines reported
-- **THEN** no finding is reported for that pair
+- **GIVEN** a cached violation on a line the diff did not change, kept by a run that reported every line
+- **WHEN** smartsa runs again on the same diff with only changed lines reported
+- **THEN** the model is not asked again
+- **AND** no finding is reported for that pair
 
 ### Requirement: Cache upkeep
 Entries not used for 30 days SHALL be removed at the end of a run. With the cache turned off, smartsa SHALL neither read nor write it. When the cache cannot be opened or was written by a newer smartsa, smartsa SHALL warn on the error stream and run without it.
@@ -204,3 +209,38 @@ Without a dry run, smartsa SHALL read the settings and the changed code, cut the
 - **THEN** the model server receives no request
 - **AND** the report says no findings in 0 pieces
 - **AND** the run exits with code 0
+
+### Requirement: Code lines carry file line numbers
+The `{code}` placeholder SHALL be filled with the piece's code, each line prefixed with its line number in the file, right-aligned to the widest number of the piece, and a ` | ` separator; a changed line SHALL start with `>` and any other line with a space, as in `  42 | ` and `> 43 | `.
+
+#### Scenario: File lines and changed marks
+- **GIVEN** a method at lines 9 to 11 of its file with line 10 changed
+- **WHEN** the method is checked
+- **THEN** the model receives its lines prefixed with `   9 | `, `> 10 | ` and `  11 | `
+
+### Requirement: Reading the answer with file lines
+smartsa SHALL read the model's answer as a JSON object with a violation flag and, for a violation, a line of the file, a quote and a reason. A JSON object wrapped in a markdown code fence, or surrounded by other text, SHALL be accepted. A line outside the piece SHALL count as no line. An answer with no readable JSON object SHALL make that call unchecked.
+
+#### Scenario: A fenced answer is read
+- **GIVEN** a model that wraps its JSON answer in a markdown code fence
+- **WHEN** a pair is checked
+- **THEN** the answer is read and its finding is reported
+
+#### Scenario: The line is the file line
+- **GIVEN** a method that starts at line 40 of its file
+- **AND** a rule that does not require a quote and a model that reports a violation at line 42
+- **WHEN** the pair is checked
+- **THEN** the finding is reported at line 42 of the file
+
+#### Scenario: A line outside the piece is the piece's first line
+- **GIVEN** a method at lines 40 to 52 of its file
+- **AND** a rule that does not require a quote and a model that reports a violation at line 3
+- **WHEN** the pair is checked
+- **THEN** the finding is reported at line 40 of the file
+
+#### Scenario: An unreadable answer leaves the pair unchecked
+- **GIVEN** a model that answers with plain text and no JSON object
+- **WHEN** a pair is checked
+- **THEN** no finding is reported for the pair
+- **AND** the summary counts one unchecked pair
+- **AND** nothing is kept in the cache

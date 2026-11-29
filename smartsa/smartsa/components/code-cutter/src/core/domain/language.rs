@@ -81,6 +81,16 @@ impl Language {
         }
     }
 
+    /// What joins the package, class and function names: `::` for Rust,
+    /// `.` for the other languages.
+    #[must_use]
+    pub fn separator(self) -> &'static str {
+        match self {
+            Self::Rust => "::",
+            _ => ".",
+        }
+    }
+
     /// Whether this is a config language, read with no grammar.
     #[must_use]
     pub fn is_config(self) -> bool {

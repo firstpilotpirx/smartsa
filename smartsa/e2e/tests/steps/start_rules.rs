@@ -144,13 +144,12 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// The answer of the stub for a planted piece, fenced the way the local
-/// Qwen model fences its JSON. A config piece is a whole file from line 1,
-/// so its answer names the file line of the violation.
-fn violation_answer(piece: &Piece, config: bool) -> String {
-    let line = if config { piece.line } else { 1 };
+/// Qwen model fences its JSON. The answer names the file line of the
+/// violation.
+fn violation_answer(piece: &Piece) -> String {
     let answer = serde_json::json!({
         "violation": true,
-        "line": line,
+        "line": piece.line,
         "quote": piece.quote,
         "reason": REASON,
     });
@@ -280,11 +279,10 @@ fn example_with_one_rule(world: &mut E2eWorld, id: String) {
 )]
 fn stub_planted(world: &mut E2eWorld) {
     let pieces = world.start.pieces.clone();
-    let config = world.start.language == CONFIG;
     let stub = stub(world);
     for piece in pieces.iter().filter(|piece| piece.planted) {
         let rule = format!("RULE: {}", rule_name(&piece.rule_id));
-        stub.answer_when_all(&[&rule, &piece.name], &violation_answer(piece, config));
+        stub.answer_when_all(&[&rule, &piece.name], &violation_answer(piece));
     }
 }
 
@@ -401,7 +399,7 @@ fn asked_about_each(world: &mut E2eWorld) {
             } else {
                 language.as_str()
             };
-            let code = format!("CODE TO CHECK ({id})");
+            let code = format!("CODE TO CHECK ({id}, ");
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             !chats.iter().any(|r| {
                 r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)

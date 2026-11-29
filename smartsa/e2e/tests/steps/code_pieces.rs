@@ -86,6 +86,8 @@ pub struct CodeState {
     diff: String,
     /// The methods a Then step names, by the words the step uses.
     roles: BTreeMap<String, Vec<String>>,
+    /// A prompt template that replaces the default one.
+    template: Option<String>,
 }
 
 /// One pair line of the listing, under its file path.
@@ -283,9 +285,14 @@ fn settings_text(code: &CodeState) -> String {
         .map(|rule| rule.id.as_str())
         .collect::<Vec<_>>()
         .join(", ");
-    format!(
+    let mut text = format!(
         "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n  rule_paths: [{RULE_PATH}]\n  rules: [{on}]\n"
-    )
+    );
+    if let Some(template) = &code.template {
+        text.push_str("\nprompt_template: |\n");
+        text.push_str(template);
+    }
+    text
 }
 
 /// Writes the settings file and one rule file per rule (a method rule for
@@ -1054,4 +1061,180 @@ fn error_and_hint(world: &mut E2eWorld, what: String) {
         stderr.lines().any(|line| line.starts_with("hint: ")),
         "no hint line:\n{stderr}"
     );
+}
+
+// ---------------------------------------------------------------- piece facts
+
+/// One method of a type and the facts the cutter must find for it.
+struct FactCase {
+    path: &'static str,
+    text: &'static str,
+    function: &'static str,
+    package: &'static str,
+    class: &'static str,
+    signature: &'static str,
+    place: &'static str,
+}
+
+/// Invented code: one method of a type per language; each mark line holds
+/// `mark-<function>`.
+const FACT_CASES: [FactCase; 5] = [
+    FactCase {
+        path: "src/main/java/com/acme/shop/Shop.java",
+        text: "package com.acme.shop;\n\npublic class Shop {\n    private int count;\n\n    public int total() {\n        int value = 1; // mark-total\n        return value;\n    }\n}\n",
+        function: "total",
+        package: "com.acme.shop",
+        class: "Shop",
+        signature: "public int total()",
+        place: "com.acme.shop.Shop.total",
+    },
+    FactCase {
+        path: "app/shop.go",
+        text: "package shop\n\ntype Shop struct{}\n\nfunc (s *Shop) Total() int {\n\tvalue := 1 // mark-Total\n\treturn value\n}\n",
+        function: "Total",
+        package: "shop",
+        class: "Shop",
+        signature: "func (s *Shop) Total() int",
+        place: "shop.Shop.Total",
+    },
+    FactCase {
+        path: "src/shop/order.rs",
+        text: "pub struct Order;\n\nimpl Order {\n    pub fn total(&self) -> i32 {\n        let value = 1; // mark-total\n        value\n    }\n}\n",
+        function: "total",
+        package: "shop::order",
+        class: "Order",
+        signature: "pub fn total(&self) -> i32",
+        place: "shop::order::Order::total",
+    },
+    FactCase {
+        path: "src/acme/shop.py",
+        text: "class Shop:\n    def total(self) -> int:\n        value = 1  # mark-total\n        return value\n",
+        function: "total",
+        package: "acme.shop",
+        class: "Shop",
+        signature: "def total(self) -> int",
+        place: "acme.shop.Shop.total",
+    },
+    FactCase {
+        path: "web/shop.ts",
+        text: "export class Shop {\n  total(): number {\n    const value = 1; // mark-total\n    return value;\n  }\n}\n",
+        function: "total",
+        package: "web/shop",
+        class: "Shop",
+        signature: "total(): number",
+        place: "Shop.total",
+    },
+];
+
+/// A template naming each piece fact on its own line.
+const FACT_TEMPLATE: &str = "  RULE: {name}\n  File: {path}\n  Package: {package}\n  Class: {class}\n  Function: {function}\n  Signature: {signature}\n  CODE ({language}):\n  {code}\n  Answer with JSON only: {\"violation\": true|false, \"line\": 1}\n";
+
+#[given(
+    "a git repository with one Java, Go, Rust, Python and TypeScript file, each holding a method of a type"
+)]
+fn five_typed_methods(world: &mut E2eWorld) {
+    init_repo(world);
+    for case in &FACT_CASES {
+        world.write_file(case.path, case.text);
+    }
+    commit(world, "add five typed methods");
+}
+
+#[given("a commit that changes one line inside that method in each file")]
+fn change_each_typed_method(world: &mut E2eWorld) {
+    for case in &FACT_CASES {
+        change_method(world, case.path, case.function);
+    }
+    commit(world, "change every method");
+}
+
+#[given("a stub model server that reports a violation in each method")]
+fn stub_violation_each(world: &mut E2eWorld) {
+    let answers: Vec<(String, String)> = FACT_CASES
+        .iter()
+        .map(|case| {
+            let line = mark_line(&read(world, case.path), case.function);
+            (
+                format!("File: {}", case.path),
+                format!(
+                    "{{\"violation\": true, \"line\": {line}, \"quote\": \"\", \"reason\": \"the {} method breaks the rule\"}}",
+                    case.function
+                ),
+            )
+        })
+        .collect();
+    let stub = super::rule_check::stub(world);
+    for (needle, answer) in &answers {
+        stub.answer_when(needle, answer);
+    }
+}
+
+#[when("the user checks the last commit with a method rule for all five languages")]
+fn check_facts(world: &mut E2eWorld) {
+    world
+        .code
+        .rules
+        .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
+    world.code.template = Some(FACT_TEMPLATE.to_owned());
+    world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
+    world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
+    world.run(&["--last-commit".to_owned()]);
+}
+
+fn run_text(world: &E2eWorld) -> String {
+    let out = world.output();
+    format!("stdout:\n{}\nstderr:\n{}", out.stdout, out.stderr)
+}
+
+#[then(
+    "for each method the model receives its path, its package, its type as the class, its name as the function and its signature"
+)]
+fn prompts_hold_facts(world: &mut E2eWorld) {
+    let all = run_text(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    for case in &FACT_CASES {
+        let prompt = chats
+            .iter()
+            .map(|r| r.body.as_str())
+            .find(|body| body.contains(&format!("File: {}", case.path)))
+            .unwrap_or_else(|| panic!("no prompt names {}:\n{all}", case.path));
+        for fact in [
+            format!("Package: {}", case.package),
+            format!("Class: {}", case.class),
+            format!("Function: {}", case.function),
+            format!("Signature: {}", case.signature),
+        ] {
+            assert!(
+                prompt.contains(&fact),
+                "the prompt for {} has no {fact:?}:\n{prompt}",
+                case.path
+            );
+        }
+    }
+}
+
+#[then("the report shows each finding with the place of its method")]
+fn report_shows_places(world: &mut E2eWorld) {
+    let all = run_text(world);
+    let lines: Vec<&str> = world.output().stdout.lines().collect();
+    for case in &FACT_CASES {
+        let at = lines
+            .iter()
+            .position(|line| *line == case.path)
+            .unwrap_or_else(|| panic!("no line {}:\n{all}", case.path));
+        let head = lines.get(at + 1).copied().unwrap_or_default();
+        let place = format!("  in {}", case.place);
+        assert!(
+            head.ends_with(&place),
+            "the finding of {} does not end with {place:?}:\n{all}",
+            case.path
+        );
+    }
 }

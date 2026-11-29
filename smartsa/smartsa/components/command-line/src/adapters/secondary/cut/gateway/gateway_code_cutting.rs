@@ -2,7 +2,7 @@ use code_cutter::{CutGateway, PieceView, SourceFile};
 
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::domain::changed_file::ChangedFile;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
 /// Code cutting that calls Code cutter's primary cut gateway.
@@ -48,5 +48,12 @@ fn piece(view: PieceView) -> Option<Piece> {
         first_line: view.first_line,
         last_line: view.last_line,
         changed_lines: view.changed_lines,
+        facts: PieceFacts {
+            package: view.package,
+            class: view.class,
+            function: view.function,
+            signature: view.signature,
+            place: view.place,
+        },
     })
 }

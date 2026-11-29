@@ -14,6 +14,7 @@ fn finding(severity: Severity) -> Finding {
         rule_name: "A rule".into(),
         quote: "code".into(),
         reason: "why".into(),
+        place: String::new(),
     }
 }
 

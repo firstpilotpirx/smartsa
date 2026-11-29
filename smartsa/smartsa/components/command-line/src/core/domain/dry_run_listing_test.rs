@@ -1,6 +1,6 @@
 use super::{DryRunListing, ListedPair, ListingCounts};
 use crate::core::domain::pair::Pair;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
 fn piece(path: &str, scope: Scope, name: &str, lines: (u32, u32)) -> Piece {
@@ -13,6 +13,7 @@ fn piece(path: &str, scope: Scope, name: &str, lines: (u32, u32)) -> Piece {
         first_line: lines.0,
         last_line: lines.1,
         changed_lines: vec![lines.0],
+        facts: PieceFacts::default(),
     }
 }
 

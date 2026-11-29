@@ -99,6 +99,7 @@ impl ReportWorld {
             rule_name: rule_name.to_owned(),
             quote: quote.to_owned(),
             reason: reason.to_owned(),
+            place: String::new(),
         });
     }
 

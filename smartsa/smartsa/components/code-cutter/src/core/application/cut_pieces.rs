@@ -2,6 +2,7 @@ use super::unit_parser::UnitParser;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::code_unit::{CodeUnit, UnitKind};
 use crate::core::domain::language::Language;
+use crate::core::domain::package::package_from_path;
 use crate::core::domain::piece::Piece;
 use crate::core::domain::scope::Scope;
 
@@ -33,10 +34,14 @@ impl CutPieces {
         }
         let units = self.parser.units(language, &file.text);
         let kept = kept_units(&units);
+        let package = package_from_path(language, &file.path)
+            .unwrap_or_else(|| self.parser.package(language, &file.text));
         let cutter = FileCutter {
             file,
             language,
             changed: &changed,
+            units: &units,
+            package,
         };
         let mut pieces: Vec<Piece> = kept
             .iter()
@@ -46,12 +51,14 @@ impl CutPieces {
         pieces.push(cutter.piece(
             Scope::File,
             file.base_name().to_owned(),
-            1,
-            file.line_count(),
+            (1, file.line_count()),
+            Facts::default(),
         ));
         if !file.whole_file {
             pieces.extend(runs(&changed).into_iter().map(|(first, last)| {
-                cutter.piece(Scope::Diff, diff_name(&kept, file, first), first, last)
+                let unit = innermost(&kept, first);
+                let name = unit.map_or_else(|| file.base_name().to_owned(), |u| u.name.clone());
+                cutter.piece(Scope::Diff, name, (first, last), cutter.facts(unit))
             }));
         }
         pieces.sort_by_key(|piece| (piece.first_line, piece.scope));
@@ -85,12 +92,20 @@ fn runs(lines: &[u32]) -> Vec<(u32, u32)> {
     runs
 }
 
-/// The innermost kept unit holding `line`, else the file's base name.
-fn diff_name(kept: &[&CodeUnit], file: &ChangedFile, line: u32) -> String {
+/// The innermost kept unit holding `line`.
+fn innermost<'a>(kept: &[&'a CodeUnit], line: u32) -> Option<&'a CodeUnit> {
     kept.iter()
+        .copied()
         .filter(|unit| unit.holds_line(line))
         .min_by_key(|unit| unit.size())
-        .map_or_else(|| file.base_name().to_owned(), |unit| unit.name.clone())
+}
+
+/// The class, function and signature of a piece; empty when it has none.
+#[derive(Default)]
+struct Facts {
+    class: String,
+    function: String,
+    signature: String,
 }
 
 /// Builds the pieces of one file.
@@ -98,6 +113,8 @@ struct FileCutter<'a> {
     file: &'a ChangedFile,
     language: Language,
     changed: &'a [u32],
+    units: &'a [CodeUnit],
+    package: String,
 }
 
 impl FileCutter<'_> {
@@ -106,10 +123,71 @@ impl FileCutter<'_> {
             UnitKind::Method => Scope::Method,
             UnitKind::Class => Scope::Class,
         };
-        self.piece(scope, unit.name.clone(), unit.start_line, unit.end_line)
+        self.piece(
+            scope,
+            unit.name.clone(),
+            (unit.start_line, unit.end_line),
+            self.facts(Some(unit)),
+        )
     }
 
-    fn piece(&self, scope: Scope, name: String, first_line: u32, last_line: u32) -> Piece {
+    /// A method's class chain (a Go method's receiver), name and signature;
+    /// a class's own chain; nothing without a unit.
+    fn facts(&self, unit: Option<&CodeUnit>) -> Facts {
+        let Some(unit) = unit else {
+            return Facts::default();
+        };
+        match unit.kind {
+            UnitKind::Method => Facts {
+                class: if unit.receiver.is_empty() {
+                    self.chain(unit, None)
+                } else {
+                    unit.receiver.clone()
+                },
+                function: unit.name.clone(),
+                signature: unit.signature.clone(),
+            },
+            UnitKind::Class => Facts {
+                class: self.chain(unit, Some(&unit.name)),
+                ..Facts::default()
+            },
+        }
+    }
+
+    /// The names of the class units holding `unit`, outermost first, then
+    /// `last`, joined by the language's separator.
+    fn chain(&self, unit: &CodeUnit, last: Option<&str>) -> String {
+        let mut holders: Vec<&CodeUnit> = self
+            .units
+            .iter()
+            .filter(|other| other.kind == UnitKind::Class && other.holds(unit))
+            .collect();
+        holders.sort_by_key(|other| (other.start_byte, std::cmp::Reverse(other.size())));
+        holders
+            .iter()
+            .map(|other| other.name.as_str())
+            .chain(last)
+            .collect::<Vec<_>>()
+            .join(self.language.separator())
+    }
+
+    /// The package (left out for TypeScript), class and function, the
+    /// non-empty ones joined by the separator.
+    fn place(&self, facts: &Facts) -> String {
+        let package = match self.language {
+            Language::TypeScript | Language::Tsx => "",
+            _ => self.package.as_str(),
+        };
+        [package, facts.class.as_str(), facts.function.as_str()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(self.language.separator())
+    }
+
+    fn piece(&self, scope: Scope, name: String, lines: (u32, u32), facts: Facts) -> Piece {
+        let (first_line, last_line) = lines;
+        let place = self.place(&facts);
         Piece {
             path: self.file.path.clone(),
             language: self.language,
@@ -124,6 +202,11 @@ impl FileCutter<'_> {
                 .copied()
                 .filter(|line| (first_line..=last_line).contains(line))
                 .collect(),
+            package: self.package.clone(),
+            class: facts.class,
+            function: facts.function,
+            signature: facts.signature,
+            place,
         }
     }
 }

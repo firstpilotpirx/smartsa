@@ -205,6 +205,7 @@ fn planted_finding(world: &mut E2eWorld) {
     let expected: Vec<&str> = ["5:9", "[error]", RULE_ID]
         .into_iter()
         .chain(RULE_NAME.split_whitespace())
+        .chain(["in", "Shop.isValid"])
         .collect();
     assert_eq!(parts, expected, "the finding line:\n{all}");
     assert_eq!(

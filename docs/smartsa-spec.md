@@ -63,9 +63,19 @@ The prompt text shared by all rules. It is built into the binary; a top-level `p
 | `{not_violation}` | the list `prompt.not_violation`, one line per item |
 | `{examples}` | the examples of the language set that holds the file's language |
 | `{language}` | the language of the checked file |
-| `{code}` | the checked piece of code |
+| `{code}` | the checked piece of code, each line prefixed with its file line number and ` \| `; a changed line starts with `>` (`  42 \| `, `> 43 \| `) |
+| `{path}` | the file path of the piece |
+| `{package}` | the package or module of the piece (Java package, Go package, Rust module path, Python module, TypeScript file path) |
+| `{class}` | the chain of types holding the piece, joined by `::` for Rust and `.` for the rest |
+| `{function}` | the method or function name |
+| `{signature}` | the declaration without its body, annotations or decorators |
+| `{scope}` | the scope of the piece: `diff`, `method`, `class` or `file` |
+| `{lines}` | the piece's lines as `first-last` |
+| `{changed_lines}` | the changed lines as runs, such as `42-44, 50` |
 
-The linter turns the examples into text itself: the example code, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
+A fact the piece does not have is filled with an empty text.
+
+The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
 
 ### 3.3. Rule
 
@@ -113,10 +123,10 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 The model's answer format:
 
 ```json
-{"violation": true, "line": 3, "quote": "...", "reason": "..."}
+{"violation": true, "line": 42, "quote": "...", "reason": "..."}
 ```
 
-`line` is the line number inside the given piece, starting at 1; the linter converts it to the file's line number.
+`line` is the file line number shown before the code line; a line outside the piece counts as no line. A line-number prefix the model copies into the quote is stripped before the quote check.
 
 ## 5. Proposed, not agreed
 

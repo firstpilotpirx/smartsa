@@ -21,7 +21,7 @@ use crate::core::domain::finding::Finding;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::rule_filter::RuleFilter;
 use crate::core::domain::scope::Scope;
 
@@ -226,6 +226,7 @@ fn method_piece() -> Piece {
         first_line: 3,
         last_line: 9,
         changed_lines: vec![4],
+        facts: PieceFacts::default(),
     }
 }
 
@@ -307,6 +308,7 @@ fn found() -> Finding {
         severity: "error".into(),
         rule_id: "N01".into(),
         rule_name: "rule N01".into(),
+        place: String::new(),
         quote: "x = 0".into(),
         reason: "resets x".into(),
     }

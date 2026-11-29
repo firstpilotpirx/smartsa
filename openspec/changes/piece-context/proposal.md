@@ -1,6 +1,6 @@
 ## Why
 
-The model gets too little about the piece it checks. Today `prompt_template` fills only `{language}` and `{code}` from the piece (`components/rule-checker/src/core/application/prompt_builder.rs`); the cutter already knows the file path, the scope, the name and the line range (`Piece` in `rule-selector`), but the model never sees them. A finding carries path, line, quote and reason, but not the method, class or package it is in. The user wants the most context for the model and in the answer, gathered by an algorithm (the parser and the diff), never by asking the LLM. One finding per piece stays, as decided.
+The model gets too little about the piece it checks. Today `prompt_template` fills only `{language}` and `{code}` from the piece (`components/rule-checker/src/core/application/prompt_builder.rs`); the cutter already knows the file path, the scope, the name and the line range (`Piece` in `code-cutter`), but the model never sees them. A finding carries path, line, quote and reason, but not the method, class or package it is in. The user wants the most context for the model and in the answer, gathered by an algorithm (the parser and the diff), never by asking the LLM. One finding per piece stays, as decided.
 
 ## What Changes
 
@@ -27,7 +27,7 @@ Interface: CLI.
 
 ## Impact
 
-- `components/code-cutter` (tree-sitter queries per language), `components/rule-selector` (`Piece`), `components/rule-checker` (`prompt_builder.rs`, `Finding`), `components/report-writer`.
+- `components/code-cutter` (tree-sitter queries per language), `components/rule-checker` (`prompt_builder.rs`, `Finding`), `components/report-writer`.
 - `docs/smartsa.example.yaml` (prompt template), E2E samples and expected reports.
 - The cache key changes, since the prompt text changes.
 

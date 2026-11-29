@@ -49,8 +49,9 @@ Needs: 2
 - [ ] 3.7 Red: unit test for "A copied number prefix is stripped" (`> 43 | return total;`)
 - [ ] 3.8 Green: each quote line loses a leading `[> ]* <digits> | ` before the check
 - [ ] 3.9 Keep "A made-up quote is dropped", "A finding on an unchanged line is dropped", "A quote is not checked when the rule does not require one", "A fenced answer is read" and "An unreadable answer leaves the pair unchecked" green with file lines
-- [ ] 3.10 `verify` copies the piece's `place` into the finding
-- [ ] 3.11 Commit the group
+- [ ] 3.10 Red: unit test in `verify_test.rs`: a kept finding carries the piece's `place`
+- [ ] 3.11 Green: `verify` copies the piece's `place` into the finding
+- [ ] 3.12 Commit the group
 
 ## 4. Report: the place of a finding
 
@@ -66,13 +67,13 @@ Needs: none
 
 ## 5. Run wiring, example settings and E2E
 
-Files: `smartsa/smartsa/components/command-line/src/` (piece and finding domain, `adapters/secondary/check/gateway/gateway_pair_checking.rs`, `adapters/secondary/report/gateway/gateway_reporting.rs`, the cut adapter), `docs/smartsa.example.yaml`, `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/code_pieces.rs`
+Files: `smartsa/smartsa/components/command-line/src/` (piece and finding domain, `adapters/secondary/check/gateway/gateway_pair_checking.rs`, `adapters/secondary/report/gateway/gateway_reporting.rs`, the cut adapter), `docs/smartsa.example.yaml`, `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/code_pieces.rs`, `docs/smartsa-spec.md`
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 command-line carries the piece facts from `PieceView` to `PieceInput` and `place` from the checker's finding to the report's finding
-- [ ] 5.2 Red: E2E scenario "A method's facts in each language" (five files, each a method of a type; a template naming the facts; the stub server's logged prompts hold path, package, class, function and signature)
-- [ ] 5.3 Green: the scenario passes end to end
-- [ ] 5.4 `docs/smartsa.example.yaml`: the facts block above `{code}`, the line rule "the file line number shown before the line", the quote rule "without the line number prefix"
+- [ ] 5.1 Red: E2E scenario "A method's facts in each language" (five files, each a method of a type; a template naming the facts; the stub server's logged prompts hold path, package, class, function and signature; the stub reports a violation in each method and the report shows `in <place>` for each finding); it fails because the facts do not reach the prompt or the report
+- [ ] 5.2 Green: command-line carries the piece facts from `PieceView` to `PieceInput` and `place` from the checker's finding to the report's finding; the scenario passes end to end
+- [ ] 5.3 `docs/smartsa.example.yaml`: the facts block above `{code}`, the line rule "the file line number shown before the line", the quote rule "without the line number prefix"
+- [ ] 5.4 `docs/smartsa-spec.md`: the answer `line` is the file line, the placeholder list names the new facts
 - [ ] 5.5 Keep the start-rules E2E scenarios green with the new template
 - [ ] 5.6 Commit the group
 

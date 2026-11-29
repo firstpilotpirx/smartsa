@@ -18,4 +18,8 @@ impl RepositoryRoot for GitRepositoryRoot {
     fn top_level(&self, cwd: &Path) -> Option<PathBuf> {
         git_command::top_level(cwd).ok()
     }
+
+    fn commit(&self, cwd: &Path, name: &str) -> Option<String> {
+        git_command::commit_of(cwd, name).ok()
+    }
 }

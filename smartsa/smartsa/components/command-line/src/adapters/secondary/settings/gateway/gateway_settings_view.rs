@@ -44,7 +44,10 @@ impl SettingsView for GatewaySettingsView {
     fn check_config(&self) -> CheckConfig {
         let llm = self.merged.llm();
         let cache = self.merged.cache();
+        let stats = self.merged.stats();
         CheckConfig {
+            stats: stats.enabled,
+            stats_dir: stats.dir,
             llm_url: llm.url,
             model: llm.model,
             temperature: llm.temperature,

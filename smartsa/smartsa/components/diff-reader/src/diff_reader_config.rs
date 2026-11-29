@@ -4,6 +4,7 @@ use crate::adapters::secondary::git::command::git_repository_root::GitRepository
 use crate::adapters::secondary::git::command::git_text_source::GitTextSource;
 use crate::adapters::secondary::patch::file::patch_diff_source::PatchDiffSource;
 use crate::core::application::read_changes::ReadChanges;
+use crate::core::application::read_top_commit::ReadTopCommit;
 use crate::core::application::read_worktree_file::ReadWorktreeFile;
 
 /// Wires the git and patch sources into the use cases and their gateway.
@@ -25,6 +26,7 @@ impl DiffReaderConfig {
                 Box::new(GitRepositoryRoot::new()),
                 Box::new(GitTextSource::new()),
             ),
+            ReadTopCommit::new(Box::new(GitRepositoryRoot::new())),
         )
     }
 }

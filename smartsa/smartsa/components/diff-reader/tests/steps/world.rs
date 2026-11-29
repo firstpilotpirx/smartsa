@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use diff_reader::core::application::diff_source::DiffSource;
 use diff_reader::core::application::read_changes::ReadChanges;
+use diff_reader::core::application::read_top_commit::ReadTopCommit;
 use diff_reader::core::application::read_worktree_file::ReadWorktreeFile;
 use diff_reader::core::application::repository_root::RepositoryRoot;
 use diff_reader::core::application::text_source::TextSource;
@@ -80,6 +81,10 @@ struct NoRoot;
 
 impl RepositoryRoot for NoRoot {
     fn top_level(&self, _cwd: &Path) -> Option<PathBuf> {
+        None
+    }
+
+    fn commit(&self, _cwd: &Path, _name: &str) -> Option<String> {
         None
     }
 }
@@ -167,7 +172,8 @@ impl DiffWorld {
         };
         let worktree =
             ReadWorktreeFile::new(Box::new(NoRoot), Box::new(FakeText(self.texts.clone())));
-        self.result = Some(DiffGateway::new(changes, worktree).read(&request));
+        let top_commit = ReadTopCommit::new(Box::new(NoRoot));
+        self.result = Some(DiffGateway::new(changes, worktree, top_commit).read(&request));
     }
 
     /// The output file `path`; fails the step when it is not listed.

@@ -72,6 +72,11 @@ impl CliWorld {
         }
     }
 
+    /// The scenario's folder: the run's working folder.
+    pub fn folder(&self) -> &std::path::Path {
+        self.dir.path()
+    }
+
     /// Runs the command line with `args`, the error stream not a terminal.
     pub fn run(&mut self, args: &[&str]) {
         self.args = args.iter().map(|arg| (*arg).to_owned()).collect();

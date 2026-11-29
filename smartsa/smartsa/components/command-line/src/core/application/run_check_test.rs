@@ -15,6 +15,8 @@ use crate::core::application::run_failure::RunFailure;
 use crate::core::application::run_ports::RunPorts;
 use crate::core::application::settings_source::MockSettingsSource;
 use crate::core::application::settings_view::{MockSettingsView, SettingsView};
+use crate::core::application::stats_log::StatsLog;
+use crate::core::domain::stats_record::StatsRecord;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::check_config::CheckConfig;
 use crate::core::domain::exit_code::ExitCode;
@@ -95,6 +97,16 @@ fn ports(
         pair_files: Arc::new(MockPairFiles::new()),
         checking: Arc::new(FakeChecking::answering(Ok(CheckOutput::default()))),
         reporting: Arc::new(FakeReporting::default()),
+        stats: Arc::new(NoStats),
+    }
+}
+
+/// A stats log a run with the stats off never calls.
+struct NoStats;
+
+impl StatsLog for NoStats {
+    fn append(&self, path: &Path, _records: &[StatsRecord]) -> Result<(), String> {
+        panic!("stats written to {} with the stats off", path.display())
     }
 }
 

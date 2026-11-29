@@ -17,13 +17,15 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// rule: N01 | method | 1 | Query method with a side effect
 /// rule: T90 | method | 1 | Test checks nothing | tested_code
 /// rule: T91 | method | 1 | Test checks nothing | tested_code | {dir}/../impl/{stem}.{ext}
+/// name_regex: N01 | ^Get
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
 /// ```
 ///
 /// A `rule` line is one turned-on rule: id, scope, votes, name and, for a
 /// two-file rule, its pair kind and maybe the pair path patterns of its one
-/// Go language set; its id joins
+/// Go language set; a `name_regex` line gives a rule's Go language set
+/// that name regex; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
 /// unknown id or prefix in the rule options fails as the real loader does;
 /// else the view prints the mode line and the base.
@@ -62,6 +64,7 @@ impl FixtureSettingsSource {
         };
         let mut error = None;
         let mut hint = String::new();
+        let mut name_regexes = Vec::new();
         for line in text.lines() {
             let Some((key, value)) = line.split_once(": ") else {
                 continue;
@@ -79,13 +82,36 @@ impl FixtureSettingsSource {
                         source.filters.push(filter);
                     }
                 }
+                "name_regex" => name_regexes.push(value),
                 "error" => error = Some(value),
                 "hint" => hint = value,
                 _ => {}
             }
         }
+        for value in name_regexes {
+            source.add_name_regex(&value);
+        }
         source.failure = error.map(|text| RunFailure { text, hint });
         source
+    }
+
+    /// `P01 | ^Get`: the rule's one Go language set gets the name regex.
+    fn add_name_regex(&mut self, value: &str) {
+        let Some((id, regex)) = value.split_once(" | ") else {
+            return;
+        };
+        let Some(filter) = self.filters.iter_mut().find(|filter| filter.id == id.trim()) else {
+            return;
+        };
+        if filter.language_sets.is_empty() {
+            filter.language_sets.push(LanguageFilter {
+                languages: vec!["go".to_owned()],
+                ..LanguageFilter::default()
+            });
+        }
+        for set in &mut filter.language_sets {
+            set.name_regex = Some(regex.trim().to_owned());
+        }
     }
 
     /// The first `--rule` or `--skip-rule` entry that is neither a known id
@@ -229,6 +255,8 @@ impl SettingsView for FixtureView {
             parallel: 1,
             fail_on: "error".to_owned(),
             color: "auto".to_owned(),
+            stats: true,
+            stats_dir: ".smartsa/stats".into(),
             ..CheckConfig::default()
         }
     }

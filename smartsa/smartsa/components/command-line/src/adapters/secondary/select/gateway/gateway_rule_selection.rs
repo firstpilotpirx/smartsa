@@ -5,6 +5,7 @@ use rule_selector::{
 use crate::core::application::rule_choice::RuleChoice;
 use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
+use crate::core::domain::decision::Decision;
 use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::pair::Pair;
@@ -31,6 +32,27 @@ impl RuleSelection for GatewayRuleSelection {
         })?;
         let specs: Vec<PieceSpec> = pieces.iter().map(piece_spec).collect();
         Ok(gateway.select(&specs).into_iter().map(pair).collect())
+    }
+
+    fn explain(
+        &self,
+        choice: &RuleChoice,
+        pieces: &[Piece],
+    ) -> Result<Vec<Decision>, RunFailure> {
+        let gateway = SelectGateway::new(&request(choice)).map_err(|error| RunFailure {
+            text: error.text().to_owned(),
+            hint: error.hint().to_owned(),
+        })?;
+        let specs: Vec<PieceSpec> = pieces.iter().map(piece_spec).collect();
+        Ok(gateway
+            .explain(&specs)
+            .into_iter()
+            .map(|view| Decision {
+                piece: view.piece,
+                rule_id: view.rule_id,
+                result: view.result,
+            })
+            .collect())
     }
 }
 

@@ -37,6 +37,10 @@ impl ChangedCode for GatewayChangedCode {
             .map(|files| files.into_iter().map(changed_file).collect())
             .map_err(|error| failure(&error))
     }
+
+    fn top_commit(&self, cwd: &Path, mode: &Mode) -> Option<String> {
+        self.gateway.top_commit(cwd, &mode_spec(mode, ""))
+    }
 }
 
 /// The diff reader's mode of a command-line mode; `stdin` is the stdin diff.

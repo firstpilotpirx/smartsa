@@ -25,18 +25,18 @@ Needs: none
 Files: `smartsa/smartsa/components/command-line/`
 Needs: 1, 2
 
-- [ ] 3.1 Red: command-line unit tests for the record JSON shape (every field of the design, `lines` as `"3-9"`, nulls) and the month file name `YYYY-MM.jsonl` in UTC
-- [ ] 3.2 Green: add `StatsRecord` and the record builder from the decisions, the pair calls and the run facts
-- [ ] 3.3 Red: adapter integration test for `JsonLinesStatsLog`: two appends keep both lines, the folder is created
-- [ ] 3.4 Green: add the secondary port `StatsLog` and the adapter `JsonLinesStatsLog` (append, one `write_all`, create the folder)
-- [ ] 3.5 Red: command-line slice scenario "The name regex turns a rule away"
-- [ ] 3.6 Green: wire the stats into the check run after the report, through `RunPorts`
-- [ ] 3.7 Red: command-line slice scenario "A failed call is recorded as failed"
-- [ ] 3.8 Green: make "A failed call is recorded as failed" pass; a two-file pair with no pair piece gets `no_pair`
-- [ ] 3.9 Red: command-line slice scenario "Two runs append to one file"
-- [ ] 3.10 Green: make "Two runs append to one file" pass
-- [ ] 3.11 Red: command-line slice scenario "A dry run keeps no record"
-- [ ] 3.12 Green: make "A dry run keeps no record" pass
+- [x] 3.1 Red: command-line unit tests for the record JSON shape (every field of the design, `lines` as `"3-9"`, nulls) and the month file name `YYYY-MM.jsonl` in UTC
+- [x] 3.2 Green: add `StatsRecord` and the record builder from the decisions, the pair calls and the run facts
+- [x] 3.3 Red: adapter integration test for `JsonLinesStatsLog`: two appends keep both lines, the folder is created
+- [x] 3.4 Green: add the secondary port `StatsLog` and the adapter `JsonLinesStatsLog` (append, one `write_all`, create the folder)
+- [x] 3.5 Red: command-line slice scenario "The name regex turns a rule away"
+- [x] 3.6 Green: wire the stats into the check run after the report, through `RunPorts`
+- [x] 3.7 Red: command-line slice scenario "A failed call is recorded as failed"
+- [x] 3.8 Green: make "A failed call is recorded as failed" pass; a two-file pair with no pair piece gets `no_pair`
+- [x] 3.9 Red: command-line slice scenario "Two runs append to one file"
+- [x] 3.10 Green: make "Two runs append to one file" pass
+- [x] 3.11 Red: command-line slice scenario "A dry run keeps no record"
+- [x] 3.12 Green: make "A dry run keeps no record" pass
 - [ ] 3.13 Commit the group
 
 ## 4. Turning the stats off and write failures

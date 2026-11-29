@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::adapters::secondary::report::gateway::gateway_reporting::GatewayReporting;
+use crate::adapters::secondary::stats::jsonl::json_lines_stats_log::JsonLinesStatsLog;
 use crate::core::application::changed_code::ChangedCode;
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
@@ -10,10 +11,13 @@ use crate::core::application::rule_choice::RuleChoice;
 use crate::core::application::rule_selection::RuleSelection;
 use crate::core::application::run_failure::RunFailure;
 use crate::core::application::run_ports::RunPorts;
+use crate::core::domain::call_line::{CallKind, CallLine};
 use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::decision::Decision;
 use crate::core::domain::mode::Mode;
 use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::{Piece, PieceFacts};
+use crate::core::domain::rule_filter::RuleFilter;
 use crate::core::domain::scope::Scope;
 
 /// Fake changed code, cutting, pairing and rule selection fed from the
@@ -26,6 +30,7 @@ use crate::core::domain::scope::Scope;
 /// piece: src/billing/invoice.go | go | method | TotalFor | 12 | 30
 /// file: billing/invoice.go
 /// tested: billing/invoice_test.go | TestTotal | billing/invoice.go | Total | 22 | 30
+/// check: error
 /// ```
 ///
 /// The changed files are the pieces' paths; the selection pairs each piece
@@ -37,6 +42,8 @@ pub struct FixtureCode {
     pieces: Vec<Piece>,
     files: Vec<String>,
     tested: Vec<(String, String, Piece)>,
+    /// `check: error`: every call of the fake check fails.
+    check_error: bool,
 }
 
 impl FixtureCode {
@@ -54,6 +61,7 @@ impl FixtureCode {
             pieces: after("piece: ").filter_map(piece).collect(),
             files: after("file: ").map(str::to_owned).collect(),
             tested: after("tested: ").filter_map(tested).collect(),
+            check_error: after("check: ").any(|value| value == "error"),
         }
     }
 
@@ -69,11 +77,13 @@ impl FixtureCode {
             pair_files: fake.clone(),
             checking: fake,
             reporting: Arc::new(GatewayReporting::new()),
+            stats: Arc::new(JsonLinesStatsLog::new()),
         }
     }
 }
 
-/// The fake check: the model finds nothing.
+/// The fake check: the model finds nothing; with `check: error` every
+/// call fails and every pair stays unchecked.
 impl PairChecking for FixtureCode {
     fn check(
         &self,
@@ -82,6 +92,23 @@ impl PairChecking for FixtureCode {
     ) -> Result<CheckOutput, RunFailure> {
         for item in &input.items {
             step(&item.rule.id, &item.piece.path);
+        }
+        if self.check_error {
+            return Ok(CheckOutput {
+                unchecked: u64::try_from(input.items.len()).unwrap_or(u64::MAX),
+                calls_made: input
+                    .items
+                    .iter()
+                    .map(|item| CallLine {
+                        rule_id: item.rule.id.clone(),
+                        path: item.piece.path.clone(),
+                        line: item.piece.first_line,
+                        kind: CallKind::Unchecked,
+                        answer: None,
+                    })
+                    .collect(),
+                ..CheckOutput::default()
+            });
         }
         Ok(CheckOutput {
             calls: input
@@ -162,6 +189,10 @@ impl ChangedCode for FixtureCode {
             })
             .collect())
     }
+
+    fn top_commit(&self, _cwd: &Path, _mode: &Mode) -> Option<String> {
+        None
+    }
 }
 
 impl CodeCutting for FixtureCode {
@@ -232,22 +263,56 @@ impl PairFiles for FixtureCode {
 
 impl RuleSelection for FixtureCode {
     fn select(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Pair>, RunFailure> {
-        Ok(pieces
-            .iter()
-            .enumerate()
-            .flat_map(|(index, piece)| {
-                choice
-                    .rules
-                    .iter()
-                    .filter(move |rule| rule.scope == piece.scope.as_str())
-                    .map(move |rule| Pair {
-                        piece: index,
-                        rule_id: rule.id.clone(),
-                        rule_name: rule.name.clone(),
-                        votes: rule.votes,
-                        pairing: None,
-                    })
+        Ok(decide(choice, pieces)
+            .filter(|(_, _, result)| *result == Decision::ASKED)
+            .map(|(index, rule, _)| Pair {
+                piece: index,
+                rule_id: rule.id.clone(),
+                rule_name: rule.name.clone(),
+                votes: rule.votes,
+                pairing: None,
             })
             .collect())
     }
+
+    fn explain(
+        &self,
+        choice: &RuleChoice,
+        pieces: &[Piece],
+    ) -> Result<Vec<Decision>, RunFailure> {
+        Ok(decide(choice, pieces)
+            .map(|(index, rule, result)| Decision {
+                piece: index,
+                rule_id: rule.id.clone(),
+                result: result.to_owned(),
+            })
+            .collect())
+    }
+}
+
+/// Each piece with every turned-on rule of its scope: `name_regex` when a
+/// language set's name regex misses the piece's name (a leading `^` is a
+/// prefix, else a part of the name), else `asked`.
+fn decide<'a>(
+    choice: &'a RuleChoice,
+    pieces: &'a [Piece],
+) -> impl Iterator<Item = (usize, &'a RuleFilter, &'static str)> + 'a {
+    pieces.iter().enumerate().flat_map(move |(index, piece)| {
+        choice
+            .rules
+            .iter()
+            .filter(move |rule| rule.scope == piece.scope.as_str())
+            .map(move |rule| {
+                let missed = rule.language_sets.iter().any(|set| {
+                    set.name_regex.as_deref().is_some_and(|regex| {
+                        regex.strip_prefix('^').map_or_else(
+                            || !piece.name.contains(regex),
+                            |prefix| !piece.name.starts_with(prefix),
+                        )
+                    })
+                });
+                let result = if missed { "name_regex" } else { Decision::ASKED };
+                (index, rule, result)
+            })
+    })
 }

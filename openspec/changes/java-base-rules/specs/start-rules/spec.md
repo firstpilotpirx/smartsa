@@ -41,7 +41,7 @@ With the example settings file, the Java language set of each Java base rule SHA
 - **THEN** the model server was asked about each planted method and each near miss of X01, X05 and X08 with its own rule
 
 ### Requirement: Noisy base rules are warnings
-The Java base rules whose question is broad or whose code alone cannot settle it — N04, N13, C01, P03, X05, S03, DD1 and DD3 — SHALL be warnings, so their findings do not fail a run with the failure level `error`.
+The Java base rules whose question is broad or whose code alone cannot settle it — N04, N13, C01, P03, X05, S03, DD01 and DD03 — SHALL be warnings, so their findings do not fail a run with the failure level `error`.
 
 #### Scenario: A warning base rule does not fail the run
 - **GIVEN** a git repository holding the Java base samples
@@ -76,7 +76,7 @@ With the example settings file, each of the eight five-language code start rules
 - **THEN** the model server was asked about each planted piece and each near miss with its rule and its language
 
 ### Requirement: The start rules are built in
-The 35 Java base rules — N01, N03, N04, N06, N12, N14, N13, N09, N13P, D01, L05, L06, C06, C01, E03, U02, U03, S01, S03, S10, P08, P03, J12, J13, J16, T17, T01, X01, X05, X08, K14, K01, DD4, DD1, DD3 — SHALL be built into the binary, one rule file each, so a project uses them with no rule path and gets their newer texts with each new smartsa version. The rules N01, D01, L05, C01, C06, U02, S01, S03, T17 and X01 SHALL also keep their language sets for Go, Rust, Python and TypeScript. The rules L01, T02, K06 and K09 SHALL not be built in.
+The 35 Java base rules — N01, N03, N04, N06, N12, N14, N13, N09, N15, D01, L05, L06, C06, C01, E03, U02, U03, S01, S03, S10, P08, P03, J12, J13, J16, T17, T01, X01, X05, X08, K14, K01, DD04, DD01, DD03 — SHALL be built into the binary, one rule file each, so a project uses them with no rule path and gets their newer texts with each new smartsa version. The rules N01, D01, L05, C01, C06, U02, S01, S03, T17 and X01 SHALL also keep their language sets for Go, Rust, Python and TypeScript. The rules L01, T02, K06 and K09 SHALL not be built in.
 
 #### Scenario: A start rule runs with no rule path
 - **GIVEN** a git repository holding the Go sample code of the start rules

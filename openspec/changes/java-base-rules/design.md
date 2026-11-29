@@ -19,10 +19,11 @@ The peer change naming-on-every-change adds a package piece, a class change piec
 | Question | Chosen | Why | Rejected |
 |---|---|---|---|
 | Rule set | the 35 rules of the board with status open | agreed on the board | the 4 waiting rules: need pieces of naming-on-every-change (NP2), not Java (N04F), deferred (DD2, DD5) |
+| Start rule decisions | the board replaces decision 9 of `docs/smartsa-spec.md` ("Start with the 15 built-in rules") and the "15 start rules" of decision 3; `smartsa-spec.md` is updated where it names the start set, the built-in id groups (now N, D, L, C, E, U, S, P, J, T, X, K and DD) and K06 and K09 | the user agreed the set on the board | keeping decision 9 |
 | Removed start rules | L01, T02, K06, K09 deleted from `rules/` and the built-in list | L01 merged into L05, T02 into T17; K06 is Maven Enforcer and cargo-deny work, K09 is hadolint and Sonar work | keeping them off by default: a built-in rule nobody should turn on is noise |
 | Kept start rules in other languages | the question text is rewritten to the narrowed meaning; Go, Rust, Python and TypeScript sets stay with their examples | the user asked for Java only, not for removing other languages | dropping non-Java sets |
-| Severity | warning: N04, N13, C01, P03, X05, S03, DD1, DD3; error: every other rule except X01 (stays warning) | board level B or a hint rule: broad question or code alone cannot settle it | all errors: noisy rules would fail every run |
-| Rule ids | the board ids | the board, the catalog and the user already use them | renumbering |
+| Severity | warning: N04, N13, C01, P03, X05, S03, DD01, DD03; error: every other rule except X01 (stays warning) | board level B or a hint rule: broad question or code alone cannot settle it | all errors: noisy rules would fail every run |
+| Rule ids | the board ids, made valid where the board id breaks the rule id form (capital letters and two or more digits): N13P → N15, DD1 → DD01, DD3 → DD03, DD4 → DD04 | the board, the catalog and the user already use them; the settings spec rejects other ids | renumbering all; changing the id form |
 | Model | `qwen3-30b-a3b-thinking-2507-mlx` in LM Studio is the chosen model; `docs/smartsa.example.yaml` names it with the LM Studio URL, `docs/smartsa-spec.md` records the decision | the user chose it: slow, about 68 s a call, but it finds the most | the 14B coder and 7B models: weaker; kept for comparison only |
 | Test samples | one Java sample project `smartsa/e2e/tests/fixtures/base-rules/java/` with one source file per rule group; `expected.tsv` lists 6 rows per rule (`planted` with line and quote, `near`) | reuses the `start-rules` fixture format and steps | one project per rule: 35 repositories make the E2E run slow |
 | Change samples (X01, X05, X08) | a second sample project `base-rules/java-change/` with a base commit and a last commit that changes 18 methods; one commit message covers all of them | change rules need a commit; X08 needs the message to explain or not explain a removed guard | one commit per method: 18 runs |
@@ -47,7 +48,7 @@ Scope `M` method, `C` class (outermost type), `F` file, `X` change. Severity `E`
 | N14 | M | E | name `[a-z](And\|Or\|To)[A-Z]`; skip `\binterface\b.*Repository` | a compound name promises several parts and the method does not do every part as named; Spring Data derived queries are not promises |
 | N13 | C | W | none | the class name does not match the role its code plays |
 | N09 | C | E | body `\b(open\|begin\|start\|lock\|acquire\|add\|create\|push\|attach\|connect\|enable\|show\|load)[A-Z]?\w*\s*\(` | the class pairs an operation with a non-matching opposite (open with destroy, begin with finish) |
-| N13P | C | E | none | the class role does not fit its package name |
+| N15 | C | E | none | the class role does not fit its package name |
 | D01 | M | E | body `/\*\*\|//` | Javadoc or a comment says something the code does not do; only the meaning of the text |
 | L05 | M | E | body `\bthrow\s+new\s+\w+\s*\(\s*"\|\blog(ger)?\.(trace\|debug\|info\|warn\|error)\s*\(` | the text of an error or log names another entity or operation, contradicts its condition, or its template arguments are in the wrong places |
 | L06 | M | E | body `\bthrow\s+new\b\|ResponseEntity\|HttpStatus` | the exception type or HTTP status names another cause than the real one |
@@ -57,9 +58,9 @@ Scope `M` method, `C` class (outermost type), `F` file, `X` change. Severity `E`
 | U02 | M | E | body `(?i)(bytes\|kb\|mb\|gb\|meters?\|km\|cents\|percent\|ratio)\b` | values in different units are added or compared, apart from time units Error Prone already sees |
 | U03 | C | E | body `\b(double\|float\|Double\|Float)\s+\w*(?i:price\|amount\|sum\|cost\|total\|balance\|fee)\w*` | money is stored in double or float, or as an amount with no currency |
 | S01 | M | E | body `\blog(ger)?\.\w+\s*\(\|\bthrow\s+new\b\|ResponseEntity\|return\s+\w+;` | a whole request, user or a secret field goes to a log, an exception text or a response |
-| S03 | M | W | body `\.(delete\w*\|update\w*\|save\w*)\s*\(` and `@(Delete\|Put\|Patch\|Post)Mapping\|@RequestMapping` | a resource is changed by an id from the request without checking who owns it |
+| S03 | M | W | body `(?s)@(Delete\|Put\|Patch\|Post\|Request)Mapping.*\.(delete\w*\|update\w*\|save\w*)\s*\(` | a resource is changed by an id from the request without checking who owns it |
 | S10 | M | E | name `(?i)login\|signin\|auth\|password\|reset\|credential` | own sign-in or reset code answers differently for an unknown user and a wrong password |
-| P08 | M | E | body `\.(publish\w*\|send\w*\|emit\w*)\s*\(`; body must also hold `\.save\w*\s*\(\|\.persist\s*\(` | an event is sent before the save, or a done flag is set before the work ends |
+| P08 | M | E | body `(?s)(\.(publish\w*\|send\w*\|emit\w*)\s*\(.*\.(save\w*\|persist)\s*\(\|\.(save\w*\|persist)\s*\(.*\.(publish\w*\|send\w*\|emit\w*)\s*\()` | an event is sent before the save, or a done flag is set before the work ends |
 | P03 | M | W | body `(?s)\b(for\|while)\s*\(.*\b\w*(Repository\|Repo\|Client\|Template)\b\.\w+\(\|\.forEach\(` | a Spring Data repository, a lazy JPA relation or an HTTP client is called inside a loop |
 | J12 | M | E | body `@Query\s*\(` | the repository method name promises a condition its query does not hold |
 | J13 | M | E | body `@(Get\|Post\|Put\|Patch\|Delete)Mapping\|@Transactional` | an HTTP mapping or `@Transactional` says something the method does not do |
@@ -70,12 +71,12 @@ Scope `M` method, `C` class (outermost type), `F` file, `X` change. Severity `E`
 | X05 | X | W | none | the method now does something else and its name stayed the same |
 | X08 | X | E | needs message | the change removed a guard (null check, validation, permission, assert) or widened a tolerance, and the message does not explain it |
 | K14 | F | E | paths `.github/workflows/**`, `**/.gitlab-ci.yml`, `.gitlab-ci.yml` | a CI step does not do what its name says |
-| K01 | F | E | paths `**/application*.yml`, `**/application*.yaml`, `**/application*.properties` | a value in Spring config does not match its key by unit or meaning |
-| DD4 | M | E | body `\.set[A-Z]\w*\s*\(\s*(\w+\.)?[A-Z_]{2,}\b\|\.set([A-Z]\w*)\s*\([^;]*\.get\2\s*\(` | entity state is changed by public setters instead of a domain method |
-| DD1 | M | W | body `(?s)(\b(\w+)\.(get\|set\|is)[A-Z]\w*\(.*){4,}`; paths `**/*Service.java`, `**/*Handler.java`, `**/*Facade.java` | a service method takes many fields of one entity, computes and writes back: the logic belongs in the entity |
-| DD3 | M | W | body `(?s)\bif\s*\([^)]*\.(get\|is)[A-Z]\w*\(.*\.set[A-Z]\w*\(` | an entity invariant is checked outside the entity, and the entity allows an invalid state |
+| K01 | F | E | paths `**/application*.yml`, `**/application*.yaml` | a value in Spring config does not match its key by unit or meaning |
+| DD04 | M | E | body `\.set[A-Z]\w*\s*\(\s*(\w+\.)?[A-Z_]{2,}\b\|\.set([A-Z]\w*)\s*\([^;]*\.get\2\s*\(` | entity state is changed by public setters instead of a domain method |
+| DD01 | M | W | body `(?s)(\b(\w+)\.(get\|set\|is)[A-Z]\w*\(.*){4,}`; paths `**/*Service.java`, `**/*Handler.java`, `**/*Facade.java` | a service method takes many fields of one entity, computes and writes back: the logic belongs in the entity |
+| DD03 | M | W | body `(?s)\bif\s*\([^)]*\.(get\|is)[A-Z]\w*\(.*\.set[A-Z]\w*\(` | an entity invariant is checked outside the entity, and the entity allows an invalid state |
 
-The applier keeps a detector only when it selects all 6 samples of its rule; a regex that cannot is loosened, never the sample bent to the regex. A detector of the table that the regex crate refuses (back-references in N12 and DD4 are not supported) is replaced by a supported form of the same meaning, such as a looser body regex, and the reach test is the proof.
+Each language set holds one `body_regex`; a rule that needs two facts writes them as one regex. The applier keeps a detector only when it selects all 6 samples of its rule; a regex that cannot is loosened, never the sample bent to the regex. A detector of the table that the regex crate refuses (back-references in N12 and DD04 are not supported) is replaced by a supported form of the same meaning, such as a looser body regex, and the reach test is the proof.
 
 ## Test levels
 
@@ -98,7 +99,7 @@ The rule files themselves are checked by the existing built-in rule unit test (`
 
 ## Risks / Trade-offs
 
-- [Broad rules N04, N13, N13P, C06, X05 have no detector and run on every piece] → they are warnings or narrow by question; the measurement shows their noise.
+- [Broad rules N04, N13, N15, C06, X05 have no detector and run on every piece] → they are warnings or narrow by question; the measurement shows their noise.
 - [Real cases are few for some rules] → invented samples are allowed and marked `source: invented`.
 - [The measurement takes about 4 hours of model time] → it runs in the background; only rules that failed run again.
 - [A regex too loose sends many pieces to the model on a real project] → the run stats show the pre-filter reach; tightening is follow-up work after the real project run.

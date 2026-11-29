@@ -98,6 +98,7 @@ fn piece_spec(piece: &Piece) -> PieceSpec {
         first_line: piece.first_line,
         last_line: piece.last_line,
         has_message: piece.has_message(),
+        short_lines: None,
     }
 }
 

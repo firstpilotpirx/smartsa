@@ -39,9 +39,9 @@ Needs: 2
 Files: `smartsa/smartsa/components/rule-selector/`, `smartsa/smartsa/components/command-line/src/` (neutral values for the new fields)
 Needs: 3
 
-- [ ] 4.1 Red: unit tests of `CompiledRule::detect`: a class piece over the limit with a short form within it is `Asked` with the short form ("A large class is checked in its short form"); a short form over the limit is `Size` ("A short form over the limit is not paired"); a method piece has no fallback
-- [ ] 4.2 Green: `PieceSpec.short_lines: Option<u32>`; `Pair`/`PairView.short`; `select` and `explain` give the same decision; scopes `class_change` and `package` pass through
-- [ ] 4.3 Commit the group
+- [x] 4.1 Red: unit tests of `CompiledRule::detect`: a class piece over the limit with a short form within it is `Asked` with the short form ("A large class is checked in its short form"); a short form over the limit is `Size` ("A short form over the limit is not paired"); a method piece has no fallback
+- [x] 4.2 Green: `PieceSpec.short_lines: Option<u32>`; `Pair`/`PairView.short`; `select` and `explain` give the same decision; scopes `class_change` and `package` pass through
+- [x] 4.3 Commit the group
 
 ## 5. Line map, unchanged lines and the class change prompt in rule-checker
 

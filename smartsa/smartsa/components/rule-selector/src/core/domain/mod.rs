@@ -7,6 +7,7 @@ pub mod pair;
 pub mod pattern;
 pub mod pattern_error;
 pub mod piece;
+pub mod piece_form;
 
 #[cfg(test)]
 #[allow(

@@ -16,6 +16,7 @@ pub fn method_piece(path: &str, language: &str, name: &str, text: &str) -> Piece
         first_line: 10,
         last_line: 10 + lines - 1,
         has_message: false,
+        short_lines: None,
     }
 }
 

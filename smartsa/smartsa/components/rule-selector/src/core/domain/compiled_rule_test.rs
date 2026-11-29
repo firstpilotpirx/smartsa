@@ -3,10 +3,84 @@ use regex::Regex;
 use super::CompiledRule;
 use crate::core::domain::compiled_set::CompiledSet;
 use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::detector_result::DetectorResult;
 use crate::core::domain::piece::Piece;
+use crate::core::domain::piece_form::PieceForm;
 use crate::core::domain::test_fixtures::{method_piece, method_rule, open_set};
 
 const SHARED: LineLimit = LineLimit { min: 1, max: 100 };
+
+/// A Java class piece of `lines` lines at line 1 with a short form of `short` lines.
+fn class_piece(lines: u32, short: Option<u32>) -> Piece {
+    Piece {
+        scope: "class".into(),
+        first_line: 1,
+        last_line: lines,
+        short_lines: short,
+        ..method_piece("a.java", "java", "Order", "class Order {}")
+    }
+}
+
+/// A Java class rule with the size limit 1 to `max`.
+fn class_rule(max: u32) -> CompiledRule {
+    CompiledRule {
+        scope: "class".into(),
+        lines: Some(LineLimit { min: 1, max }),
+        ..method_rule("C01", &["java"])
+    }
+}
+
+#[test]
+fn a_class_over_the_limit_is_asked_in_its_short_form_within_it() {
+    assert_eq!(
+        class_rule(200).detect_form(&class_piece(300, Some(13)), SHARED),
+        Some((DetectorResult::Asked, PieceForm::Short))
+    );
+}
+
+#[test]
+fn a_short_form_over_the_limit_is_turned_away_by_size() {
+    assert_eq!(
+        class_rule(20).detect_form(&class_piece(300, Some(41)), SHARED),
+        Some((DetectorResult::Size, PieceForm::Full))
+    );
+}
+
+#[test]
+fn a_method_over_the_limit_has_no_short_form_to_fall_back_to() {
+    let piece = Piece {
+        first_line: 1,
+        last_line: 300,
+        ..method_piece("a.go", "go", "Run", TWO_LINES)
+    };
+    assert_eq!(
+        method_rule("M01", &["go"]).detect_form(&piece, SHARED),
+        Some((DetectorResult::Size, PieceForm::Full))
+    );
+}
+
+#[test]
+fn a_class_within_the_limit_is_asked_in_full() {
+    assert_eq!(
+        class_rule(200).detect_form(&class_piece(150, Some(13)), SHARED),
+        Some((DetectorResult::Asked, PieceForm::Full))
+    );
+}
+
+#[test]
+fn the_regexes_still_run_on_a_short_form_pair() {
+    let rule = CompiledRule {
+        sets: vec![CompiledSet {
+            name: Some(Regex::new("^Never").unwrap()),
+            ..open_set(&["java"])
+        }],
+        ..class_rule(200)
+    };
+    assert_eq!(
+        rule.detect(&class_piece(300, Some(13)), SHARED),
+        Some(DetectorResult::NameRegex)
+    );
+}
 const TWO_LINES: &str = "func Run() {\n}";
 
 #[test]

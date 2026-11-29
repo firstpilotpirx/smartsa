@@ -4,6 +4,7 @@ use crate::core::domain::detector_result::DetectorResult;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::pair::Pair;
 use crate::core::domain::piece::Piece;
+use crate::core::domain::piece_form::PieceForm;
 
 /// Pairs each piece with every given rule that fits it.
 #[derive(Debug, Clone)]
@@ -25,12 +26,13 @@ impl SelectRules {
     #[must_use]
     pub fn select(&self, pieces: &[Piece]) -> Vec<Pair> {
         self.decide(pieces)
-            .filter(|(_, _, result)| *result == DetectorResult::Asked)
-            .map(|(piece, rule, _)| Pair {
+            .filter(|(_, _, (result, _))| *result == DetectorResult::Asked)
+            .map(|(piece, rule, (_, form))| Pair {
                 piece,
                 rule_id: rule.id.clone(),
                 rule_name: rule.name.clone(),
                 votes: rule.votes,
+                short: form == PieceForm::Short,
             })
             .collect()
     }
@@ -40,7 +42,7 @@ impl SelectRules {
     #[must_use]
     pub fn explain(&self, pieces: &[Piece]) -> Vec<Decision> {
         self.decide(pieces)
-            .map(|(piece, rule, result)| Decision {
+            .map(|(piece, rule, (result, _))| Decision {
                 piece,
                 rule_id: rule.id.clone(),
                 result,
@@ -52,10 +54,10 @@ impl SelectRules {
     fn decide<'a>(
         &'a self,
         pieces: &'a [Piece],
-    ) -> impl Iterator<Item = (usize, &'a CompiledRule, DetectorResult)> + 'a {
+    ) -> impl Iterator<Item = (usize, &'a CompiledRule, (DetectorResult, PieceForm))> + 'a {
         pieces.iter().enumerate().flat_map(move |(index, piece)| {
             self.rules.iter().filter_map(move |rule| {
-                rule.detect(piece, self.shared)
+                rule.detect_form(piece, self.shared)
                     .map(|result| (index, rule, result))
             })
         })

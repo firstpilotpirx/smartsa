@@ -49,6 +49,7 @@ impl SelectGateway {
                 rule_id: pair.rule_id,
                 rule_name: pair.rule_name,
                 votes: pair.votes,
+                short: pair.short,
             })
             .collect()
     }
@@ -87,6 +88,7 @@ fn piece(spec: &PieceSpec) -> Piece {
         first_line: spec.first_line,
         last_line: spec.last_line,
         has_message: spec.has_message,
+        short_lines: spec.short_lines,
     }
 }
 

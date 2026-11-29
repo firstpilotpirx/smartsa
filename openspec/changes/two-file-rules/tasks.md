@@ -54,7 +54,7 @@ Needs: 1, 2, 3, 4
 - [x] 5.2 Green: diff-reader `worktree_file(cwd, path, git)`; command-line `PairFiles` port and its gateway adapter
 - [x] 5.3 Red: unit test of the dry run output "The pair line follows the pair", and the no-pair mark
 - [x] 5.4 Green: pair each pair of a `pair` rule after selection (changed files first, then `PairFiles`), memoised per piece and pair paths; the listing line `↳ pair <path>  <range>  <name>` or `(no pair: …)`; a pair without a pair piece is not counted
-- [x] 5.5 Red: slice scenarios "A test whose source file is missing" (dry run) and "No note out of verbose mode" (check run)
+- [x] 5.5 Red: slice scenarios "A test whose source file is missing" and "A project's own layout" (dry run with a rule file's pair paths) and "No note out of verbose mode" (check run)
 - [x] 5.6 Green: leave pairs without a pair piece out of the check items; in verbose mode add `note: <id> skipped <path>:<line> <name>: no pair file|no tested method`; map the pair piece into the check request and `Finding.pair` into the report
 - [x] 5.7 Commit the group
 
@@ -72,7 +72,7 @@ Needs: 5
 Files: `smartsa/smartsa/components/config-loader/rules/T17.yaml`, `docs/rule-catalog.md`, `docs/smartsa-spec.md` (§ 2, § 3, § 6), `docs/modules/diff-reader/overview.page.yaml`, other docs that list the start rules, `smartsa/e2e/tests/features/start_rules.feature`, its steps and samples of the five languages
 Needs: 6
 
-- [x] 7.1 Text: in `docs/rule-catalog.md` add T17 to group T, widen the entry condition to a piece and its pair, add `M+M` to the context legend, update its rule count; in `docs/smartsa-spec.md` rewrite § 2 decision 1 (two pieces for two-file rules), decision 3 (`pair_prompt_template`, 14 built-in rules) and decision 9 (T17 among the start rules), add `pair` and `pair_paths` to § 3, move two-file rules out of § 6; in `docs/modules/diff-reader/overview.page.yaml` name `worktree_file`
+- [x] 7.1 Text: in `docs/rule-catalog.md` add T17 to group T, widen the entry condition to a piece and its pair, add `M+M` to the context legend, update its rule count; in `docs/smartsa-spec.md` rewrite § 2 decision 1 (two pieces for two-file rules), decision 3 (`pair_prompt_template`, 15 built-in rules) and decision 9 (T17 among the start rules), add `pair` and `pair_paths` to § 3, move two-file rules out of § 6; in `docs/modules/diff-reader/overview.page.yaml` name `worktree_file`
 - [x] 7.2 Red: E2E scenarios "A test that does not check its method is reported in each language" and "Both tests reach the model with their pair" (one row per language); keep "A start rule runs with no rule path" green
 - [x] 7.3 Green: write `rules/T17.yaml` with one language set per language (test filters and two examples each) and the samples of the five languages
 - [x] 7.4 Commit the group

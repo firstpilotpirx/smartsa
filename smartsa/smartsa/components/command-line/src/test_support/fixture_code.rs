@@ -30,7 +30,8 @@ use crate::core::domain::scope::Scope;
 ///
 /// The changed files are the pieces' paths; the selection pairs each piece
 /// with every turned-on rule of its scope. The candidate pair file of a test
-/// file `x_test.ext` is `x.ext`.
+/// file `x_test.ext` is `x.ext`; pair path patterns fill `{dir}`, `{stem}`
+/// (the name without `_test`) and `{ext}`, and fold `..`.
 #[derive(Debug, Clone, Default)]
 pub struct FixtureCode {
     pieces: Vec<Piece>,
@@ -179,7 +180,10 @@ impl CodeCutting for FixtureCode {
         patterns: Option<Vec<String>>,
     ) -> Vec<String> {
         if let Some(patterns) = patterns {
-            return patterns;
+            return patterns
+                .iter()
+                .map(|pattern| filled(pattern, path))
+                .collect();
         }
         if path.contains("_test.") {
             vec![path.replacen("_test.", ".", 1)]
@@ -196,6 +200,28 @@ impl CodeCutting for FixtureCode {
             })
             .map(|(_, _, method)| method.clone())
     }
+}
+
+/// The pattern with the test file's folder, stem and extension, `..` folded.
+fn filled(pattern: &str, path: &str) -> String {
+    let (dir, file) = path.rsplit_once('/').unwrap_or(("", path));
+    let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
+    let stem = stem.strip_suffix("_test").unwrap_or(stem);
+    let text = pattern
+        .replace("{dir}", dir)
+        .replace("{stem}", stem)
+        .replace("{ext}", ext);
+    let mut parts: Vec<&str> = Vec::new();
+    for part in text.split('/') {
+        match part {
+            ".." => {
+                parts.pop();
+            }
+            "" | "." => {}
+            _ => parts.push(part),
+        }
+    }
+    parts.join("/")
 }
 
 impl PairFiles for FixtureCode {

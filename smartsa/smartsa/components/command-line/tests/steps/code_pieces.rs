@@ -46,6 +46,7 @@ fn one_go_method(world: &mut CliWorld) {
         &format!(
             "piece: {path} | go | diff | {name} | 15 | 15\n\
              piece: {path} | go | method | {name} | 12 | 30\n\
+             piece: {path} | go | class | Invoice | 5 | 35\n\
              piece: {path} | go | file | invoice.go | 1 | 40\n"
         ),
     );
@@ -89,6 +90,67 @@ fn two_file_rule(world: &mut CliWorld) {
     add_lines(
         world,
         &format!("rule: {id} | method | 1 | {name} | tested_code\n"),
+    );
+}
+
+/// The Go test of the own-layout scenario: its path, name and line range.
+const SPEC_TEST: (&str, &str, &str) = ("spec/invoice_test.go", "TestTotal", "3-7");
+/// Its tested method in the sibling impl folder: path, name and line range.
+const IMPL_METHOD: (&str, &str, &str) = ("impl/invoice.go", "Total", "22-30");
+
+#[given(
+    "a git repository with a Go test file in a folder named spec and its source file of the same stem in a sibling folder named impl"
+)]
+fn spec_and_impl(world: &mut CliWorld) {
+    let (test, test_name, _) = SPEC_TEST;
+    let (path, name, _) = IMPL_METHOD;
+    add_lines(
+        world,
+        &format!(
+            "piece: {test} | go | method | {test_name} | 3 | 7\n\
+             file: {path}\n\
+             tested: {test} | {test_name} | {path} | {name} | 22 | 30\n"
+        ),
+    );
+}
+
+#[given("a two-file rule for Go whose pair paths name the sibling impl folder")]
+fn own_layout_rule(world: &mut CliWorld) {
+    let (id, name) = PAIR_RULE;
+    world.rules = vec![id.into()];
+    add_lines(
+        world,
+        &format!(
+            "rule: {id} | method | 1 | {name} | tested_code | {{dir}}/../impl/{{stem}}.{{ext}}\n"
+        ),
+    );
+}
+
+#[then("the test is listed with the tested method of the impl folder as its pair")]
+fn listed_with_impl_pair(world: &mut CliWorld) {
+    let (test, test_name, range) = SPEC_TEST;
+    let (path, name, pair_range) = IMPL_METHOD;
+    let output = plain(&world.stdout);
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == test)
+        .unwrap_or_else(|| panic!("no line {test:?} in:\n{output}"));
+    let words: Vec<&str> = lines
+        .get(at + 1)
+        .copied()
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect();
+    assert_eq!(
+        words.get(..3),
+        Some(&[range, "method", test_name][..]),
+        "{output}"
+    );
+    assert_eq!(
+        lines.get(at + 2).copied().unwrap_or_default().trim(),
+        format!("↳ pair {path}  {pair_range}  {name}"),
+        "{output}"
     );
 }
 

@@ -619,6 +619,21 @@ fn planted_test_reported(world: &mut E2eWorld, id: String) {
     );
 }
 
+/// The numbered code line that defines the method `name` in the pair file
+/// `path`, as it stands in the JSON body of a chat request: `<n> | <line>`.
+fn numbered_definition(world: &E2eWorld, path: &str, name: &str) -> String {
+    let text = fs::read_to_string(world.path().join(path)).expect("read the pair file");
+    let call = format!("{name}(");
+    let (at, line) = text
+        .lines()
+        .enumerate()
+        .find(|(_, line)| line.contains(&call) && !line.trim_start().starts_with("//"))
+        .unwrap_or_else(|| panic!("{path} defines no {name}"));
+    let numbered = format!("{} | {line}", at + 1);
+    let json = serde_json::to_string(&numbered).expect("a string is JSON");
+    json.trim_matches('"').to_owned()
+}
+
 #[then(
     "the model server was asked about the planted test and the near miss, each with the code of its tested method"
 )]
@@ -636,12 +651,13 @@ fn tests_asked_with_pair(world: &mut E2eWorld) {
         .filter(|piece| {
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             let pair = format!("THE TESTED METHOD ({}, lines ", piece.pair_file);
+            let code = numbered_definition(world, &piece.pair_file, &piece.pair_name);
             !chats.iter().any(|r| {
                 r.body.contains(&rule)
                     && r.body.contains(&piece.name)
                     && r.body
                         .split_once(&pair)
-                        .is_some_and(|(_, rest)| rest.contains(&piece.pair_name))
+                        .is_some_and(|(_, rest)| rest.contains(&code))
             })
         })
         .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))

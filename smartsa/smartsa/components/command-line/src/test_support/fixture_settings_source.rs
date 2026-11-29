@@ -3,6 +3,7 @@ use crate::core::application::run_failure::RunFailure;
 use crate::core::application::settings_source::SettingsSource;
 use crate::core::application::settings_view::SettingsView;
 use crate::core::domain::check_config::CheckConfig;
+use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::rule_filter::RuleFilter;
 
@@ -15,12 +16,14 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// rules: N01, D01
 /// rule: N01 | method | 1 | Query method with a side effect
 /// rule: T90 | method | 1 | Test checks nothing | tested_code
+/// rule: T91 | method | 1 | Test checks nothing | tested_code | {dir}/../impl/{stem}.{ext}
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
 /// ```
 ///
 /// A `rule` line is one turned-on rule: id, scope, votes, name and, for a
-/// two-file rule, its pair kind; its id joins
+/// two-file rule, its pair kind and maybe the pair path patterns of its one
+/// Go language set; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
 /// unknown id or prefix in the rule options fails as the real loader does;
 /// else the view prints the mode line and the base.
@@ -123,14 +126,35 @@ fn list_items(value: &str) -> Vec<String> {
 }
 
 /// `N01 | method | 1 | Query method with a side effect`, or a two-file rule
-/// with its pair kind last: `T90 | method | 1 | Test checks nothing | tested_code`.
+/// with its pair kind: `T90 | method | 1 | Test checks nothing | tested_code`,
+/// and maybe its Go pair path patterns, comma-separated, last.
 fn rule_filter(value: &str) -> Option<RuleFilter> {
     let parts: Vec<&str> = value.split(" | ").map(str::trim).collect();
-    let (id, scope, votes, name, pair) = match parts.as_slice() {
-        [id, scope, votes, name] => (id, scope, votes, name, None),
-        [id, scope, votes, name, pair] => (id, scope, votes, name, Some((*pair).to_owned())),
+    let (id, scope, votes, name, pair, pair_paths) = match parts.as_slice() {
+        [id, scope, votes, name] => (id, scope, votes, name, None, None),
+        [id, scope, votes, name, pair] => (id, scope, votes, name, Some((*pair).to_owned()), None),
+        [id, scope, votes, name, pair, paths] => (
+            id,
+            scope,
+            votes,
+            name,
+            Some((*pair).to_owned()),
+            Some(
+                paths
+                    .split(',')
+                    .map(|path| path.trim().to_owned())
+                    .collect(),
+            ),
+        ),
         _ => return None,
     };
+    let language_sets = pair_paths.map_or_else(Vec::new, |pair_paths| {
+        vec![LanguageFilter {
+            languages: vec!["go".to_owned()],
+            pair_paths: Some(pair_paths),
+            ..LanguageFilter::default()
+        }]
+    });
     Some(RuleFilter {
         id: (*id).to_owned(),
         name: (*name).to_owned(),
@@ -138,6 +162,7 @@ fn rule_filter(value: &str) -> Option<RuleFilter> {
         scope: (*scope).to_owned(),
         votes: votes.parse().ok()?,
         pair,
+        language_sets,
         ..RuleFilter::default()
     })
 }

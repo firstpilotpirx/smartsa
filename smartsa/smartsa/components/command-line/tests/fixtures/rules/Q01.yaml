@@ -8,6 +8,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+report_unchanged_lines: false
 pair: null
 prompt:
   question: Does the doc comment say something the code does not do?

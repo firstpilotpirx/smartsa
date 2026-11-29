@@ -35,7 +35,7 @@ const SETTINGS_ORDER: [&str; 23] = [
 ];
 
 /// The rule fields in the rule file's order.
-const RULE_ORDER: [&str; 11] = [
+const RULE_ORDER: [&str; 12] = [
     "name",
     "severity",
     "scope",
@@ -44,6 +44,7 @@ const RULE_ORDER: [&str; 11] = [
     "quote_required",
     "callee_signatures",
     "needs_message",
+    "report_unchanged_lines",
     "pair",
     "prompt",
     "language_sets",

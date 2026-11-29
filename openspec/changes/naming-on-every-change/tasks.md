@@ -3,9 +3,9 @@
 Files: `smartsa/smartsa/components/config-loader/` (decoder, validation, `rules/*.yaml`, `RuleView`), `smartsa/smartsa/components/command-line/src/` (settings and select adapters, test support), `smartsa/smartsa/components/command-line/tests/fixtures/rules/`, `smartsa/e2e/tests/fixtures/rules/`, `smartsa/e2e/tests/steps/`
 Needs: none
 
-- [ ] 1.1 Text: add `report_unchanged_lines: false` to every rule file (built-in rules, test fixtures, E2E rule files)
-- [ ] 1.2 Red: component scenarios "A rule file with no report-unchanged-lines field fails" and "The new scopes are accepted" in `settings.feature`; keep the other "Rule file format" scenarios green
-- [ ] 1.3 Green: decode the required `report_unchanged_lines` (bool) with the file and field named on a miss; accept the scopes `class_change` and `package`; `RuleView.report_unchanged_lines`
+- [x] 1.1 Text: add `report_unchanged_lines: false` to every rule file (built-in rules, test fixtures, E2E rule files)
+- [x] 1.2 Red: component scenarios "A rule file with no report-unchanged-lines field fails" and "The new scopes are accepted" in `settings.feature`; keep the other "Rule file format" scenarios green
+- [x] 1.3 Green: decode the required `report_unchanged_lines` (bool) with the file and field named on a miss; accept the scopes `class_change` and `package`; `RuleView.report_unchanged_lines`
 - [ ] 1.4 Commit the group
 
 ## 2. Deleted and renamed files in diff-reader

@@ -67,6 +67,7 @@ pub struct RuleDto {
     pub quote_required: bool,
     pub callee_signatures: bool,
     pub needs_message: bool,
+    pub report_unchanged_lines: bool,
     #[serde(deserialize_with = "nullable")]
     pub pair: Option<String>,
     pub prompt: RulePromptDto,

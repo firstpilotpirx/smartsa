@@ -22,6 +22,8 @@ pub struct Rule {
     pub callee_signatures: bool,
     /// The rule is paired only with a piece that has a commit message.
     pub needs_message: bool,
+    /// A finding on an unchanged line is kept when only changed lines are reported.
+    pub report_unchanged_lines: bool,
     /// The second piece of a two-file rule; `None` is a one-piece rule.
     pub pair: Option<PairKind>,
     pub prompt: RulePrompt,

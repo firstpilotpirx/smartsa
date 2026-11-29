@@ -6,7 +6,7 @@ What smartsa checks in each mode: which files and lines count as changed, how ch
 ## Requirements
 
 ### Requirement: Changed lines per mode
-The check mode SHALL decide which files and lines count as changed: the commits of the branch since it left the base, the diff between two refs, staged and unstaged changes, only staged, only unstaged, the last commit, a ready unified diff from a file or standard input, or every tracked file with all its lines. The code that is cut SHALL be the version the mode checks: the commit at the end of the diff, the staged text, or the working tree.
+The check mode SHALL decide which files and lines count as changed: the commits of the branch since it left the base, the diff between two refs, staged and unstaged changes, only staged, only unstaged, the last commit, a ready unified diff from a file or standard input, or every file of the working tree that git does not ignore, with all its lines. The code that is cut SHALL be the version the mode checks: the commit at the end of the diff, the staged text, or the working tree.
 
 #### Scenario: The branch is checked against its base
 - **GIVEN** a git repository whose branch left the base branch main and then changed one method in a new commit
@@ -55,6 +55,18 @@ The check mode SHALL decide which files and lines count as changed: the commits 
 - **GIVEN** a git repository with no changes and two tracked files of one method each
 - **WHEN** the user asks for a dry run of every file
 - **THEN** the output lists both methods
+
+#### Scenario: Every file includes an untracked file
+- **GIVEN** a git repository with one tracked file of one method
+- **AND** an untracked file of one method that git does not ignore
+- **WHEN** the user asks for a dry run of every file
+- **THEN** the output lists both methods
+
+#### Scenario: Every file skips a file deleted from the working tree
+- **GIVEN** a git repository with two tracked files of one method each
+- **AND** one of them deleted from the working tree but not from the index
+- **WHEN** the user asks for a dry run of every file
+- **THEN** the output lists only the method of the other file
 
 ### Requirement: A deletion marks the line above it
 A change that only removes lines SHALL count the line above the removed lines as changed, or the first line when the removal is at the top of the file, so the code that lost the lines is still checked.
@@ -124,7 +136,7 @@ A method or class piece SHALL start at the first line of the doc comments, comme
 - **THEN** the output lists no pair of that method with the rule
 
 ### Requirement: Every-file mode cuts everything
-In the every-file mode every line of every tracked file SHALL count as changed, so every method, outermost type and file is a piece; this mode SHALL make no diff pieces.
+In the every-file mode every line of every file that git does not ignore, tracked or untracked, SHALL count as changed, so every method, outermost type and file is a piece; this mode SHALL make no diff pieces.
 
 #### Scenario: Every-file mode makes no diff pieces
 - **GIVEN** a git repository with one tracked Rust file of two functions
@@ -241,3 +253,54 @@ A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint l
 - **WHEN** the user asks for a dry run
 - **THEN** the run fails with exit code 2
 - **AND** the error output names the rule N01 and its name regex key and has a hint line
+
+### Requirement: Untracked files in the uncommitted mode
+The uncommitted mode SHALL also check every untracked file that git does not ignore, with every line of the file counted as changed, read from the working tree. The unstaged mode, the staged mode, the last-commit mode, the range mode and the branch mode SHALL NOT check untracked files. An untracked file SHALL still be dropped when it matches a glob of the excluded paths, when it is binary, or when its extension names none of the five languages.
+
+#### Scenario: An untracked file is checked with the uncommitted changes
+- **GIVEN** a git repository with one unstaged change to a method of a tracked file
+- **AND** an untracked Go file of one function
+- **WHEN** the user asks for a dry run of the uncommitted changes
+- **THEN** the output lists the changed method and the function of the untracked file
+
+#### Scenario: Every line of an untracked file is changed
+- **GIVEN** a git repository with an untracked Python file of two functions
+- **WHEN** the user asks for a dry run of the uncommitted changes with a method rule and a diff rule for Python
+- **THEN** the output lists both functions with the method rule
+- **AND** the output lists one diff piece from the first line of the file to its last line
+
+#### Scenario: An ignored untracked file is not checked
+- **GIVEN** a git repository whose .gitignore names the folder build
+- **AND** an untracked Go file under build and an untracked Go file outside it
+- **WHEN** the user asks for a dry run of the uncommitted changes
+- **THEN** the output lists only the function of the file outside build
+
+#### Scenario: An excluded untracked file is not checked
+- **GIVEN** a git repository whose settings exclude the folder generated
+- **AND** an untracked Go file under generated and an untracked Go file outside it
+- **WHEN** the user asks for a dry run of the uncommitted changes
+- **THEN** the output lists only the function of the file outside generated
+
+#### Scenario: The unstaged mode does not check an untracked file
+- **GIVEN** a git repository with one unstaged change to a method of a tracked file
+- **AND** an untracked Go file of one function
+- **WHEN** the user asks for a dry run of the unstaged changes
+- **THEN** the output lists only the changed method
+
+#### Scenario: The staged mode does not check an untracked file
+- **GIVEN** a git repository with one staged change to a method of a tracked file
+- **AND** an untracked Go file of one function
+- **WHEN** the user asks for a dry run of the staged changes
+- **THEN** the output lists only the changed method
+
+#### Scenario: The last-commit mode does not check an untracked file
+- **GIVEN** a git repository whose last commit changes one method
+- **AND** an untracked Go file of one function
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists only the method changed by the last commit
+
+#### Scenario: The branch mode does not check an untracked file
+- **GIVEN** a git repository whose branch left the base branch main and then changed one method in a new commit
+- **AND** an untracked Go file of one function
+- **WHEN** the user asks for a dry run with no check mode
+- **THEN** the output lists only the method changed in the commit

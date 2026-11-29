@@ -89,7 +89,7 @@ No check after an edit or a task group beyond the tests `tdd` writes; the checks
 
 ## Release
 
-The version lives in `smartsa/smartsa/Cargo.toml` (`[workspace.package] version`, SemVer, `~/.claude/rules-custom/semver.md`); it is 0.4.0 now.
+The version lives in `smartsa/smartsa/Cargo.toml` (`[workspace.package] version`, SemVer, `~/.claude/rules-custom/semver.md`); it is 0.7.0 now.
 
 - Every change with behavior change states its bump and target version in the proposal and bumps the version in its last task group; `kit version-check <name>` checks both.
 - A change without behavior change states "no release" and leaves the version alone.

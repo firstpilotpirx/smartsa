@@ -1,0 +1,68 @@
+title: smartsa piece context (mock)
+template: report
+sub: the report's finding line and the prompt's code block after piece-context; invented values only
+blocks:
+  - kind: box
+    title: "Report now: smartsa --base main"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.4.1 · main...feat/billing · 2 files · 6 pieces · 2 rules · qwen2.5-coder-14b-instruct-mlx
+
+          src/main/java/com/acme/billing/Order.java
+            43:12  [error]  N01  Query method with a side effect
+                   total += item.price();
+                   → the name promises a read, but the method changes the total
+
+          src/billing/order.rs
+            17:9   [warn]   L01  Lost error
+                   let _ = save(&order);
+                   → the save error is dropped
+  - kind: box
+    title: "Report after: each finding names its place"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          SmartSA 0.6.0 · main...feat/billing · 2 files · 6 pieces · 2 rules · qwen2.5-coder-14b-instruct-mlx
+
+          src/main/java/com/acme/billing/Order.java
+            43:12  [error]  N01  Query method with a side effect  in com.acme.billing.Order.total
+                   total += item.price();
+                   → the name promises a read, but the method changes the total
+
+          src/billing/order.rs
+            17:9   [warn]   L01  Lost error  in billing::order::Order::store
+                   let _ = save(&order);
+                   → the save error is dropped
+      - kind: alert
+        tone: info
+        text: "The place is dim on a terminal. Rust joins with ::, the other languages with a dot. TypeScript leaves out the package, since the path above already shows it. A file piece shows its package only."
+  - kind: box
+    title: "Prompt after: facts above the code, file line numbers, > marks changed lines"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          CODE TO CHECK (java, method, lines 40-46):
+          File: src/main/java/com/acme/billing/Order.java
+          Package: com.acme.billing
+          Class: Order
+          Function: total
+          Signature: public int total()
+          Changed lines: 43
+          Each code line starts with its file line number; changed lines start with ">".
+            40 | public int total() {
+            41 |     for (Item item : items) {
+            42 |         if (item.active()) {
+          > 43 |             total += item.price();
+            44 |         }
+            45 |     }
+            46 |     return total;
+          ...
+          - line: the file line number shown before the line.
+          - quote: one line copied exactly from the code, without the line number prefix.
+      - kind: alert
+        tone: info
+        text: "Before: only 'CODE TO CHECK (java):' and the bare code; the model counted lines from 1 inside the piece."

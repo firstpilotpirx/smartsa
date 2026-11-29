@@ -229,7 +229,6 @@ fn every_tracked_file_is_read_whole_from_the_disk() {
     repo.write("a.go", &code(1, 1));
     repo.write("lib/b.go", "package lib\n");
     repo.commit("base");
-    repo.write("untracked.go", &code(1, 1));
 
     let files = read(&repo, DiffModeSpec::AllFiles);
     assert_eq!(
@@ -237,6 +236,122 @@ fn every_tracked_file_is_read_whole_from_the_disk() {
         [("a.go", (1..=9).collect()), ("lib/b.go", vec![1])]
     );
     assert!(files.iter().all(|file| file.whole_file));
+}
+
+/// A Go file of one function.
+const ONE_FUNCTION: &str = "package app\n\nfunc New() int {\n\treturn 1\n}\n";
+
+#[test]
+fn an_untracked_file_is_read_with_the_uncommitted_changes() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.write("a.go", &code(2, 1));
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::Uncommitted);
+    assert_eq!(
+        summary(&files),
+        [("a.go", vec![4]), ("new.go", (1..=5).collect())]
+    );
+    assert_eq!(files[1].text, ONE_FUNCTION);
+    assert!(!files[1].whole_file);
+}
+
+#[test]
+fn an_ignored_untracked_file_is_not_checked() {
+    let repo = Repo::new();
+    repo.write(".gitignore", "build/\n");
+    repo.commit("base");
+    repo.write("build/gen.go", ONE_FUNCTION);
+    repo.write("src/new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::Uncommitted);
+    assert_eq!(summary(&files), [("src/new.go", (1..=5).collect())]);
+}
+
+#[test]
+fn the_unstaged_mode_does_not_check_an_untracked_file() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.write("a.go", &code(2, 1));
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::Unstaged);
+    assert_eq!(summary(&files), [("a.go", vec![4])]);
+}
+
+#[test]
+fn the_staged_mode_does_not_check_an_untracked_file() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.write("a.go", &code(2, 1));
+    repo.git(&["add", "a.go"]);
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::Staged);
+    assert_eq!(summary(&files), [("a.go", vec![4])]);
+}
+
+#[test]
+fn the_last_commit_mode_does_not_check_an_untracked_file() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.write("a.go", &code(2, 1));
+    repo.commit("change a");
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::LastCommit);
+    assert_eq!(summary(&files), [("a.go", vec![4])]);
+}
+
+#[test]
+fn the_branch_mode_does_not_check_an_untracked_file() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.git(&["checkout", "-q", "-b", "feature"]);
+    repo.write("a.go", &code(2, 1));
+    repo.commit("feature change");
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(
+        &repo,
+        DiffModeSpec::Branch {
+            base: "main".into(),
+        },
+    );
+    assert_eq!(summary(&files), [("a.go", vec![4])]);
+}
+
+#[test]
+fn every_file_includes_an_untracked_file() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.commit("base");
+    repo.write("new.go", ONE_FUNCTION);
+
+    let files = read(&repo, DiffModeSpec::AllFiles);
+    assert_eq!(
+        summary(&files),
+        [("a.go", (1..=9).collect()), ("new.go", (1..=5).collect())]
+    );
+    assert!(files.iter().all(|file| file.whole_file));
+}
+
+#[test]
+fn every_file_skips_a_file_deleted_from_the_working_tree() {
+    let repo = Repo::new();
+    repo.write("a.go", &code(1, 1));
+    repo.write("b.go", &code(1, 1));
+    repo.commit("base");
+    fs::remove_file(repo.path().join("b.go")).unwrap();
+
+    let files = read(&repo, DiffModeSpec::AllFiles);
+    assert_eq!(summary(&files), [("a.go", (1..=9).collect())]);
 }
 
 #[test]

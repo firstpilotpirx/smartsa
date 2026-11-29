@@ -57,4 +57,4 @@ Interface: CLI (the dry run lists package and class change pieces and marks a sh
 ## Release
 
 SemVer: MINOR — new piece kinds and a new rule field, nothing removed.
-Target version: 0.15.0.
+Target version: 0.16.0.

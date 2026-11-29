@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Package pieces
-Changed code SHALL also be cut into package pieces: one for every folder that holds, for one code language, a changed, added or deleted code file, or a renamed one at its new or its old path; in the every-file mode, one for every folder of the files. Its path SHALL be the folder, its lines SHALL be numbered from 1 and every line SHALL count as changed. A config file SHALL give no package piece.
+Changed code SHALL also be cut into package pieces: one per folder and code language that holds a changed, added, deleted or renamed (new or old path) code file; in the every-file mode, one per folder of the files. A file that matches a glob of the excluded paths SHALL neither start a package piece nor be listed in one. Its path SHALL be the folder; its lines, numbered from 1, SHALL all count as changed. A config file SHALL give none.
 
 #### Scenario: A changed class gives the package piece of its folder
 - **GIVEN** a git repository with two Java files of the package com.acme.billing in one folder, each holding one class
@@ -27,8 +27,14 @@ Changed code SHALL also be cut into package pieces: one for every folder that ho
 - **WHEN** the user asks for a dry run of the last commit
 - **THEN** the output lists no pair with the package rule
 
+#### Scenario: An excluded file is left out of the package piece
+- **GIVEN** a git repository whose settings exclude the files named Generated.java
+- **AND** a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java
+- **WHEN** the user asks for a dry run of the last commit with a package rule for Java
+- **THEN** the package piece lists Invoice.java and not Generated.java
+
 ### Requirement: The name and text of a package piece
-A package piece SHALL be named by its package: the Java package or the Go package clause of the folder's first file in path order, else the module path of the folder (Rust below `src/`, Python below a leading `src/`, TypeScript the folder path). Its text SHALL hold, for each code file of its language directly in the folder in the working tree, in path order, the file name and then the declaration line of each outermost class and function.
+A package piece SHALL be named by its package: the Java package or the Go package clause of the folder's first file in path order, else the module path of the folder (Rust below `src/`, Python below a leading `src/`, TypeScript the folder path). Its text SHALL hold, for each code file of its language directly in the folder in the working tree that git does not ignore, in path order, the file name and then the declaration line of each outermost class and function.
 
 #### Scenario: Package names per language
 - **GIVEN** a Go file declaring the package billing in the folder internal/bill, a Rust file at src/billing/order.rs, a Python file at src/acme/billing/order.py and a TypeScript file at src/billing/order.ts
@@ -145,6 +151,14 @@ A rule SHALL be paired with a piece only when every filter passes: the rule is o
 - **AND** a change rule for Go that needs a commit message
 - **WHEN** the user asks for a dry run of the uncommitted changes
 - **THEN** the output lists no pair with that rule
+
+### Requirement: The package of a piece per language
+The package SHALL be the Java package declaration, the Go package clause, the Rust module path built from the file path below `src/`, the Python module built from the file path below a leading `src/`, and the TypeScript file path without its extension; a config file SHALL have no package. A package piece SHALL have its own name as its package.
+
+#### Scenario: Package per language
+- **GIVEN** a Java file declaring the package com.acme.billing, a Go file declaring the package billing, a Rust file at src/billing/order.rs, a Python file at src/acme/billing/order.py and a TypeScript file at src/billing/order.ts
+- **WHEN** a changed method of each file is cut
+- **THEN** the packages are com.acme.billing, billing, billing::order, acme.billing.order and src/billing/order
 
 ### Requirement: Class and function per scope
 A method piece SHALL have its enclosing type chain as its class and its own name as its function; a Go method SHALL have its receiver type as its class. A class piece and a class change piece SHALL have their own chain as their class and no function or signature. A file piece SHALL have no class, function or signature. A package piece SHALL have its name as its package and no class, function or signature. A diff piece SHALL take the class, function and signature of the innermost method or class that holds its first line.

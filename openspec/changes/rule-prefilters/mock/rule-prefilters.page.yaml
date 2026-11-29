@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: smartsa rule pre-filters (mock)
+template: report
+sub: the dry run with skipped pairs, named rule sets and the new rule file fields; invented values only
+blocks:
+  - kind: box
+    title: "Dry run: skipped pairs per rule, and the count in the summary"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          Dry run · every file
+
+          billing/invoice.go
+            12-18   method  Total          C01  Swapped arguments of the same type
+            20-27   method  Footprint      C06  Copy-paste with an incomplete replacement
+            20-27   method  Footprint      U02  Mixed units of measurement
+
+          skipped by filters
+            C01   6
+            C06  11
+            L01   4
+
+          3 pairs · 3 model calls · 14 pieces · 2 files · 21 skipped
+      - kind: alert
+        tone: info
+        text: "The skipped block is new and dim on a terminal; it is left out when nothing was skipped. The summary always ends with the skipped count."
+  - kind: box
+    title: "Settings file: a small set for every change, the full set at night"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          settings:
+            rules: [N01, L01, C01, S01, S03]          # every change
+            rule_sets:
+              nightly: [N, D, L, C, U, S, T, K, X]    # prefixes: every start rule
+            rule_set: null
+      - kind: code-block
+        lang: markdown
+        code: |
+          $ smartsa --rule-set nightly --all
+          $ smartsa --rule-set weekly
+          error: unknown rule set weekly (from --rule-set)
+          hint: use one of: nightly
+  - kind: box
+    title: "Rule file: two new language set fields"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          language_sets:
+            - languages: [java, typescript, python]
+              paths: null
+              name_regex: null
+              body_regex: null
+              skip_if_regex: null
+              repeated_lines: true                 # new: two lines of one shape
+              node_kinds: [call_with_two_names]    # new: null, or any of branch, loop, throw, catch, call_with_two_names
+              pair_paths: null

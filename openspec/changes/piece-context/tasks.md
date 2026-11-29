@@ -40,18 +40,18 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-checker/src/core/application/verify.rs`, `verify_test.rs`, rule-checker component features if a line moves
 Needs: 2
 
-- [ ] 3.1 Red: unit test for "The line is the file line"
-- [ ] 3.2 Green: `verify` turns a file line inside the piece into the piece line
-- [ ] 3.3 Red: unit test for "A line outside the piece is the piece's first line"
-- [ ] 3.4 Green: a line outside the piece counts as no line
-- [ ] 3.5 Red: unit test "The quote sets the line and column" moved to file lines (quote at file line 44, a wrong line named)
-- [ ] 3.6 Green: the model's file line picks among several quote places
-- [ ] 3.7 Red: unit test for "A copied number prefix is stripped" (`> 43 | return total;`)
-- [ ] 3.8 Green: each quote line loses a leading `[> ]* <digits> | ` before the check
-- [ ] 3.9 Keep "A made-up quote is dropped", "A finding on an unchanged line is dropped", "A quote is not checked when the rule does not require one", "A fenced answer is read" and "An unreadable answer leaves the pair unchecked" green with file lines
-- [ ] 3.10 Red: unit test in `verify_test.rs`: a kept finding carries the piece's `place`
-- [ ] 3.11 Green: `verify` copies the piece's `place` into the finding
-- [ ] 3.12 Commit the group
+- [x] 3.1 Red: unit test for "The line is the file line"
+- [x] 3.2 Green: `verify` turns a file line inside the piece into the piece line
+- [x] 3.3 Red: unit test for "A line outside the piece is the piece's first line"
+- [x] 3.4 Green: a line outside the piece counts as no line
+- [x] 3.5 Red: unit test "The quote sets the line and column" moved to file lines (quote at file line 44, a wrong line named)
+- [x] 3.6 Green: the model's file line picks among several quote places
+- [x] 3.7 Red: unit test for "A copied number prefix is stripped" (`> 43 | return total;`)
+- [x] 3.8 Green: each quote line loses a leading `[> ]* <digits> | ` before the check
+- [x] 3.9 Keep "A made-up quote is dropped", "A finding on an unchanged line is dropped", "A quote is not checked when the rule does not require one", "A fenced answer is read" and "An unreadable answer leaves the pair unchecked" green with file lines
+- [x] 3.10 Red: unit test in `verify_test.rs`: a kept finding carries the piece's `place`
+- [x] 3.11 Green: `verify` copies the piece's `place` into the finding
+- [x] 3.12 Commit the group
 
 ## 4. Report: the place of a finding
 

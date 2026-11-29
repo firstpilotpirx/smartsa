@@ -71,15 +71,16 @@ async fn pair_checked_once(world: &mut CheckWorld) {
 
 #[given("a cached violation whose line is not changed in the new diff")]
 async fn cached_violation_on_unchanged_line(world: &mut CheckWorld) {
+    // The changed lines are marked in the prompt, so the diff stays the same
+    // and the first check reports every line to fill the cache.
     world.model.default = Reply::Violation;
-    world.settings.only_changed_lines = true;
+    world.pairs[0].piece.changed_lines = vec![40, 42, 43];
     world.check().await;
     assert_eq!(
         world.outcome().findings.len(),
         1,
-        "the first diff changed it"
+        "all lines were reported"
     );
-    world.pairs[0].piece.changed_lines = vec![40, 42, 43];
 }
 
 #[when(regex = r"^the pairs? (?:is|are) checked$")]

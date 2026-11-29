@@ -32,11 +32,11 @@ Needs: 1
 Files: `smartsa/smartsa/components/config-loader/rules/` (new `K06.yaml`, `K09.yaml`, `K14.yaml`), `smartsa/smartsa/components/config-loader/src/adapters/secondary/rule_files/built_in/`, `docs/smartsa.example.yaml`, `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/steps/start_rules.rs`, `smartsa/e2e/tests/fixtures/start-rules/config/`
 Needs: 1
 
-- [ ] 3.1 Red: E2E scenarios "The config samples are reported", "The config samples reach the model with their rules", "A config rule does not reach code" and "A config start rule runs with no rule path", with the sample config files and their `expected.tsv` (marker text in the piece column) and the steps' `RULES` grown to 13
-- [ ] 3.2 Green: write `K06.yaml`, `K09.yaml` and `K14.yaml` (scope file, lines 1 to 400, the language sets and paths of design.md, one violation and one ok example per set); add them to `BUILT_IN` after the ten; turn them on in `docs/smartsa.example.yaml`
-- [ ] 3.3 Keep green the existing E2E scenarios "Each language's samples are reported", "Each language's samples reach the model with their rules" and "A start rule runs with no rule path" with thirteen rules on; reword their feature text to the ten code start rules
-- [ ] 3.4 Update the built-in rule tests of config-loader for thirteen rules
-- [ ] 3.5 Commit the group
+- [x] 3.1 Red: E2E scenarios "The config samples are reported", "The config samples reach the model with their rules", "A config rule does not reach code" and "A config start rule runs with no rule path", with the sample config files and their `expected.tsv` (marker text in the piece column) and the steps' `RULES` grown to 13
+- [x] 3.2 Green: write `K06.yaml`, `K09.yaml` and `K14.yaml` (scope file, lines 1 to 400, the language sets and paths of design.md, one violation and one ok example per set); add them to `BUILT_IN` after the ten; turn them on in `docs/smartsa.example.yaml`
+- [x] 3.3 Keep green the existing E2E scenarios "Each language's samples are reported", "Each language's samples reach the model with their rules" and "A start rule runs with no rule path" with thirteen rules on; reword their feature text to the ten code start rules
+- [x] 3.4 Update the built-in rule tests of config-loader for thirteen rules
+- [x] 3.5 Commit the group
 
 ## 4. Unchanged scenarios stay green
 

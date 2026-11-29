@@ -144,7 +144,7 @@ impl ConfigError {
             }
             Self::BadRule { key, .. } => format!("fix the value of {key}"),
             Self::RuleIdClash { .. } => {
-                "give your rule an id with letters no built-in group uses (N, D, L, C, U, S, T)"
+                "give your rule an id with letters no built-in group uses (C, D, DD, E, J, K, L, N, P, S, T, U, X)"
                     .to_owned()
             }
             Self::RuleIdMismatch { id, stem, .. } => {

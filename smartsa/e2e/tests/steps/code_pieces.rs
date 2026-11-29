@@ -535,7 +535,7 @@ fn java_class_change(world: &mut E2eWorld) {
 
 #[given("a method rule for Java whose skip regex matches the annotation Cacheable")]
 fn skip_cacheable(world: &mut E2eWorld) {
-    let mut rule = RuleDef::new("K01", "Skip cached", "method", &["java"]);
+    let mut rule = RuleDef::new("Q01", "Skip cached", "method", &["java"]);
     rule.skip_regex = Some("@Cacheable".to_owned());
     world.code.rules.push(rule);
 }

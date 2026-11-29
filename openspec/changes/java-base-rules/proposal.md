@@ -44,7 +44,7 @@ Interface: CLI — the rule list and the findings of the report.
 
 ## Open points
 
-- Where real cases come from: proposed popular open-source Java and Spring Boot projects (Spring Boot, Spring Framework, Spring Petclinic, Apache Commons, Keycloak and similar), searched in their bug-fix commits, issues and pull requests.
+- Where real cases come from: proposed popular open-source Java and Spring Boot projects (Spring Boot, Spring Framework, Spring Petclinic, Apache Commons, Keycloak and similar), searched in their bug-fix commits, issues and pull requests. The search has a small budget: a few searches per rule group, no full reading of projects; when a quick search finds nothing, the sample is invented.
 - How long the measurement may take: proposed about 4 hours of model time on the 210 samples, in the background.
 - Release order with naming-on-every-change, which also targets a MINOR bump: whichever lands second takes the next minor version.
 

@@ -708,7 +708,7 @@ fn names_entry_and_available_ids(world: &mut SettingsWorld, entry: String) {
     assert!(text.contains(&world.file_name()), "{text:?}");
     assert_eq!(
         error.hint(),
-        "use one of: C01, C06, D01, DD01, DD03, DD04, E03, J12, J13, J16, K01, K14, L05, L06, N01, N03, N04, N06, N09, N12, N13, N14, N19, P03, P08, S01, S03, S10, T01, T17, U02, U03, X01"
+        "use one of: C01, C06, D01, DD01, DD03, DD04, E03, J12, J13, J16, K01, K14, L05, L06, N01, N03, N04, N06, N09, N12, N13, N14, N19, P03, P08, S01, S03, S10, T01, T17, U02, U03, X01, X05, X08"
     );
 }
 

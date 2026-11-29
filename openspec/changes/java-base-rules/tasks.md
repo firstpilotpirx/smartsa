@@ -58,9 +58,9 @@ Needs: 5
 Files: `smartsa/e2e/tests/features/base_rules.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/base-rules/java-change/`, `smartsa/smartsa/components/config-loader/rules/`
 Needs: 6
 
-- [ ] 7.1 Red: add "The Java base change samples are reported" and "The Java base change samples reach the model with their rules", with the change sample project: a base commit and a last commit that changes three planted and three near-miss methods for each of X01, X05 and X08; run only these scenarios and see them fail
-- [ ] 7.2 Green: rewrite `X01` and add `X05` (warning) and `X08`; add the new ones to the built-in list and the example settings
-- [ ] 7.3 Commit the group
+- [x] 7.1 Red: add "The Java base change samples are reported" and "The Java base change samples reach the model with their rules", with the change sample project: a base commit and a last commit that changes three planted and three near-miss methods for each of X01, X05 and X08; run only these scenarios and see them fail
+- [x] 7.2 Green: rewrite `X01` and add `X05` (warning) and `X08`; add the new ones to the built-in list and the example settings
+- [x] 7.3 Commit the group
 
 ## 8. The chosen model and the real-model measurement
 

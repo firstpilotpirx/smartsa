@@ -15,6 +15,15 @@ Feature: Java base rules
       And the report lists no other finding
       And the run exits with code 1
 
+    Scenario: The Java base change samples are reported
+      Given a git repository holding the Java base change samples
+      And the example settings file
+      And a last commit that, for each of the rules X01, X05 and X08, changes three methods in a way that breaks the rule and three methods in a way that keeps it
+      And a stub model server that reports a violation only for each planted method with its own rule
+      When smartsa checks the last commit
+      Then the report lists one finding per planted violation, with its rule id, file, line and quote
+      And the report lists no other finding
+
   Rule: Each Java base rule reaches its sample pieces
 
     Scenario: The Java base samples reach the model with their rules
@@ -23,6 +32,14 @@ Feature: Java base rules
       And a stub model server
       When smartsa checks every file
       Then the model server was asked about each planted piece and each near miss with its own rule
+
+    Scenario: The Java base change samples reach the model with their rules
+      Given a git repository holding the Java base change samples
+      And the example settings file
+      And a last commit that, for each of the rules X01, X05 and X08, changes three methods in a way that breaks the rule and three methods in a way that keeps it
+      And a stub model server
+      When smartsa checks the last commit
+      Then the model server was asked about each planted method and each near miss of X01, X05 and X08 with its own rule
 
   Rule: Noisy base rules are warnings
 

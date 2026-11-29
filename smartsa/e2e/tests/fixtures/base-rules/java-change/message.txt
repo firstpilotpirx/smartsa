@@ -1,0 +1,15 @@
+Rework receipts, members and refunds
+
+- Round receipt discounts half up.
+- Fix the typo in the receipt header.
+- Count only paid lines in the receipt total.
+- Reformat the refund limit code, no behavior change.
+- The entry counter now counts distinct entry groups.
+- The member lookup by email now creates a member when none exists.
+- Archiving a card now deletes it.
+- The order group counter counts distinct groups, not orders.
+- The guest lookup creates the guest when it is missing.
+- Card deletion now really deletes the card instead of archiving it.
+- Let support agents close any ticket, so closing no longer checks the ticket owner.
+- Row import no longer skips blank rows, because the reader drops them now.
+- Tighten the total match tolerance to one cent.

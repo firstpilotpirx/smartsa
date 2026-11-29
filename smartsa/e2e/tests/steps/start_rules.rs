@@ -54,7 +54,7 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
 /// The start rules and the Java base rules these scenarios use: id and name.
-pub(super) const RULES: [(&str, &str); 33] = [
+pub(super) const RULES: [(&str, &str); 35] = [
     ("N01", "Query method with a side effect"),
     ("N03", "Boolean-named method that throws"),
     ("N04", "Method name hides what it does"),
@@ -88,6 +88,8 @@ pub(super) const RULES: [(&str, &str); 33] = [
     ("K14", "CI step that does not do what it says"),
     ("K01", "Config value does not match its key"),
     ("X01", "The commit message does not match the change"),
+    ("X05", "Changed method kept a name that no longer fits"),
+    ("X08", "Removed guard not explained by the message"),
 ];
 
 /// The removed start rules: no built-in rule has their id.
@@ -132,7 +134,7 @@ pub(super) fn rule_name(id: &str) -> &'static str {
         .map_or_else(|| panic!("{id} is not a start rule"), |(_, name)| *name)
 }
 
-fn parse_manifest(text: &str) -> Vec<Piece> {
+pub(super) fn parse_manifest(text: &str) -> Vec<Piece> {
     text.lines()
         .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
         .map(|line| {
@@ -186,7 +188,7 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 /// The answer of the stub for a planted piece, fenced the way the local
 /// Qwen model fences its JSON. The answer names the file line of the
 /// violation.
-fn violation_answer(piece: &Piece) -> String {
+pub(super) fn violation_answer(piece: &Piece) -> String {
     let answer = serde_json::json!({
         "violation": true,
         "line": piece.line,
@@ -324,7 +326,7 @@ fn x01_samples(world: &mut E2eWorld, language: String) {
 }
 
 /// Writes every file under `dir` into the repository at its path from `dir`.
-fn write_tree(world: &E2eWorld, dir: &Path) {
+pub(super) fn write_tree(world: &E2eWorld, dir: &Path) {
     let mut files = Vec::new();
     files_under(dir, dir, &mut files);
     for file in files {

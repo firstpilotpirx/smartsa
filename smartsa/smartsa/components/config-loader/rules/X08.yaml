@@ -1,0 +1,60 @@
+# The change removed a guard or widened a tolerance, and the message does not say why.
+#     A change rule: it sees the method before and after the change and the
+#     commit messages; with no commit message it does not run.
+id: X08
+name: Removed guard not explained by the message
+severity: error
+scope: change
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: true
+pair: null
+prompt:
+  question: >
+    Compare the code of this method before and after the change with the commit message.
+    Did the change remove a guard or widen a tolerance that the message does not explain?
+  violation_if:
+    - a null check, an input validation or a bounds check was removed
+    - a permission, owner or role check was removed
+    - an assert or an assertion of a test was removed
+    - a tolerance, limit or timeout was widened (a delta of 0.01 became 1.0)
+    - a guard was removed and the message names other changes only or says nothing of it
+  not_violation:
+    - the message says this guard was removed or the tolerance widened, and why
+    - the guard moved to another place in the same method, or into a called method the change shows
+    - a tolerance was tightened or a new guard was added
+    - only the text of the guard's error message changed
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          COMMIT MESSAGE: Speed up the voucher redemption
+          BEFORE:
+            if (voucher.expiresAt().isBefore(clock.instant())) {
+              throw new VoucherExpiredException(voucher.code());
+            }
+            vouchers.redeem(voucher.code());
+          AFTER:
+            vouchers.redeem(voucher.code());
+        quote: 'vouchers.redeem(voucher.code());'
+        reason: The expiry check was removed, and the message speaks only of speed.
+      - verdict: ok
+        code: |
+          COMMIT MESSAGE: Redeem expired vouchers too, the grace period is handled by the voucher service now
+          BEFORE:
+            if (voucher.expiresAt().isBefore(clock.instant())) {
+              throw new VoucherExpiredException(voucher.code());
+            }
+            vouchers.redeem(voucher.code());
+          AFTER:
+            vouchers.redeem(voucher.code());
+        quote: null
+        reason: null

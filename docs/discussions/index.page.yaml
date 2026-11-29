@@ -1,0 +1,8 @@
+title: Discussions
+template: boards
+boards:
+    - title: Базовый набор правил
+      href: 2026-11-29-java-base-rules/
+      date: "2026-11-29"
+      open: 50
+      where: docs/discussions/2026-11-29-java-base-rules

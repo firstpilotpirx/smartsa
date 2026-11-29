@@ -3,10 +3,10 @@
 Files: `smartsa/smartsa/components/diff-reader/src/core/` (source_diff.rs, read_changes.rs, read_changes_test.rs), `smartsa/smartsa/components/diff-reader/src/adapters/secondary/` (the `DiffContent` users), `smartsa/smartsa/components/diff-reader/tests/` (steps/world.rs, steps/code_pieces.rs, features/slice/code_pieces.feature)
 Needs: none
 
-- [ ] 1.1 Red: unit tests in `read_changes_test.rs` — an untracked path of the patch answer becomes a candidate with every line changed and `whole_file: false`; a path ending in `/` is skipped; a whole-file or untracked path with no text is skipped; a patch path with no text still fails
-- [ ] 1.2 Green: `DiffContent::Patch { text, untracked }` and `DiffContent::WholeFiles`; `ReadChanges` builds the candidates and skips as tested; every adapter and test builds the new shape
-- [ ] 1.3 Red: slice scenario "An excluded untracked file is not checked" in `features/slice/code_pieces.feature` with its steps (a fake source that answers untracked paths)
-- [ ] 1.4 Green: make "An excluded untracked file is not checked" pass
+- [x] 1.1 Red: unit tests in `read_changes_test.rs` — an untracked path of the patch answer becomes a candidate with every line changed and `whole_file: false`; a path ending in `/` is skipped; a whole-file or untracked path with no text is skipped; a patch path with no text still fails
+- [x] 1.2 Green: `DiffContent::Patch { text, untracked }` and `DiffContent::WholeFiles`; `ReadChanges` builds the candidates and skips as tested; every adapter and test builds the new shape
+- [x] 1.3 Red: slice scenario "An excluded untracked file is not checked" in `features/slice/code_pieces.feature` with its steps (a fake source that answers untracked paths)
+- [x] 1.4 Green: make "An excluded untracked file is not checked" pass
 - [ ] 1.5 Commit the group
 
 ## 2. Git lists untracked files for the uncommitted and every-file modes

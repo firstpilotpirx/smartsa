@@ -33,6 +33,14 @@ fn deletion(path: &str) -> String {
     )
 }
 
+/// A patch answer with no untracked file.
+fn patch_only(text: String) -> DiffContent {
+    DiffContent::Patch {
+        text,
+        untracked: Vec::new(),
+    }
+}
+
 fn git_source(content: DiffContent) -> MockDiffSource {
     let mut source = MockDiffSource::new();
     source.expect_diff().returning(move |_, _| {
@@ -88,7 +96,7 @@ fn changed(path: &str, text: &str, lines: &[u32]) -> ChangedFile {
 
 #[test]
 fn a_changed_file_comes_with_its_text_and_lines() {
-    let git = git_source(DiffContent::Patch(change("a.go", 2)));
+    let git = git_source(patch_only(change("a.go", 2)));
     let files = read(
         git,
         unused_source(),
@@ -104,7 +112,7 @@ fn a_changed_file_comes_with_its_text_and_lines() {
 fn the_files_are_sorted_by_path() {
     let patch = format!("{}{}", change("b.go", 1), change("a.go", 1));
     let files = read(
-        git_source(DiffContent::Patch(patch)),
+        git_source(patch_only(patch)),
         unused_source(),
         texts(&[("a.go", b"a\n"), ("b.go", b"b\n")]),
         &DiffMode::LastCommit,
@@ -125,7 +133,7 @@ fn excluded_deleted_and_binary_files_are_dropped() {
         change("main.go", 1),
     );
     let files = read(
-        git_source(DiffContent::Patch(patch)),
+        git_source(patch_only(patch)),
         unused_source(),
         texts(&[
             ("gen/generated/model.go", b"m\n"),
@@ -141,7 +149,7 @@ fn excluded_deleted_and_binary_files_are_dropped() {
 
 #[test]
 fn every_line_of_a_tracked_file_counts_as_changed() {
-    let git = git_source(DiffContent::Tracked(vec!["a.rs".into()]));
+    let git = git_source(DiffContent::WholeFiles(vec!["a.rs".into()]));
     let files = read(
         git,
         unused_source(),
@@ -162,11 +170,90 @@ fn every_line_of_a_tracked_file_counts_as_changed() {
 }
 
 #[test]
+fn an_untracked_file_counts_every_line_as_changed_and_keeps_diff_pieces() {
+    let git = git_source(DiffContent::Patch {
+        text: change("a.go", 2),
+        untracked: vec!["new.py".into()],
+    });
+    let files = read(
+        git,
+        unused_source(),
+        texts(&[
+            ("a.go", b"x\nnew\n"),
+            ("new.py", b"def a():\n    pass\ndef b():\n    pass\n"),
+        ]),
+        &DiffMode::Uncommitted,
+        &[],
+    )
+    .expect("the changes are read");
+    assert_eq!(
+        files,
+        [
+            changed("a.go", "x\nnew\n", &[2]),
+            changed(
+                "new.py",
+                "def a():\n    pass\ndef b():\n    pass\n",
+                &[1, 2, 3, 4]
+            ),
+        ]
+    );
+}
+
+#[test]
+fn an_untracked_folder_is_skipped() {
+    let git = git_source(DiffContent::Patch {
+        text: String::new(),
+        untracked: vec!["nested/".into(), "new.go".into()],
+    });
+    let files = read(
+        git,
+        unused_source(),
+        texts(&[("new.go", b"n\n")]),
+        &DiffMode::Uncommitted,
+        &[],
+    )
+    .expect("the changes are read");
+    assert_eq!(files, [changed("new.go", "n\n", &[1])]);
+}
+
+#[test]
+fn an_untracked_file_missing_from_the_working_tree_is_skipped() {
+    let git = git_source(DiffContent::Patch {
+        text: String::new(),
+        untracked: vec!["gone.go".into(), "new.go".into()],
+    });
+    let files = read(
+        git,
+        unused_source(),
+        texts(&[("new.go", b"n\n")]),
+        &DiffMode::Uncommitted,
+        &[],
+    )
+    .expect("the changes are read");
+    assert_eq!(files, [changed("new.go", "n\n", &[1])]);
+}
+
+#[test]
+fn a_whole_file_missing_from_the_working_tree_is_skipped() {
+    let git = git_source(DiffContent::WholeFiles(vec!["gone.rs".into(), "a.rs".into()]));
+    let files = read(
+        git,
+        unused_source(),
+        texts(&[("a.rs", b"fn a() {}\n")]),
+        &DiffMode::AllFiles,
+        &[],
+    )
+    .expect("the changes are read");
+    let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["a.rs"]);
+}
+
+#[test]
 fn a_ready_diff_is_read_by_the_patch_source_alone() {
     let mut patch = MockDiffSource::new();
     patch.expect_diff().times(1).returning(|_, _| {
         Ok(SourceDiff {
-            content: DiffContent::Patch(change("a.go", 1)),
+            content: patch_only(change("a.go", 1)),
             revision: Revision::WorkingTree { root: root() },
         })
     });
@@ -187,7 +274,7 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
 #[test]
 fn a_file_missing_from_the_checked_version_fails_naming_it() {
     let failure = read(
-        git_source(DiffContent::Patch(change("src/missing.go", 1))),
+        git_source(patch_only(change("src/missing.go", 1))),
         unused_source(),
         texts(&[]),
         &DiffMode::LastCommit,

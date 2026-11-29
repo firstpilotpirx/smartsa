@@ -22,7 +22,10 @@ impl GitDiffSource {
 fn patch(root: &Path, args: &[&str]) -> Result<DiffContent, DiffFailure> {
     let mut all: Vec<&str> = args.to_vec();
     all.extend(DIFF_FLAGS);
-    git_command::text(root, &all).map(DiffContent::Patch)
+    git_command::text(root, &all).map(|text| DiffContent::Patch {
+        text,
+        untracked: Vec::new(),
+    })
 }
 
 fn at_commit(root: &Path, commit: String) -> Revision {
@@ -34,7 +37,7 @@ fn at_commit(root: &Path, commit: String) -> Revision {
 
 fn tracked(root: &Path) -> Result<DiffContent, DiffFailure> {
     let listing = git_command::text(root, &["ls-files", "-z"])?;
-    Ok(DiffContent::Tracked(
+    Ok(DiffContent::WholeFiles(
         listing
             .split('\0')
             .filter(|path| !path.is_empty())

@@ -3,6 +3,8 @@
 
 use cucumber::{given, then, when};
 
+use diff_reader::DiffModeSpec;
+
 use super::world::DiffWorld;
 
 /// The file of the other changed method.
@@ -40,11 +42,25 @@ fn also_changes_other(world: &mut DiffWorld) {
     world.other = Some(OTHER.to_owned());
 }
 
+#[given(expr = "an untracked Go file under {word} and an untracked Go file outside it")]
+fn untracked_excluded_and_other(world: &mut DiffWorld, folder: String) {
+    let excluded = format!("src/{folder}/model.go");
+    world.untracked(&excluded);
+    world.dropped = Some(excluded);
+    world.untracked(OTHER);
+    world.other = Some(OTHER.to_owned());
+}
+
 // ---- When: the dry run ----
 
 #[when("the user asks for a dry run of the last commit")]
 fn dry_run_last_commit(world: &mut DiffWorld) {
-    world.read();
+    world.read(DiffModeSpec::LastCommit);
+}
+
+#[when("the user asks for a dry run of the uncommitted changes")]
+fn dry_run_uncommitted(world: &mut DiffWorld) {
+    world.read(DiffModeSpec::Uncommitted);
 }
 
 // ---- Then: what the output lists ----
@@ -59,6 +75,12 @@ fn lists_only_other(world: &mut DiffWorld) {
 fn lists_other(world: &mut DiffWorld) {
     let other = world.other.clone().expect("another file was changed");
     assert!(world.listed().contains(&other), "{:?}", world.listed());
+}
+
+#[then(expr = "the output lists only the function of the file outside {word}")]
+fn lists_only_outside(world: &mut DiffWorld, _folder: String) {
+    let other = world.other.clone().expect("another file is untracked");
+    assert_eq!(world.listed(), [other]);
 }
 
 #[then("the output lists no piece of that file")]

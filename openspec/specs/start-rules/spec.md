@@ -1,7 +1,7 @@
 # start-rules Specification
 
 ## Purpose
-The ten start rules of the example settings file (N01, D01, L01, L05, C01, C06, U02, S01, S03, T02) and what each one reports on Java, Go, Rust, Python and TypeScript code.
+The thirteen start rules of the example settings file — the ten code rules (N01, D01, L01, L05, C01, C06, U02, S01, S03, T02) and the three config rules (K06, K09, K14) — and what each one reports on Java, Go, Rust, Python and TypeScript code and on config files.
 
 ## Requirements
 

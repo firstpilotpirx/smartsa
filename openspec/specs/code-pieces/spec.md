@@ -152,7 +152,7 @@ In the every-file mode every line of every file that git does not ignore, tracke
 - **AND** the output lists no pair with the diff rule
 
 ### Requirement: A rule fits a piece only when every filter passes
-A rule SHALL be paired with a piece only when the rule is turned on for the run; its scope equals the piece's scope; the rule does not need a commit message or the piece has one; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
+A rule SHALL be paired with a piece only when every filter passes: the rule is on for the run; its scope is the piece's scope; it needs no commit message or the piece has one; one of its language sets holds the piece's language and that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, else the shared one; the name and body regexes are empty or find the piece's name and text; and the skip regex is empty or does not find the text.
 
 #### Scenario: A disabled rule is not paired
 - **GIVEN** a git repository whose last commit changes a Go method

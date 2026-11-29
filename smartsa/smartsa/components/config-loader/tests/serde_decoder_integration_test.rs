@@ -25,6 +25,8 @@ const DEFAULTED_SETTINGS: &str = "settings:
   color: auto
   cache: true
   cache_dir: .smartsa/cache
+  stats: true
+  stats_dir: .smartsa/stats
   rule_paths: []
   rules: []
 ";

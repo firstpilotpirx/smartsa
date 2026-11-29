@@ -27,6 +27,8 @@ settings:
   color: auto           # auto | always | never
   cache: true
   cache_dir: .smartsa/cache
+  stats: true
+  stats_dir: .smartsa/stats
   # Folders or files of rule files; subfolders are read too. Each *.yaml or *.yml file is one rule.
   rule_paths: []
   # Rule ids or prefixes to turn on; nothing is on by default. These are the fifteen start rules:

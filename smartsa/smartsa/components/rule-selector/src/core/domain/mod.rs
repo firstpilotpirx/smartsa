@@ -1,5 +1,7 @@
 pub mod compiled_rule;
 pub mod compiled_set;
+pub mod decision;
+pub mod detector_result;
 pub mod line_limit;
 pub mod pair;
 pub mod pattern;

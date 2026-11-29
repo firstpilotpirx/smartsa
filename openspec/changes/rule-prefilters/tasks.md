@@ -3,13 +3,13 @@
 Files: `smartsa/smartsa/components/config-loader/`, `smartsa/smartsa/components/rule-selector/`
 Needs: none
 
-- [ ] 1.1 Red: config-loader unit tests for `settings.stats` (default true) and `settings.stats_dir` (default `.smartsa/stats`), their env vars `SMARTSA_STATS`, `SMARTSA_STATS_DIR` and their rows in the merged settings view
-- [ ] 1.2 Green: add the two settings to `Settings`, the layers and the merged view
-- [ ] 1.3 Red: rule-selector unit tests for `explain`: `asked`, and the first failing detector in the order `message`, `paths`, `size`, `name_regex`, `body_regex`, `skip_if_regex`
-- [ ] 1.4 Green: add `Decision` and `explain(pieces)` sharing the check with `select`, through the select gateway
-- [ ] 1.5 Red: rule-selector slice scenario "The skip regex turns a rule away" in `tests/features/slice/`
-- [ ] 1.6 Green: make "The skip regex turns a rule away" pass
-- [ ] 1.7 Commit the group
+- [x] 1.1 Red: config-loader unit tests for `settings.stats` (default true) and `settings.stats_dir` (default `.smartsa/stats`), their env vars `SMARTSA_STATS`, `SMARTSA_STATS_DIR` and their rows in the merged settings view
+- [x] 1.2 Green: add the two settings to `Settings`, the layers and the merged view
+- [x] 1.3 Red: rule-selector unit tests for `explain`: `asked`, and the first failing detector in the order `message`, `paths`, `size`, `name_regex`, `body_regex`, `skip_if_regex`
+- [x] 1.4 Green: add `Decision` and `explain(pieces)` sharing the check with `select`, through the select gateway
+- [x] 1.5 Red: rule-selector slice scenario "The skip regex turns a rule away" in `tests/features/slice/`
+- [x] 1.6 Green: make "The skip regex turns a rule away" pass
+- [x] 1.7 Commit the group
 
 ## 2. The model's answer per pair
 

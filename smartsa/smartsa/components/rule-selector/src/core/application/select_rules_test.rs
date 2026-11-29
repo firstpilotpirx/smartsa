@@ -1,8 +1,113 @@
+use globset::{Glob, GlobSetBuilder};
+use regex::Regex;
+
 use super::SelectRules;
 use crate::core::domain::compiled_rule::CompiledRule;
+use crate::core::domain::compiled_set::CompiledSet;
+use crate::core::domain::decision::Decision;
+use crate::core::domain::detector_result::DetectorResult;
 use crate::core::domain::line_limit::LineLimit;
 use crate::core::domain::pair::Pair;
-use crate::core::domain::test_fixtures::{method_piece, method_rule};
+use crate::core::domain::test_fixtures::{method_piece, method_rule, open_set};
+
+/// A Go rule every detector of which turns away [`strict_piece`].
+fn strict_rule() -> CompiledRule {
+    let mut globs = GlobSetBuilder::new();
+    globs.add(Glob::new("internal/**").unwrap());
+    CompiledRule {
+        needs_message: true,
+        lines: Some(LineLimit { min: 3, max: 120 }),
+        sets: vec![CompiledSet {
+            paths: Some(globs.build().unwrap()),
+            name: Some(Regex::new("^Get").unwrap()),
+            body: Some(Regex::new("fetch").unwrap()),
+            skip: Some(Regex::new("sync").unwrap()),
+            ..open_set(&["go"])
+        }],
+        ..method_rule("S01", &["go"])
+    }
+}
+
+/// A one-line Go method without a message, outside `internal/`, that holds `sync`.
+fn strict_piece() -> crate::core::domain::piece::Piece {
+    method_piece("cmd/a.go", "go", "SaveUser", "sync")
+}
+
+fn result_of(rule: CompiledRule) -> DetectorResult {
+    let decisions = SelectRules::new(vec![rule], SHARED).explain(&[strict_piece()]);
+    assert_eq!(decisions.len(), 1, "{decisions:?}");
+    decisions[0].result
+}
+
+#[test]
+fn the_first_failing_detector_names_the_result_in_the_fixed_order() {
+    let mut rule = strict_rule();
+    assert_eq!(result_of(rule.clone()), DetectorResult::Message);
+    rule.needs_message = false;
+    assert_eq!(result_of(rule.clone()), DetectorResult::Paths);
+    rule.sets[0].paths = None;
+    assert_eq!(result_of(rule.clone()), DetectorResult::Size);
+    rule.lines = None;
+    assert_eq!(result_of(rule.clone()), DetectorResult::NameRegex);
+    rule.sets[0].name = None;
+    assert_eq!(result_of(rule.clone()), DetectorResult::BodyRegex);
+    rule.sets[0].body = None;
+    assert_eq!(result_of(rule.clone()), DetectorResult::SkipIfRegex);
+    rule.sets[0].skip = None;
+    assert_eq!(result_of(rule), DetectorResult::Asked);
+}
+
+#[test]
+fn explain_holds_every_applying_pair_in_piece_then_rule_order() {
+    let pieces = [
+        method_piece("a.go", "go", "Run", "x"),
+        method_piece("b.py", "python", "run", "x"),
+    ];
+    let strict = CompiledRule {
+        needs_message: true,
+        ..method_rule("R03", &["go"])
+    };
+    let mut all = rules();
+    all.push(strict);
+    let decisions = SelectRules::new(all, SHARED).explain(&pieces);
+    assert_eq!(
+        decisions,
+        [
+            Decision {
+                piece: 0,
+                rule_id: "R01".into(),
+                result: DetectorResult::Asked
+            },
+            Decision {
+                piece: 0,
+                rule_id: "R02".into(),
+                result: DetectorResult::Asked
+            },
+            Decision {
+                piece: 0,
+                rule_id: "R03".into(),
+                result: DetectorResult::Message
+            },
+            Decision {
+                piece: 1,
+                rule_id: "P01".into(),
+                result: DetectorResult::Asked
+            },
+        ]
+    );
+}
+
+#[test]
+fn select_keeps_only_the_asked_decisions() {
+    let mut all = rules();
+    all.push(CompiledRule {
+        needs_message: true,
+        ..method_rule("R03", &["go"])
+    });
+    let pieces = [method_piece("a.go", "go", "Run", "x")];
+    let select = SelectRules::new(all, SHARED);
+    assert_eq!(ids(&select.select(&pieces)), [(0, "R01"), (0, "R02")]);
+}
 
 const SHARED: LineLimit = LineLimit { min: 1, max: 100 };
 

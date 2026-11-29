@@ -1,3 +1,4 @@
+pub mod decision_view;
 pub mod language_set_spec;
 pub mod line_limit_spec;
 pub mod pair_view;

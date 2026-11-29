@@ -1,5 +1,5 @@
 use super::rule_view::{LineLimitView, RuleView};
-use super::settings_views::{CacheView, LlmView};
+use super::settings_views::{CacheView, LlmView, StatsView};
 use crate::core::application::loaded::Loaded;
 use crate::core::domain::color_choice::ColorChoice;
 use crate::core::domain::fail_on::FailOn;
@@ -100,6 +100,16 @@ impl MergedSettings {
         CacheView {
             enabled: settings.cache,
             dir: settings.cache_dir.clone(),
+        }
+    }
+
+    /// The run stats settings.
+    #[must_use]
+    pub fn stats(&self) -> StatsView {
+        let settings = &self.loaded.config.settings;
+        StatsView {
+            enabled: settings.stats,
+            dir: settings.stats_dir.clone(),
         }
     }
 

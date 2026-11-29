@@ -8,7 +8,7 @@ const MIN_GAP: usize = 2;
 
 /// The settings keys in the example file's order; `llm_api_key` is the line
 /// of the API key, printed after `llm_api_key_env`.
-const SETTINGS_ORDER: [&str; 21] = [
+const SETTINGS_ORDER: [&str; 23] = [
     "model",
     "temperature",
     "exclude_paths",
@@ -25,6 +25,8 @@ const SETTINGS_ORDER: [&str; 21] = [
     "color",
     "cache",
     "cache_dir",
+    "stats",
+    "stats_dir",
     "rule_paths",
     "rules",
     "prompt_template",

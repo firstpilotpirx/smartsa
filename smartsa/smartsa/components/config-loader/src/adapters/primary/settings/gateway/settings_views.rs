@@ -21,3 +21,11 @@ pub struct CacheView {
     pub enabled: bool,
     pub dir: PathBuf,
 }
+
+/// The run stats settings, as another component reads them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatsView {
+    pub enabled: bool,
+    /// The folder of the monthly stats files, as written.
+    pub dir: PathBuf,
+}

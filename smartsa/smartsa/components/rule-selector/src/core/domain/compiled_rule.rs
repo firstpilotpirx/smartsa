@@ -1,4 +1,5 @@
 use super::compiled_set::CompiledSet;
+use super::detector_result::DetectorResult;
 use super::line_limit::LineLimit;
 use super::piece::Piece;
 
@@ -30,12 +31,29 @@ impl CompiledRule {
     /// the patterns of the piece's language set.
     #[must_use]
     pub fn fits(&self, piece: &Piece, shared: LineLimit) -> bool {
-        self.applies(piece)
-            && (!self.needs_message || piece.has_message)
-            && self.lines.unwrap_or(shared).holds(piece.line_count())
-            && self
-                .set_for(&piece.language)
-                .is_some_and(|set| set.matches(piece))
+        self.detect(piece, shared) == Some(DetectorResult::Asked)
+    }
+
+    /// The detector result of a piece the rule applies to: the first detector
+    /// that turns it away, in the order message, paths, size, name regex,
+    /// body regex, skip regex, else `Asked`. `None` when the rule does not
+    /// apply.
+    #[must_use]
+    pub fn detect(&self, piece: &Piece, shared: LineLimit) -> Option<DetectorResult> {
+        if self.scope != piece.scope {
+            return None;
+        }
+        let set = self.set_for(&piece.language)?;
+        let miss = if self.needs_message && !piece.has_message {
+            Some(DetectorResult::Message)
+        } else if let Some(paths) = set.paths_miss(piece) {
+            Some(paths)
+        } else if !self.lines.unwrap_or(shared).holds(piece.line_count()) {
+            Some(DetectorResult::Size)
+        } else {
+            set.pattern_miss(piece)
+        };
+        Some(miss.unwrap_or(DetectorResult::Asked))
     }
 
     /// The language set that holds `language`; the settings check allows one.

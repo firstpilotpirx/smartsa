@@ -45,9 +45,9 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-checker/`
 Needs: none
 
-- [ ] 5.1 Red: component scenarios "The change placeholders are filled", "Other pieces keep the shared template" and "A quote from the old code is dropped" in `rule-checker/tests/features/component/rule_check.feature`; run them and see them fail
-- [ ] 5.2 Green: `CheckRequest.change_template`; `PieceInput` gains the old code, its first line, the message and the change flag; `PromptBuilder` picks the change template for a change piece and fills `{before}`, `{after}` and `{message}`, writing `{before}` with the same function as `{code}`; the quote check stays on the code after; the scenarios pass
-- [ ] 5.3 Commit the group (`kit ship`)
+- [x] 5.1 Red: component scenarios "The change placeholders are filled", "Other pieces keep the shared template" and "A quote from the old code is dropped" in `rule-checker/tests/features/component/rule_check.feature`; run them and see them fail
+- [x] 5.2 Green: `CheckRequest.change_template`; `PieceInput` gains the old code, its first line, the message and the change flag; `PromptBuilder` picks the change template for a change piece and fills `{before}`, `{after}` and `{message}`, writing `{before}` with the same function as `{code}`; the quote check stays on the code after; the scenarios pass
+- [x] 5.3 Commit the group (`kit ship`)
 
 ## 6. Wiring and the modes end to end
 

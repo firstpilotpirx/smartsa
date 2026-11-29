@@ -51,6 +51,8 @@ pub struct CheckRequest {
     pub cache: CacheSettings,
     /// The shared prompt template.
     pub template: String,
+    /// The change prompt template, for change pieces.
+    pub change_template: String,
     pub only_changed_lines: bool,
     pub pairs: Vec<CheckPair>,
 }

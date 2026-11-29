@@ -12,7 +12,9 @@ use tempfile::TempDir;
 use super::fakes::{FakeModel, FixedClock, MODEL, MemoryCache};
 use super::gateway::StubServer;
 
-const TEMPLATE: &str = "Rule: {name}\nQuestion: {question}\nLanguage: {language}\nCode:\n{code}\n";
+pub const TEMPLATE: &str =
+    "Rule: {name}\nQuestion: {question}\nLanguage: {language}\nCode:\n{code}\n";
+pub const CHANGE_TEMPLATE: &str = "Change rule: {name}\nMessage:\n{message}\nBefore:\n{before}\nAfter:\n{after}\n";
 
 /// A Java method at lines 40-43 whose second line resets a counter.
 pub fn java_method(path: &str) -> PieceInput {
@@ -29,6 +31,10 @@ pub fn java_method(path: &str) -> PieceInput {
         first_line: 40,
         last_line: 43,
         changed_lines: vec![40, 41, 42, 43],
+        before: None,
+        before_first_line: 0,
+        message: None,
+        is_change: false,
     }
 }
 
@@ -78,6 +84,7 @@ impl CheckWorld {
             }],
             settings: CheckSettings {
                 template: TEMPLATE.to_owned(),
+                change_template: CHANGE_TEMPLATE.to_owned(),
                 model: MODEL.to_owned(),
                 temperature: "0.1".to_owned(),
                 retries: 0,

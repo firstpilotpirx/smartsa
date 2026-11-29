@@ -23,6 +23,8 @@ const MAX_LISTED_MODELS: usize = 5;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckSettings {
     pub template: String,
+    /// The change prompt template, for change pieces.
+    pub change_template: String,
     pub model: String,
     /// The temperature as the settings wrote it.
     pub temperature: String,
@@ -96,7 +98,7 @@ pub async fn check_pairs<L: LlmClient, C: VerdictCache, K: Clock>(
     pairs: &[CheckPair],
     step: &mut dyn FnMut(&str, &str),
 ) -> Result<CheckOutcome, CheckFailure> {
-    let builder = PromptBuilder::new(&settings.template);
+    let builder = PromptBuilder::new(&settings.template).with_change(&settings.change_template);
     let asks: Vec<(Prompt, CacheKey)> = pairs
         .iter()
         .map(|pair| {

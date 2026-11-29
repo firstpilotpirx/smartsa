@@ -63,6 +63,7 @@ fn request(input: &CheckInput) -> CheckRequest {
             dir: input.cwd.join(&config.cache_dir),
         },
         template: config.prompt_template.clone(),
+        change_template: config.prompt_template.clone(),
         only_changed_lines: config.only_changed_lines,
         pairs: input.items.iter().map(pair).collect(),
     }
@@ -85,6 +86,10 @@ fn pair(item: &CheckItem) -> CheckPair {
             first_line: piece.first_line,
             last_line: piece.last_line,
             changed_lines: piece.changed_lines.clone(),
+            before: None,
+            before_first_line: 0,
+            message: None,
+            is_change: false,
         },
         rule: RuleInput {
             id: rule.id.clone(),

@@ -2,6 +2,8 @@
 
 In v1 every rule lives in the project's `smartsa.yaml`, copied from `docs/smartsa.example.yaml` (option A of `docs/architecture/rule-sources.page.yaml`), a PoC simplification. The file is large, settings and rules are mixed, a new smartsa version does not improve a project's old copy of a rule, and a team cannot share its rules. The user wants the usual linter scheme (as in Ruff and Semgrep): say where to find rules, then which rules to turn on.
 
+Owner's decision, 2026-11-29: the owner approved this scheme at the change start («Без остановок» on the start brief that listed every choice below) and approved its CLI mock («Да, делай»). It replaces the decision of 2026-11-28 "Rules in v1: every rule lives in the project's smartsa.yaml … no built-in catalog, no rule layers" (`docs/design-progress.md`, option A of `docs/architecture/rule-sources.page.yaml`), decision 3 of `docs/smartsa-spec.md` ("One YAML config of three parts: settings, prompt_template, rules") and the rule field `enabled`.
+
 ## What Changes
 
 - Settings and rules live in different files: `smartsa.yaml` holds settings only (and, when wanted, its own `prompt_template`); each rule lives in its own rule file.
@@ -11,7 +13,7 @@ In v1 every rule lives in the project's `smartsa.yaml`, copied from `docs/smarts
 - No rule is on by default. `settings.rules` (a list, default empty; env `SMARTSA_RULES`) turns rules on one by one by id or by prefix: `rules: [N, S01, P]` turns on every rule whose id starts with `N`, the rule `S01` and every rule whose id starts with `P`.
 - `--rule <ID|PREFIX>` (repeat) replaces `settings.rules` for one run; `--skip-rule <ID|PREFIX>` (repeat) turns matching rules off for one run.
 - Checks, each exit 2 with an error and a hint: an id or prefix in `rules`, `--rule` or `--skip-rule` that matches no available rule; one id in two rule files (built-in and external, or two external ones), naming both files; a rule file whose id and file name differ, or whose fields are missing, unknown or bad; a rule path that does not exist; the old form, a list of rule bodies under the top-level `rules` key, with a hint that rules now go into rule files and are turned on by `settings.rules`.
-- A run with no rule turned on exits 0 with one note on the error stream that names `settings.rules`.
+- A run with no rule turned on exits 0 and adds one note on the error stream that names `settings.rules`; the check run still writes its report with no findings and the dry run its header and summary.
 - The prompt template is built in; a top-level `prompt_template` in `smartsa.yaml` replaces it.
 - `--print-config` shows `settings.rules` and `settings.rule_paths` with their layer, then each turned-on rule with the file it came from (`built-in N01.yaml` or the path of the external file); rule fields are no longer changed by `--set` or environment variables.
 - `smartsa.yaml` is still required in the folder of the run unless `-c`/`SMARTSA_CONFIG` names another one, which replaces it; the built-in defaults always stay below; a list value from a higher layer replaces the lower one whole.
@@ -36,7 +38,7 @@ Interface: CLI.
 
 - `components/config-loader` (rule files, built-in rules, rule ids), `components/command-line` (flags, the no-rule note), `components/rule-selector` (no `enabled`, no id filter of its own).
 - `docs/smartsa.example.yaml` splits into a settings example and built-in rule files.
-- `docs/architecture/rule-sources.page.yaml`, the settings fixtures of every test level, E2E samples and their settings files.
+- `docs/design-progress.md`, `docs/smartsa-spec.md`, `docs/architecture/rule-sources.page.yaml`, `docs/architecture/cli-io.page.yaml`, `docs/architecture/smartsa-cli.page.yaml`, `docs/modules/{config-loader,rule-selector,command-line}/overview.page.yaml`, the settings fixtures of every test level, E2E samples and their settings files.
 
 ## Settled points
 
@@ -51,7 +53,7 @@ Every open point of the filed proposal, settled at explore with no gate picked:
 - Built-in rules are embedded in the binary; no list command now: `--print-config` shows the turned-on rules and their files.
 - `prompt_template`: built in, replaced by a top-level key in `smartsa.yaml`.
 - The old form with rule bodies in `smartsa.yaml` is refused with a hint.
-- No rule on: exit 0 and a note on the error stream.
+- No rule on: exit 0, the usual empty report or dry-run header and summary, and a note on the error stream.
 
 ## Release
 

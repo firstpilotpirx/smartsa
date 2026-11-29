@@ -14,13 +14,25 @@ use diff_reader::{ChangedFileView, DiffError, DiffGateway, DiffModeSpec, DiffReq
 /// The text of a changed file: one method whose second line changed.
 const METHOD: &str = "func Run() {\n    next();\n}\n";
 
-/// The last commit as a unified diff, as git would show it.
-struct FakeDiff(String);
+/// The changes as git would show them: a unified diff and, for the
+/// uncommitted mode, the untracked paths.
+struct FakeDiff {
+    patch: String,
+    untracked: Vec<String>,
+}
 
 impl DiffSource for FakeDiff {
-    fn diff(&self, cwd: &Path, _mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
+    fn diff(&self, cwd: &Path, mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
+        let untracked = if *mode == DiffMode::Uncommitted {
+            self.untracked.clone()
+        } else {
+            Vec::new()
+        };
         Ok(SourceDiff {
-            content: DiffContent::Patch(self.0.clone()),
+            content: DiffContent::Patch {
+                text: self.patch.clone(),
+                untracked,
+            },
             revision: Revision::Commit {
                 root: cwd.to_path_buf(),
                 commit: "HEAD".into(),
@@ -54,6 +66,7 @@ impl TextSource for FakeText {
 #[derive(Debug, Default, cucumber::World)]
 pub struct DiffWorld {
     patch: String,
+    untracked: Vec<String>,
     texts: BTreeMap<String, String>,
     exclude: Vec<String>,
     /// The file the scenario expects in the output.
@@ -99,16 +112,25 @@ impl DiffWorld {
         .expect("text is written to a string");
     }
 
-    /// Reads the last commit through the gateway.
-    pub fn read(&mut self) {
+    /// An untracked file `path` of one function.
+    pub fn untracked(&mut self, path: &str) {
+        self.untracked.push(path.to_owned());
+        self.texts.insert(path.to_owned(), METHOD.to_owned());
+    }
+
+    /// Reads the changes of `mode` through the gateway.
+    pub fn read(&mut self, mode: DiffModeSpec) {
         let changes = ReadChanges::new(
-            Box::new(FakeDiff(self.patch.clone())),
+            Box::new(FakeDiff {
+                patch: self.patch.clone(),
+                untracked: self.untracked.clone(),
+            }),
             Box::new(NoDiff),
             Box::new(FakeText(self.texts.clone())),
         );
         let request = DiffRequest {
             cwd: PathBuf::from("/repo"),
-            mode: DiffModeSpec::LastCommit,
+            mode,
             exclude_paths: self.exclude.clone(),
         };
         self.result = Some(DiffGateway::new(changes).read(&request));

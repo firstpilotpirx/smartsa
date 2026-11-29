@@ -51,6 +51,26 @@ Feature: Code pieces and the dry run
       When the user asks for a dry run of every file
       Then the output lists both methods
 
+    Scenario: Every file includes an untracked file
+      Given a git repository with one tracked file of one method
+      And an untracked file of one method that git does not ignore
+      When the user asks for a dry run of every file
+      Then the output lists both methods
+
+  Rule: Untracked files in the uncommitted mode
+
+    Scenario: An untracked file is checked with the uncommitted changes
+      Given a git repository with one unstaged change to a method of a tracked file
+      And an untracked Go file of one function
+      When the user asks for a dry run of the uncommitted changes
+      Then the output lists the changed method and the function of the untracked file
+
+    Scenario: Every line of an untracked file is changed
+      Given a git repository with an untracked Python file of two functions
+      When the user asks for a dry run of the uncommitted changes with a method rule and a diff rule for Python
+      Then the output lists both functions with the method rule
+      And the output lists one diff piece from the first line of the file to its last line
+
   Rule: A deletion marks the line above it
 
     Scenario: A removed line marks its method

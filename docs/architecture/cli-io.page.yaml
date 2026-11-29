@@ -72,12 +72,12 @@ blocks:
         rows:
           - ["(none), --base <ref>", "the branch against the point where it left <ref> (git merge-base)", "smartsa --base develop"]
           - ["--range <a>..<b>", "the diff between two refs: commits, branches, tags", "smartsa --range v0.1.0..v0.2.0"]
-          - ["--uncommitted", "staged and unstaged changes against HEAD", "smartsa --uncommitted"]
+          - ["--uncommitted", "staged and unstaged changes against HEAD, plus every untracked file git does not ignore (all its lines changed)","smartsa --uncommitted"]
           - ["--staged", "only staged changes", "smartsa --staged"]
           - ["--unstaged", "only unstaged changes", "smartsa --unstaged"]
           - ["--last-commit", "HEAD against its parent", "smartsa --last-commit"]
           - ["--diff-file <path>, - for stdin", "a ready unified diff; no git needed for the diff", "git diff main | smartsa --diff-file -"]
-          - ["--all", "every file of the repository", "smartsa --all"]
+          - ["--all", "every file git does not ignore, tracked or untracked","smartsa --all"]
       - kind: table
         columns: ["Other flag", "Does"]
         rows:

@@ -41,11 +41,12 @@ The command line SHALL take rule paths for one run; given at least once, they SH
 - **AND** the rule paths show that folder, from the command line
 
 ### Requirement: A run with no rule on
-A check run or a dry run with no rule turned on SHALL ask no model, write one note to the error stream that names the rules setting, and exit with code 0.
+A check run or a dry run with no rule turned on SHALL ask no model, write its usual output with no pair or finding (the report with no findings, or the dry-run header and summary), write one note to the error stream that names the rules setting, and exit with code 0.
 
 #### Scenario: No rule on is not an error
 - **GIVEN** a git repository whose last commit changes a Go method
 - **AND** a settings file that turns on no rule
 - **WHEN** the user checks the last commit
 - **THEN** the run exits with code 0
+- **AND** the report says no findings
 - **AND** the error output holds one note that names the rules setting

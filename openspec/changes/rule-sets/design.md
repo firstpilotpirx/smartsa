@@ -1,5 +1,8 @@
 ## Context
 
+The owner approved this scheme on 2026-11-29 (start brief and CLI mock); it replaces the 2026-11-28 decision "Rules in v1" of `docs/design-progress.md`, decision 3 of `docs/smartsa-spec.md` and the rule field `enabled` shown on the accepted L3/L4 pages; group 5 updates those documents.
+
+
 Today every rule body lives in `smartsa.yaml` (option A of `docs/architecture/rule-sources.page.yaml`). The config loader merges four layers key by key; the top-level `rules` list is keyed by rule id, so the environment (`SMARTSA_RULES__<ID>__<FIELD>`) and `--set rules.<ID>.<field>` reach any rule field. Each rule has `enabled`; the rule selector drops disabled rules and applies `--rule`/`--skip-rule` by exact id.
 
 This change moves rule bodies into one file per rule: ten built-in files inside the binary plus files under the folders `settings.rule_paths` names. `settings.rules` turns rules on by id or prefix. The settings layers stay as they are for settings; rules no longer take part in them.
@@ -33,8 +36,8 @@ This change moves rule bodies into one file per rule: ten built-in files inside 
 | Duplicate id | error naming the id and both files; checked over all available rules, on or not | the user learns of a clash before turning the rule on | checking only turned-on rules |
 | Prompt template | `components/config-loader/rules/prompt_template.txt` embedded; the defaults layer gives `prompt_template` from it; a top-level `prompt_template` in the file beats it | as for any setting: view shows `from default` or the file | required in every file |
 | Old form | a top-level `rules` key in the settings file is refused with `OldRulesForm` and a hint naming `settings.rule_paths` and `settings.rules` | one format; a clear way out | reading both |
-| Rule fields from env and `--set` | gone: `SMARTSA_RULES__…` and `rules.<id>.…` are unknown keys | a rule's text lives in one file; the value's origin stays one file | keeping them as a fourth layer over rule files |
-| No rule on | the command line writes `note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]` to stderr and exits 0, asking no model, for a check run and a dry run | a fresh project is not broken | exit 2 |
+| Rule fields from env and `--set` | gone: `SMARTSA_RULES__…` and `rules.<id>.…` are unknown keys; this replaces the rows of `docs/architecture/cli-io.page.yaml` that show `SMARTSA_RULES__N01__ENABLED`, `--set rules.N01.enabled=false`, "--set for any key, rules too" and "a rule in --set and in the environment is found by its id", which group 5 rewrites | a rule's text lives in one file; the value's origin stays one file | keeping them as a fourth layer over rule files |
+| No rule on | the run goes on as usual with no pair (the report with no findings, or the dry-run header and summary, as "The full run" and "Dry run output" say), plus `note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]` on stderr; exit 0 | a fresh project is not broken | exit 2 |
 | Missing `smartsa.yaml` | still exit 2 | not asked to change | running on defaults |
 | `-c` | replaces `./smartsa.yaml` (today's behavior, now in the spec) | as Ruff | layering both files |
 

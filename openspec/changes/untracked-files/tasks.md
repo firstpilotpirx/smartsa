@@ -27,9 +27,9 @@ Needs: 1
 Files: `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/`, `docs/architecture/cli-io.page.yaml`
 Needs: 2
 
-- [ ] 3.1 Red: E2E scenarios "An untracked file is checked with the uncommitted changes", "Every line of an untracked file is changed" and "Every file includes an untracked file" with their steps
-- [ ] 3.2 Green: make the three E2E scenarios pass against the built binary
-- [ ] 3.3 Say in `docs/architecture/cli-io.page.yaml` that `--uncommitted` and `--all` include untracked files git does not ignore
+- [x] 3.1 Red: E2E scenarios "An untracked file is checked with the uncommitted changes", "Every line of an untracked file is changed" and "Every file includes an untracked file" with their steps
+- [x] 3.2 Green: make the three E2E scenarios pass against the built binary
+- [x] 3.3 Say in `docs/architecture/cli-io.page.yaml` that `--uncommitted` and `--all` include untracked files git does not ignore
 - [ ] 3.4 Commit the group
 
 ## 4. Release

@@ -19,6 +19,8 @@ const JAVA_FILE: &str = "src/Shop.java";
 const RUST_FILE: &str = "src/shop.rs";
 const PYTHON_FILE: &str = "app/shop.py";
 const TS_FILE: &str = "web/shop.ts";
+/// A Go file the scenario writes but never adds to git.
+const UNTRACKED_GO_FILE: &str = "app/fresh.go";
 const FIVE_FILES: [&str; 5] = [JAVA_FILE, GO_FILE, RUST_FILE, PYTHON_FILE, TS_FILE];
 const ALL_LANGUAGES: [&str; 5] = ["java", "go", "rust", "python", "typescript"];
 
@@ -371,6 +373,41 @@ fn two_tracked_files(world: &mut E2eWorld) {
     role(world, "both methods", &["alpha", "beta"]);
 }
 
+#[given("a git repository with one tracked file of one method")]
+fn one_tracked_file(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(world, "app/a.go", &["alpha"]);
+    commit(world, "add one file");
+}
+
+#[given("an untracked file of one method that git does not ignore")]
+fn untracked_method(world: &mut E2eWorld) {
+    write_source(world, UNTRACKED_GO_FILE, &["beta"]);
+    role(world, "both methods", &["alpha", "beta"]);
+}
+
+#[given("a git repository with one unstaged change to a method of a tracked file")]
+fn one_unstaged_change(world: &mut E2eWorld) {
+    go_repo(world);
+    change_method(world, GO_FILE, "first");
+}
+
+#[given("an untracked Go file of one function")]
+fn untracked_go_function(world: &mut E2eWorld) {
+    write_source(world, UNTRACKED_GO_FILE, &["fresh"]);
+    role(
+        world,
+        "the changed method and the function of the untracked file",
+        &["first", "fresh"],
+    );
+}
+
+#[given("a git repository with an untracked Python file of two functions")]
+fn untracked_python(world: &mut E2eWorld) {
+    go_repo(world);
+    write_source(world, PYTHON_FILE, &["first", "second"]);
+}
+
 #[given("a git repository whose last commit only removed one line from inside a method")]
 fn removed_line(world: &mut E2eWorld) {
     init_repo(world);
@@ -640,6 +677,11 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             rules.push(RuleDef::new("D01", "Diff rule", "diff", &["rust"]));
             Vec::new()
         }
+        "a method rule and a diff rule for Python" => {
+            rules.push(RuleDef::new("M01", "Method rule", "method", &["python"]));
+            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["python"]));
+            Vec::new()
+        }
         "only the first rule" => {
             let first = rules.first().expect("a rule").id.clone();
             vec!["--rule".into(), first]
@@ -698,7 +740,7 @@ fn role_names(world: &E2eWorld, words: &str) -> Vec<String> {
         .unwrap_or_else(|| panic!("the scenario named no {words:?}"))
 }
 
-#[then(regex = r"^the output lists (only .+|no .+|both .+|that method|the .+)$")]
+#[then(regex = r"^the output lists (only .+|no .+|both .+|one .+|that method|the .+)$")]
 fn output_lists(world: &mut E2eWorld, what: String) {
     let all = pairs(world);
     let stdout = world.output().stdout.clone();
@@ -757,6 +799,16 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                     .any(|p| p.scope == "method" && p.name == name && p.id == "M01");
                 assert!(found, "no function {name} with M01:\n{stdout}");
             }
+        }
+        "one diff piece from the first line of the file to its last line" => {
+            let lines = read(world, PYTHON_FILE).lines().count();
+            let diff: Vec<&Pair> = all.iter().filter(|p| p.id == "D01").collect();
+            assert_eq!(diff.len(), 1, "diff pairs:\n{stdout}");
+            assert_eq!(
+                (diff[0].path.as_str(), diff[0].range.as_str()),
+                (PYTHON_FILE, format!("1-{lines}").as_str()),
+                "the diff pair:\n{stdout}"
+            );
         }
         "no pair with the diff rule" => {
             assert!(

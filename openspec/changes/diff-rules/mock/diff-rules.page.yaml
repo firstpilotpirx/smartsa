@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: smartsa diff rules (mock)
+template: report
+sub: the change scope, the needs_message field, the change prompt, the dry run and a report with X01; invented code only
+blocks:
+  - kind: box
+    title: "What is new in the output"
+    blocks:
+      - kind: table
+        columns: ["Part", "Look"]
+        rows:
+          - ["dry run", "a new scope word `change`, dim, as other scopes"]
+          - ["report", "no new look: an X01 finding reads as any finding"]
+          - ["print-config", "new lines `change_prompt_template` and `rules.<ID>.needs_message`"]
+  - kind: box
+    title: "Built-in rule file X01.yaml (part)"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          id: X01
+          name: The commit message does not match the change
+          severity: warning
+          scope: change                      # new: method before + after + message
+          lines: null
+          votes: 1
+          quote_required: true
+          callee_signatures: false
+          needs_message: true                # new in every rule file; true = skip pieces with no message
+          prompt:
+            question: >
+              Does the commit message describe what the code change really does?
+            violation_if: [...]
+            not_violation: [...]
+          language_sets:
+            - languages: [java, go, rust, python, typescript]
+              ...
+  - kind: box
+    title: "change_prompt_template (built in, part)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          COMMIT MESSAGE:
+          {message}
+
+          CODE BEFORE THE CHANGE ({language}):
+          {before}
+
+          CODE AFTER THE CHANGE ({language}):
+          {after}
+
+          Answer about the code after the change. The quote is one line of it.
+  - kind: box
+    title: "smartsa --last-commit --dry-run"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          dry run: the last commit
+
+          billing/calc.go
+               3-5  method  Total     N01  Query method with a side effect
+               3-5  change  Total     X01  The commit message does not match the change
+             12-15  method  Discount  N01  Query method with a side effect
+             12-15  change  Discount  X01  The commit message does not match the change
+
+          4 pairs · 4 model calls · 7 pieces · 1 file
+  - kind: box
+    title: "smartsa --last-commit (commit message: docs: fix typo in Total)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          billing/calc.go
+            4:9   ⚠ warning  X01  The commit message does not match the change
+                  return a - b
+                  → the message says a typo fix, but the code now subtracts instead of adding
+
+          1 finding · 4 model calls · 7 pieces · 1 file · exit 1
+  - kind: box
+    title: "smartsa --uncommitted --dry-run (no commit message)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          dry run: the uncommitted changes
+
+          billing/calc.go
+               3-5  method  Total  N01  Query method with a side effect
+
+          1 pair · 1 model call · 4 pieces · 1 file

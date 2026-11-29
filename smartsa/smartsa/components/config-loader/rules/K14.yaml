@@ -1,0 +1,54 @@
+# K14. A CI pipeline step does not do what it says.
+id: K14
+name: CI step that does not do what it says
+severity: error
+scope: file
+lines: {min: 1, max: 400}
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    This is a CI pipeline file.
+    Does a step's name promise something its command does not do,
+    does a deploy run with no branch condition, or do tests run with `continue-on-error`?
+  violation_if:
+    - a step's name says one thing and its command does another, such as a test step that only builds
+    - a deploy job or step runs on every branch, with no branch condition
+    - a test step sets `continue-on-error` or `allow_failure`, so a failing test does not fail the pipeline
+  not_violation:
+    - a step whose name is short but matches its command
+    - a deploy that runs only on a main or release branch, by its trigger or its condition
+    - a `continue-on-error` on a step that is not a test, such as an upload of a report
+language_sets:
+  - languages: [yaml]
+    paths: [".github/workflows/**", "**/.gitlab-ci.yml", ".gitlab-ci.yml"]
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          jobs:
+            check:
+              runs-on: ubuntu-latest
+              steps:
+                - name: Lint
+                  run: npm run lint
+                - name: Unit tests
+                  run: npm test
+                  continue-on-error: true
+        quote: 'continue-on-error: true'
+        reason: A failing unit test does not fail the pipeline.
+      - verdict: ok
+        code: |
+          jobs:
+            check:
+              runs-on: ubuntu-latest
+              steps:
+                - name: Lint
+                  run: npm run lint
+                - name: Unit tests
+                  run: npm test
+        quote: null
+        reason: null

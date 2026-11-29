@@ -20,6 +20,12 @@ pub struct CodeUnit {
     /// The byte range of the unit's node, without what stands above it.
     pub start_byte: usize,
     pub end_byte: usize,
+    /// A method's header without body, annotations, attributes or
+    /// decorators, white space collapsed; empty for a class.
+    pub signature: String,
+    /// A Go method's receiver type, `*` and type arguments stripped; empty
+    /// otherwise.
+    pub receiver: String,
 }
 
 impl CodeUnit {

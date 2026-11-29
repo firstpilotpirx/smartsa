@@ -14,6 +14,7 @@ fn language(word: &str) -> (&'static str, &'static str) {
         "Python" => ("python", "py"),
         "Rust" => ("rust", "rs"),
         "TypeScript" => ("typescript", "ts"),
+        "YAML" => ("yaml", "yaml"),
         other => panic!("no language is known for {other:?}"),
     }
 }
@@ -47,6 +48,20 @@ impl SelectWorld {
             text: text.join("\n"),
             first_line,
             last_line: first_line + lines - 1,
+        });
+    }
+
+    /// A changed file piece `name` of `lines` lines, at the repository root.
+    pub fn add_file(&mut self, word: &str, name: &str, lines: u32) {
+        let text: Vec<String> = (1..=lines).map(|i| format!("key{i}: value{i}")).collect();
+        self.pieces.push(PieceSpec {
+            path: name.to_owned(),
+            language: language(word).0.to_owned(),
+            scope: "file".to_owned(),
+            name: name.to_owned(),
+            text: text.join("\n"),
+            first_line: 1,
+            last_line: lines,
         });
     }
 

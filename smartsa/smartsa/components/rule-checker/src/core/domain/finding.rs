@@ -9,6 +9,8 @@ pub struct Finding {
     pub path: String,
     pub line: u32,
     pub column: u32,
+    /// The package, class and function of the piece; empty when none.
+    pub place: String,
     pub quote: String,
     pub reason: String,
 }

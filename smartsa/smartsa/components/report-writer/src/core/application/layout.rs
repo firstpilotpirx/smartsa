@@ -127,21 +127,32 @@ impl Widths {
     }
 }
 
-fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> [Line; 3] {
+/// The first line of a finding: position, severity, rule id and name, then
+/// `  in <place>` (dim) when the finding has a place.
+fn finding_head(finding: &Finding, widths: &Widths, color: bool) -> Line {
     let label = severity_label(finding.severity, color);
+    let mut line = vec![
+        Span::new(INDENT, Role::Plain),
+        Span::new(padded(&position(finding), widths.position), Role::Position),
+        Span::new(label.clone(), Role::Severity(finding.severity)),
+        Span::new(
+            " ".repeat(widths.severity - label.chars().count()),
+            Role::Plain,
+        ),
+        Span::new(finding.rule_id.clone(), Role::RuleId),
+        Span::new(format!("  {}", finding.rule_name), Role::Plain),
+    ];
+    if !finding.place.is_empty() {
+        line.push(Span::new("  in ", Role::Plain));
+        line.push(Span::new(finding.place.clone(), Role::Dim));
+    }
+    line
+}
+
+fn finding_lines(finding: &Finding, widths: &Widths, color: bool) -> [Line; 3] {
     let indent = widths.detail_indent();
     [
-        vec![
-            Span::new(INDENT, Role::Plain),
-            Span::new(padded(&position(finding), widths.position), Role::Position),
-            Span::new(label.clone(), Role::Severity(finding.severity)),
-            Span::new(
-                " ".repeat(widths.severity - label.chars().count()),
-                Role::Plain,
-            ),
-            Span::new(finding.rule_id.clone(), Role::RuleId),
-            Span::new(format!("  {}", finding.rule_name), Role::Plain),
-        ],
+        finding_head(finding, widths, color),
         vec![
             Span::new(indent.clone(), Role::Plain),
             Span::new(finding.quote.clone(), Role::Quote),

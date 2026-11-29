@@ -16,6 +16,27 @@ fn a_variable_is_a_unit_only_when_its_value_is_a_function() {
     assert_eq!(names(Language::TypeScript, text), ["b", "c"]);
 }
 
+fn signature(text: &str, name: &str) -> String {
+    TreeSitterParser::new()
+        .units(Language::TypeScript, text)
+        .into_iter()
+        .find(|u| u.name == name)
+        .map(|u| u.signature)
+        .unwrap()
+}
+
+#[test]
+fn a_method_signature_leaves_out_decorator_and_body() {
+    let text = "class Order {\n  @log\n  total(a: number): number {\n    return a;\n  }\n}\n";
+    assert_eq!(signature(text, "total"), "total(a: number): number");
+}
+
+#[test]
+fn a_function_variable_signature_is_the_declaration_up_to_the_body() {
+    let text = "export const sum = (a: number): number => {\n  return a;\n};\n";
+    assert_eq!(signature(text, "sum"), "const sum = (a: number): number =>");
+}
+
 #[test]
 fn tsx_finds_the_same_units() {
     assert_eq!(names(Language::Tsx, "const V = () => <p/>;\n"), ["V"]);

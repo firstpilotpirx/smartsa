@@ -1,7 +1,7 @@
 use super::check_items;
 use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::pair::Pair;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::rule_example::RuleExample;
 use crate::core::domain::rule_filter::RuleFilter;
 use crate::core::domain::scope::Scope;
@@ -16,6 +16,7 @@ fn piece(language: &str) -> Piece {
         first_line: 3,
         last_line: 5,
         changed_lines: vec![3],
+        facts: PieceFacts::default(),
     }
 }
 

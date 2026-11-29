@@ -19,8 +19,15 @@ pub fn java_method(path: &str) -> PieceInput {
     PieceInput {
         path: path.to_owned(),
         language: "java".to_owned(),
+        package: String::new(),
+        class: String::new(),
+        function: String::new(),
+        signature: String::new(),
+        scope: "method".to_owned(),
+        place: String::new(),
         text: "boolean isValid() {\n    count = 0;\n    return true;\n}".to_owned(),
         first_line: 40,
+        last_line: 43,
         changed_lines: vec![40, 41, 42, 43],
     }
 }

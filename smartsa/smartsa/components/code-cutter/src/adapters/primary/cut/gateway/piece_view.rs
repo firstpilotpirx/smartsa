@@ -3,8 +3,9 @@
 pub struct PieceView {
     /// Repository-relative, with `/`.
     pub path: String,
-    /// The settings file's language id: `java`, `go`, `rust`, `python` or
-    /// `typescript`.
+    /// The settings file's language id: a code id (`java`, `go`, `rust`,
+    /// `python`, `typescript`) or a config id (`toml`, `yaml`, `json`, `xml`,
+    /// `gradle`, `gomod`, `dockerfile`, `sql`).
     pub language: String,
     /// `diff`, `method`, `class` or `file`.
     pub scope: String,
@@ -15,4 +16,17 @@ pub struct PieceView {
     pub last_line: u32,
     /// The changed lines within the piece.
     pub changed_lines: Vec<u32>,
+    /// The Java package, Go package, Rust module path, Python module or
+    /// TypeScript path without extension; empty when none.
+    pub package: String,
+    /// The chain of the types that hold the piece, joined by the language's
+    /// separator; empty for a file piece.
+    pub class: String,
+    /// The method or function name; empty for a class or file piece.
+    pub function: String,
+    /// The method's header; empty for a class or file piece.
+    pub signature: String,
+    /// The package (left out for TypeScript), class and function, the
+    /// non-empty ones joined by the language's separator.
+    pub place: String,
 }

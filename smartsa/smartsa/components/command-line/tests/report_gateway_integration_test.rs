@@ -22,6 +22,7 @@ fn input() -> ReportInput {
             severity: "error".to_owned(),
             rule_id: "N01".to_owned(),
             rule_name: "Query method with a side effect".to_owned(),
+            place: String::new(),
             quote: "count = 0;".to_owned(),
             reason: "the check resets the counter".to_owned(),
         }],

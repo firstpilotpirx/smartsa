@@ -1,6 +1,8 @@
 use tree_sitter::Node;
 
-use super::grammar::{Grammar, field_text, itself, named_unit};
+use super::grammar::{
+    Grammar, body_header, field_text, itself, named_unit, no_package, no_receiver,
+};
 use crate::core::domain::code_unit::UnitKind;
 
 const CLASSES: [&str; 4] = ["struct_item", "enum_item", "union_item", "trait_item"];
@@ -21,6 +23,10 @@ pub fn grammar() -> Grammar {
         prefix_kinds: &["line_comment", "block_comment", "attribute_item"],
         unit,
         anchor: itself,
+        package: no_package,
+        header: body_header,
+        skipped_kinds: &["attribute_item", "inner_attribute_item"],
+        receiver: no_receiver,
     }
 }
 

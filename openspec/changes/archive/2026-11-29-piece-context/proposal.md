@@ -27,7 +27,7 @@ Interface: CLI.
 
 ## Impact
 
-- `components/code-cutter` (tree-sitter queries per language), `components/rule-checker` (`prompt_builder.rs`, `Finding`), `components/report-writer`.
+- `components/code-cutter` (tree-sitter queries per language), `components/command-line` (wiring), `components/rule-checker` (`prompt_builder.rs`, `Finding`), `components/report-writer`.
 - `docs/smartsa.example.yaml` (prompt template), E2E samples and expected reports.
 - The cache key changes, since the prompt text changes.
 
@@ -44,4 +44,4 @@ Interface: CLI.
 ## Release
 
 SemVer: MINOR — new placeholders and report fields.
-Target version: 0.6.0.
+Target version: 0.11.0.

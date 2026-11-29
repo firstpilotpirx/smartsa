@@ -19,7 +19,7 @@ Feature: Rule check
       Then the model is asked 2 times
       And no finding is reported
 
-  Rule: Reading the answer
+  Rule: Reading the answer with file lines
 
     Scenario: An unreadable answer leaves the pair unchecked
       Given a model that answers with plain text and no readable answer
@@ -75,10 +75,10 @@ Feature: Rule check
       Then the model is asked again for that pair
 
     Scenario: A cached answer is checked again
-      Given a cached violation whose line is not changed in the new diff
-      When the pair is checked again with only changed lines reported
+      Given a cached violation on a line the diff did not change, kept by a run that reported every line
+      When the pair is checked again on the same diff with only changed lines reported
       Then the model is not asked again
-      And no finding is reported
+      And no finding is reported for that pair
 
   Rule: Cache upkeep
 

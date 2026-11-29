@@ -1,7 +1,17 @@
 use tree_sitter::Node;
 
-use super::grammar::{Grammar, itself, named_unit};
+use super::grammar::{Grammar, body_header, declared_name, itself, named_unit, no_receiver};
 use crate::core::domain::code_unit::UnitKind;
+
+/// The name of the file's package declaration.
+fn package(root: Node<'_>, source: &[u8]) -> String {
+    declared_name(
+        root,
+        "package_declaration",
+        &["marker_annotation", "annotation"],
+        source,
+    )
+}
 
 const METHODS: [&str; 3] = [
     "method_declaration",
@@ -28,6 +38,10 @@ pub fn grammar() -> Grammar {
         prefix_kinds: &["line_comment", "block_comment"],
         unit,
         anchor: itself,
+        package,
+        header: body_header,
+        skipped_kinds: &["marker_annotation", "annotation"],
+        receiver: no_receiver,
     }
 }
 

@@ -12,6 +12,23 @@ fn an_impl_block_is_named_after_its_type() {
 }
 
 #[test]
+fn a_fn_in_an_impl_has_its_signature_without_attribute_or_body() {
+    let text =
+        "impl Order {\n    #[inline]\n    pub fn total(&self) -> u32 {\n        1\n    }\n}\n";
+    let units = TreeSitterParser::new().units(Language::Rust, text);
+    let total = units.iter().find(|u| u.name == "total").unwrap();
+    assert_eq!(total.signature, "pub fn total(&self) -> u32");
+}
+
+#[test]
+fn a_rust_file_declares_no_package() {
+    assert_eq!(
+        TreeSitterParser::new().package(Language::Rust, "fn f() {}\n"),
+        ""
+    );
+}
+
+#[test]
 fn an_attribute_starts_the_item() {
     let text = "// far\n\n#[test]\nfn check() {}\n";
     let units = TreeSitterParser::new().units(Language::Rust, text);

@@ -1,0 +1,9 @@
+[package]
+name = "xtask-runner"
+version = "0.1.0"
+edition = "2021"
+
+# Pinned on purpose: never write "*" here, a wildcard pulls in breaking releases.
+[dependencies]
+clap = "=4.5.4"
+anyhow = "=1.0.86"

@@ -7,7 +7,7 @@ sub: "the code elements of the Code cutter component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Code cutter component gets each changed file with its text from its caller, finds the language by extension, parses the file with tree-sitter and cuts diff, method, class and file pieces. It reads no file and runs no git."
+    text: "The Code cutter component gets each changed file with its text from its caller, finds the language by extension, or by name when no extension names one (Dockerfile, Containerfile, go.mod). It parses a code file with tree-sitter and cuts diff, method, class and file pieces; a config file (TOML, YAML, JSON, XML, Gradle, go.mod, Dockerfile, SQL) is not parsed and gives only diff and file pieces. It reads no file and runs no git."
     blocks:
       - kind: notation
         notation: class
@@ -19,9 +19,9 @@ blocks:
             - {id: cc, at: [0, 1], name: "CutPieces", stereotype: "struct · use case", methods: ["+ cut(files: &[ChangedFile]): Vec<Piece>"]}
             - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool"]}
             - {id: pa, at: [1, 1], name: "UnitParser", stereotype: "trait · port", methods: ["+ units(language: Language, text: &str): Vec<CodeUnit>"]}
-            - {id: pc, at: [1, 2], name: "TreeSitterParser", stereotype: "struct · adapter", fields: ["one tree-sitter grammar per language"]}
+            - {id: pc, at: [1, 2], name: "TreeSitterParser", stereotype: "struct · adapter", fields: ["one tree-sitter grammar per code language; none for a config language"]}
             - {id: pi, at: [1, 0], name: "Piece", stereotype: "struct", fields: ["+ path: String", "+ language: Language", "+ scope: Scope", "+ name: String", "+ text: String", "+ first_line: u32", "+ last_line: u32", "+ changed_lines: Vec<u32>"]}
-            - {id: lang, at: [2, 0], name: "Language", stereotype: "enum", fields: ["Java", "Go", "Rust", "Python", "TypeScript", "Tsx"]}
+            - {id: lang, at: [2, 0], name: "Language", stereotype: "enum", fields: ["Java", "Go", "Rust", "Python", "TypeScript", "Tsx", "Toml", "Yaml", "Json", "Xml", "Gradle", "GoMod", "Dockerfile", "Sql"]}
             - {id: sc, at: [2, 1], name: "Scope", stereotype: "enum", fields: ["Diff", "Method", "Class", "File"]}
           rels:
             - {from: "gw", to: "cc", type: "depends", text: "calls"}

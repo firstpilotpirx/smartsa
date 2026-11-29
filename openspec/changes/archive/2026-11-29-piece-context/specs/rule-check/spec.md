@@ -70,6 +70,26 @@ When the rule requires a quote, smartsa SHALL keep a violation only when its quo
 - **WHEN** the pair is checked
 - **THEN** the finding is reported at the line the model named
 
+### Requirement: Result cache
+smartsa SHALL keep the read answer of every checked pair in a result cache in the configured cache folder, keyed by the full prompt, the model, the temperature and the number of votes. A pair whose key is in the cache SHALL not be asked again and SHALL count as a cache hit. Unchecked pairs SHALL not be kept.
+
+#### Scenario: A second run answers from the cache
+- **GIVEN** a change with two pairs checked once against a stub model server
+- **WHEN** smartsa runs again on the same change
+- **THEN** the server receives no new request
+- **AND** the report shows the same findings and two cache hits
+
+#### Scenario: A changed rule is asked again
+- **GIVEN** a pair checked once and kept in the cache
+- **WHEN** the rule's question changes and smartsa runs again
+- **THEN** the model is asked again for that pair
+
+#### Scenario: A cached answer is checked again
+- **GIVEN** a cached violation on a line the diff did not change, kept by a run that reported every line
+- **WHEN** smartsa runs again on the same diff with only changed lines reported
+- **THEN** the model is not asked again
+- **AND** no finding is reported for that pair
+
 ## ADDED Requirements
 
 ### Requirement: Code lines carry file line numbers

@@ -72,7 +72,7 @@ fn base_change_samples(world: &mut E2eWorld) {
     init_repo(world);
     write_tree(world, &folder.join("before"));
     world.start.pieces = parse_manifest(&manifest);
-    world.start.language = JAVA.to_owned();
+    JAVA.clone_into(&mut world.start.language);
 }
 
 #[given(

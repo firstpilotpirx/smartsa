@@ -1,7 +1,0 @@
-FROM node:latest AS parcel-web
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
-EXPOSE 8080
-CMD ["node", "server.js"]

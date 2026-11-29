@@ -146,7 +146,8 @@ fn the_merged_settings_expose_every_turned_on_rule_in_start_rule_order() {
         })
         .collect();
     let languages = vec![
-        "java,typescript".to_owned(),
+        "java".to_owned(),
+        "typescript".to_owned(),
         "python".to_owned(),
         "go".to_owned(),
         "rust".to_owned(),

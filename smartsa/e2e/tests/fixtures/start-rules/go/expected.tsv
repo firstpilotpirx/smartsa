@@ -1,21 +1,17 @@
 # kind	rule	file	piece	line	quote
-planted	N01	inventory/stock.go	CountReservedUnits	21	s.stock.SaveShelf(shelf)
+planted	N01	inventory/stock.go	CountReservedUnits	18	s.stock.SaveShelf(shelf)
 near	N01	inventory/stock.go	FetchShelfCapacity
-planted	D01	inventory/stock.go	LocateShelf	36	return nil, fmt.Errorf("no shelf holds %s", sku)
+planted	D01	inventory/stock.go	LocateShelf	33	return nil, fmt.Errorf("no shelf holds %s", sku)
 near	D01	inventory/stock.go	FreePlaces
-planted	L01	inventory/stock.go	RestockShelf	52	return fmt.Errorf("units must not exceed %d", maxBatch)
-near	L01	inventory/stock.go	WithdrawUnits
-planted	L05	inventory/stock.go	MoveShelf	69	s.log.Error("failed to move invoice to aisle", "shelf", shelfID, "aisle", aisleID, "err", err)
+planted	L05	inventory/stock.go	MoveShelf	50	s.log.Error("failed to move invoice to aisle", "shelf", shelfID, "aisle", aisleID, "err", err)
 near	L05	inventory/stock.go	RenameShelf
-planted	C01	inventory/stock.go	DrainShelf	88	return s.stock.MoveUnits(spare, emptied, units)
+planted	C01	inventory/stock.go	DrainShelf	69	return s.stock.MoveUnits(spare, emptied, units)
 near	C01	inventory/stock.go	RefillShelf
-planted	C06	inventory/stock.go	PalletFootprint	100	depth := p.Back - p.Left
+planted	C06	inventory/stock.go	PalletFootprint	81	depth := p.Back - p.Left
 near	C06	inventory/stock.go	ShelfFootprint
-planted	U02	inventory/stock.go	HoldExpired	111	releaseAt := heldAtMillis + holdMinutes
+planted	U02	inventory/stock.go	HoldExpired	92	releaseAt := heldAtMillis + holdMinutes
 near	U02	inventory/stock.go	HoldLapsed
 planted	S01	account/account.go	SignIn	11	s.log.Info("sign-in attempt", "email", email, "password", password)
 near	S01	account/account.go	ResetPassword
 planted	S03	web/wishlist_handler.go	RemoveWishlistItem	15	h.wishlist.DropItem(r.Context(), itemID)
 near	S03	web/wishlist_handler.go	ChangeWishlistTitle
-planted	T02	inventory/shelf_test.go	TestAddingUnitsRaisesTheShelfCount	5
-near	T02	inventory/shelf_test.go	TestRemovingUnitsLowersTheShelfCount

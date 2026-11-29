@@ -12,19 +12,43 @@ report_unchanged_lines: false
 pair: null
 prompt:
   question: >
-    Use the names of variables, methods and constants to work out the unit
-    of each value. Is there an expression where values in different units
-    are added, subtracted, compared or assigned without a conversion?
+    Use the names of variables, parameters, methods and constants, and the
+    code that sets them, to work out the unit of each value. Is there an
+    expression where values in different units are added, subtracted,
+    compared or assigned without a conversion?
   violation_if:
-    - seconds are mixed with milliseconds, minutes or other time units
-    - bytes are mixed with kilobytes or megabytes
+    - bytes are mixed with kilobytes, megabytes or gigabytes
+    - meters are mixed with kilometers, or other lengths of different units
+    - cents are mixed with whole currency units, or a percent with a ratio
+    - a time value whose unit the code shows, not its name, is mixed with a time value in another unit
     - a value in one unit is passed to a parameter named in another unit
   not_violation:
     - there is an explicit conversion before the operation
-    - the units cannot be determined from the names
-    - a type that carries its own unit is used, for example Duration
+    - the units cannot be determined from the names or the code
+    - a type that carries its own unit is used, for example Duration or DataSize
 language_sets:
-  - languages: [java, typescript, python]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)(bytes|kb|mb|gb|meters?|km|cents|percent|ratio)\b'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          boolean diskFull(long usedBytes, long limitMb) {
+            return usedBytes >= limitMb;
+          }
+        quote: 'return usedBytes >= limitMb;'
+        reason: Bytes are compared with megabytes without a conversion.
+      - verdict: ok
+        code: |
+          boolean diskFull(long usedBytes, long limitMb) {
+            return usedBytes >= limitMb * 1024 * 1024;
+          }
+        quote: null
+        reason: null
+  - languages: [typescript, python]
     paths: null
     name_regex: null
     body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'

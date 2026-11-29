@@ -1,0 +1,57 @@
+# E03. A catch returns a normal-looking value and hides a real failure.
+id: E03
+name: Catch hides a real failure
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    For each catch block, read what it returns or leaves behind. Does it
+    return null, false, zero, an empty value or a default, so that a real
+    failure (a missing required file, a broken database, a failed remote call)
+    looks to the caller like a normal result?
+  violation_if:
+    - reading a required file or setting fails and the catch returns null, an empty value or a default
+    - a database or remote call fails and the catch returns an empty list or zero, so the caller shows "no data"
+    - an operation fails and the catch returns false, which the caller cannot tell from a lawful "no"
+  not_violation:
+    - the caught exception is an expected outcome, such as invalid optional input, a record that is not found or a lock that is taken, and the returned value says exactly that
+    - the catch rethrows, wraps the exception or returns a result that names the failure
+    - the method name or its doc says it returns an empty value on failure
+    - the catch is empty or does not log, which other checkers already report
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\bcatch\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          Limits readLimits() {
+            try {
+              return parser.parse(Files.readString(LIMITS_FILE));
+            } catch (IOException e) {
+              return Limits.none();
+            }
+          }
+        quote: 'return Limits.none();'
+        reason: The limits file is required; when it cannot be read the method acts as if no limits were set.
+      - verdict: ok
+        code: |
+          Optional<Integer> parsedAge(String text) {
+            try {
+              return Optional.of(Integer.parseInt(text));
+            } catch (NumberFormatException e) {
+              return Optional.empty();
+            }
+          }
+        quote: null
+        reason: null

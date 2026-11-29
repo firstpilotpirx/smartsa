@@ -1,0 +1,959 @@
+title: Базовый набор правил
+created: "2026-11-29"
+nodes:
+    - id: g-naming
+      title: 'Имена: имя говорит правду (11)'
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Имя — это обещание. Тело метода или класса его держит или нет. Обычный линтер это не видит.
+    - id: n01
+      title: 'N01 · Метод: имя обещает только чтение, а метод меняет данные'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Имя обещает только чтение или проверку, а метод что-то пишет, удаляет, отправляет или ходит в сеть. Объединяет бывшие N01, N02 и R12.
+            - - Имена
+              - get, find, is, has, count, validate, check, verify, toString, equals, hashCode
+            - - Нарушение
+              - getUser(id) сохраняет lastSeen в БД; validateOrder(o) делает o.setStatus(VALID) и save; toString() вызывает restClient
+            - - Не нарушение
+              - getUser(id) только читает; validateOrder(o) только бросает исключение или возвращает ошибки
+            - - Уровень
+              - A
+            - - Pre-filter
+              - имя начинается с get|find|is|has|count|validate|check|verify или равно toString|equals|hashCode
+    - id: n03
+      title: 'N03 · Метод: is/has/can бросает исключение вместо false'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Метод с boolean-именем бросает исключение там, где по смыслу должен вернуть false. Возврат не boolean уже ловит PMD (LinguisticNaming), поэтому эту часть убрали.
+            - - Нарушение
+              - isValid() бросает IllegalStateException на неверных данных
+            - - Не нарушение
+              - isValid() возвращает false; validate() бросает исключение
+            - - Уровень
+              - A
+            - - Pre-filter
+              - имя начинается с is|has|can|should и в теле есть throw
+    - id: n04
+      title: 'N04 · Метод: имя не совпадает с тем, что он делает'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Общее правило без шаблона имени. Срабатывает на каждом изменённом методе. Модель видит метод, его класс и пакет и решает, честно ли имя описывает работу: ничего важного не скрыто, ничего лишнего не обещано.'
+            - - Нарушение
+              - save(order) ещё и шлёт письмо; processAll(list) берёт только первый; calculateTax() считает скидку
+            - - Не нарушение
+              - имя коротко и честно говорит, что делает метод
+            - - Уровень
+              - 'B: общий вопрос шумнее узкого'
+            - - Pre-filter
+              - нет (все изменённые методы)
+    - id: n06
+      title: 'N06 · Переменная, параметр, константа: имя врёт'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Имя говорит один тип, величину или единицы, а значение или использование другое. Только то, что линтеры не видят.
+            - - Нарушение
+              - List<User> userCount; list.get(userId); TIMEOUT_SECONDS = 5000
+            - - Не нарушение
+              - int userCount = users.size(); TIMEOUT_MS = 5000
+            - - Уже ловят линтеры
+              - isX-переменная не boolean (PMD LinguisticNaming); fooMillis = barSeconds (Error Prone TimeUnitMismatch)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - нет
+    - id: n12
+      title: 'N12 · Переменная: меняет смысл по ходу метода'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Переменная получает новое значение с другим смыслом: была сумма, стала текстом ошибки.'
+            - - Нарушение
+              - 'result = total; ... result = "error: " + code'
+            - - Не нарушение
+              - 'две переменные: total и errorText'
+            - - Уже ловят линтеры
+              - переприсваивание без чтения и переприсваивание параметров (Sonar S1226, IntelliJ ReuseOfLocalVariable)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - переменная присваивается 2+ раз
+    - id: n14
+      title: 'N14 · Метод: составное имя (And/Or/To), а делает не все части'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - В имени несколько частей через And, Or или To. Каждая часть — обещание. Метод выполняет не все части или делает их не так, как сказано.
+            - - Нарушение
+              - saveAndNotify(o) не шлёт уведомление; getOrCreate(id) никогда не создаёт; convertToDto(e) возвращает саму сущность; validateAndSave(o) не валидирует
+            - - Не нарушение
+              - saveAndNotify(o) сохраняет и вызывает notifier; getOrCreate(id) создаёт, когда записи нет
+            - - Не проверяем
+              - 'findByNameAndAge и другие методы Spring Data: их имя — это запрос, а не обещание действий'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - 'имя содержит And|Or|To с большой буквы; пропуск: методы интерфейсов Spring Data repository'
+        - type: text
+          text: 'Главный случай — правка: был validateAndSave, который валидировал и сохранял. Сохранение удалили, имя осталось. Правка меняет метод, поэтому N14 проверит его на этой же правке. X05 (до и после) увидит то же самое со стороны изменения: часть работы пропала, а имя прежнее.'
+    - id: n13
+      title: 'N13 · Класс: имя не совпадает с ролью'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Общее правило для класса. Модель видит класс (или его краткую форму) и решает, совпадает ли имя с тем, что класс делает.
+            - - Нарушение
+              - OrderService только хранит данные; Utils собрал даты, строки и HTTP; UserValidator сохраняет в БД
+            - - Не нарушение
+              - Order хранит данные; DateUtils работает только с датами
+            - - Уровень
+              - B
+            - - Pre-filter
+              - нет (все изменённые классы)
+    - id: n09
+      title: 'N09 · Класс: антонимы не в паре'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - В одном классе open и destroy, begin и finish.
+            - - Нарушение
+              - open() и destroy()
+            - - Не нарушение
+              - open() и close()
+            - - Уровень
+              - A
+            - - Pre-filter
+              - класс
+    - id: np2
+      title: 'NP2 · Пакет или модуль: имя не совпадает с содержимым'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Общее правило для пакета (Java, Go) или модуля (Python, TypeScript, Rust). Модель видит имя пакета и имена и сигнатуры его классов и функций.
+            - - Нарушение
+              - пакет payment содержит отчёты и экспорт CSV
+            - - Не нарушение
+              - пакет payment содержит только оплату
+            - - Уровень
+              - не мерили
+            - - Pre-filter
+              - нужен кусок «пакет» (задача naming-on-every-change)
+    - id: g-docs
+      title: Документация и комментарии (1)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Комментарий — тоже обещание. Код меняют, а комментарий остаётся старым.
+    - id: d01
+      title: D01 · Документация или комментарий противоречит коду
+      kind: question
+      status: open
+      parent: g-docs
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Текст Javadoc или комментария говорит не то, что делает код. Только смысл текста.
+            - - Нарушение
+              - «returns null if not found», а метод бросает; @param limit используется как номер страницы; // admin only над if (user.isGuest())
+            - - Не нарушение
+              - текст и код совпадают
+            - - Уже ловят линтеры
+              - '@param с чужим именем, нет @param/@return, @throws того, что метод не бросает (Error Prone InvalidParam, InvalidThrows; Checkstyle JavadocMethod)'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - есть Javadoc или комментарий
+    - id: g-messages
+      title: Сообщения и исключения (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Текст сообщения пишут копипастом и забывают поправить.
+    - id: l05
+      title: L05 · Текст сообщения не совпадает с кодом
+      kind: question
+      status: open
+      parent: g-messages
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Текст ошибки или лога называет не ту сущность или операцию, противоречит условию, или аргументы шаблона стоят не на своих местах.
+            - - Нарушение
+              - «Failed to load order» в loadInvoice; if (x > 0) throw «x must be positive»; log("user {} order {}", orderId, userId)
+            - - Не нарушение
+              - текст совпадает с кодом, аргументы по порядку
+            - - Уже ловят линтеры
+              - число {} не равно числу аргументов (Sonar S2275, S3457; PMD InvalidLogMessageFormat; Error Prone FormatString)
+            - - Уровень
+              - A (часть про условие шумит)
+            - - Pre-filter
+              - строка в throw или log
+    - id: l06
+      title: L06 · вид ошибки не подходит по смыслу
+      kind: question
+      status: open
+      parent: g-messages
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Тип исключения или HTTP-код говорит о другой причине. Объединяет L06 и L13.
+            - - Нарушение
+              - IllegalArgumentException, когда записи нет в БД; ResponseEntity.ok(error)
+            - - Не нарушение
+              - NotFoundException; ResponseEntity.badRequest().body(error)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - throw new или ResponseEntity|HttpStatus
+    - id: g-calls
+      title: Вызовы и аргументы (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Компилятор видит только типы. Смысл аргументов видят имена.
+    - id: c06
+      title: C06 · Использована не та переменная
+      kind: question
+      status: open
+      parent: g-calls
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Копипаст с неполной заменой или проверили одну переменную, а используют другую.
+            - - Нарушение
+              - total = a.getPrice() + b.getPrice() + b.getPrice(); if (a != null) b.use()
+            - - Не нарушение
+              - total = a + b + c; if (b != null) b.use()
+            - - Уже ловят линтеры
+              - x/y, width/height перепутаны; a == a; присваивание самому себе (IntelliJ SuspiciousNameCombination, Sonar S1764, Error Prone SelfAssignment)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - повторяющиеся строки или if с != null
+    - id: c01
+      title: C01 · Аргумент не в том параметре по смыслу
+      kind: question
+      status: open
+      parent: g-calls
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Только перестановки, где имена не похожи, а смысл не сходится. Перестановки по похожим именам уже ловят линтеры.
+            - - Нарушение
+              - transfer(to, from) в transfer(source, target)
+            - - Не нарушение
+              - transfer(from, to)
+            - - Уже ловят линтеры
+              - book(endDate, startDate) при book(start, end) (Sonar S2234; Error Prone ArgumentSelectionDefectChecker)
+            - - Уровень
+              - 'B: остаток шумный, 9 из 10 почти-ошибок дали ложную находку'
+            - - Pre-filter
+              - вызов с 2+ аргументами одного типа
+    - id: g-errors
+      title: Обработка ошибок (1)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Sonar ловит пустой catch, но не смысл того, что в нём.
+    - id: e03
+      title: E03 · Ошибка спрятана за обычным значением
+      kind: question
+      status: open
+      parent: g-errors
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - catch возвращает null, false или пусто, и это прячет настоящий сбой, а не законный запасной вариант. Решает только смысл.
+            - - Нарушение
+              - catch (IOException e) { return null; } при чтении обязательного файла
+            - - Не нарушение
+              - catch (NumberFormatException e) { return Optional.empty(); } для необязательного поля
+            - - Уже ловят линтеры
+              - catch, который не логирует и не пробрасывает исключение (Sonar S1166, выключено по умолчанию); пустой catch (PMD EmptyCatchBlock)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - catch
+    - id: g-units
+      title: Единицы и деньги (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Для компилятора int — просто int. Только имена говорят, что это секунды или деньги.
+    - id: u02
+      title: U02 · Смешаны единицы
+      kind: question
+      status: open
+      parent: g-units
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Складывают или сравнивают величины в разных единицах: байты с КБ, метры с км, время с непривычными именами.'
+            - - Нарушение
+              - sizeBytes + limitKb; delay + timeoutMs, где delay в секундах по коду
+            - - Не нарушение
+              - sizeBytes + limitKb * 1024
+            - - Уже ловят линтеры
+              - timeoutMs + retrySeconds по известным именам времени (Error Prone TimeUnitMismatch, выключено по умолчанию)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - имена с Ms|Seconds|Bytes|Kb|Mb|Meters|Km
+    - id: u03
+      title: U03 · деньги в double или без валюты
+      kind: question
+      status: open
+      parent: g-units
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Сумма хранится в double/float или без валюты.
+            - - Нарушение
+              - double price
+            - - Не нарушение
+              - BigDecimal amount + Currency / Money
+            - - Уровень
+              - A
+            - - Pre-filter
+              - price|amount|sum|cost и double|float
+    - id: g-security
+      title: Безопасность (3)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: SAST ищет известные шаблоны. Модель видит смысл данных.
+    - id: s01
+      title: S01 · Секреты утекают в лог, ошибку или ответ
+      kind: question
+      status: open
+      parent: g-security
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - В лог, текст исключения или ответ уходит целый request/user или поле, которое по смыслу секрет.
+            - - Нарушение
+              - log.info("login {}", request); throw new X("bad password " + pwd); return user (с хэшем пароля)
+            - - Не нарушение
+              - log.info("login {}", userId); throw new X("bad credentials")
+            - - Уже ловят линтеры
+              - переменная с именем password/token в логгере (CodeQL java/sensitive-log); Sonar, PMD, SpotBugs этого не ловят
+            - - Уровень
+              - A
+            - - Pre-filter
+              - логгер, throw или ResponseEntity
+    - id: s03
+      title: S03 · нет проверки владельца
+      kind: question
+      status: open
+      parent: g-security
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Ресурс меняют по id из запроса, не проверяя, чей он.
+            - - Нарушение
+              - repo.deleteById(req.getId())
+            - - Не нарушение
+              - проверка owner == currentUser перед удалением
+            - - Уровень
+              - B
+            - - Pre-filter
+              - delete|update|save с id
+    - id: s10
+      title: S10 · Сообщения выдают, есть ли аккаунт
+      kind: question
+      status: open
+      parent: g-security
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Свой код входа или восстановления пароля отвечает по-разному для «нет пользователя» и «неверный пароль».
+            - - Нарушение
+              - return «user not found» / «wrong password»; разные HTTP-коды
+            - - Не нарушение
+              - одно «invalid credentials» и один код
+            - - Уже ловят линтеры
+              - 'Spring Security: UsernameNotFoundException не там, setHideUserNotFoundExceptions(false) (Sonar S5804)'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - login|auth|password|reset в имени метода
+    - id: g-order
+      title: Порядок действий и данные (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Порядок вызовов — частый источник багов, которые не видны в тестах.
+    - id: p08
+      title: P08 · неверный порядок обновлений
+      kind: question
+      status: open
+      parent: g-order
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Событие отправлено до сохранения; флаг «готово» до конца работы.
+            - - Нарушение
+              - publisher.publish(event); repo.save(order);
+            - - Не нарушение
+              - repo.save(order); publisher.publish(event);
+            - - Уровень
+              - A
+            - - Pre-filter
+              - publish|send|emit и save
+    - id: p03
+      title: P03 · вызов репозитория, ленивой связи JPA или HTTP в цикле
+      kind: question
+      status: open
+      parent: g-order
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Внутри цикла вызов репозитория Spring Data, ленивая JPA-связь (N+1) или HTTP-клиент. Прямой JDBC Statement в цикле уже ловит Sonar S6912, его не берём.
+            - - Нарушение
+              - 'for (id : ids) repo.findById(id); for (o : orders) o.getItems().size(); for (u : users) restClient.get(u.id())'
+            - - Не нарушение
+              - repo.findAllById(ids); запрос с JOIN FETCH; один пакетный HTTP-вызов
+            - - Уровень
+              - 'B: модель видит только метод и не знает, ленивая ли связь'
+            - - Pre-filter
+              - цикл (for, while, forEach) и внутри вызов *Repository|*Client|get*()
+    - id: g-spring
+      title: Spring и JPA (3)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Специфика Java-стека, которую не ловят Sonar, PMD и ArchUnit.
+    - id: j12
+      title: J12 · имя метода репозитория не совпадает с @Query
+      kind: question
+      status: open
+      parent: g-spring
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Имя обещает одно условие, а запрос его не содержит.
+            - - Нарушение
+              - findActiveByEmail с @Query без условия на status
+            - - Не нарушение
+              - '@Query с WHERE status = ''ACTIVE'''
+            - - Уровень
+              - A
+            - - Pre-filter
+              - '@Query'
+    - id: j13
+      title: J13 · Аннотация Spring не совпадает с работой метода
+      kind: question
+      status: open
+      parent: g-spring
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - HTTP-маппинг или @Transactional говорит не то, что делает метод.
+            - - Нарушение
+              - '@GetMapping на deleteUser; @Transactional(readOnly = true) на save'
+            - - Не нарушение
+              - '@DeleteMapping на deleteUser; @Transactional на save'
+            - - Уже ловят линтеры
+              - '@RequestMapping без HTTP-метода (Sonar S3752, find-sec-bugs)'
+            - - Уровень
+              - A (часть про @Transactional — B)
+            - - Pre-filter
+              - '@GetMapping|@PostMapping|@PutMapping|@DeleteMapping|@Transactional'
+    - id: j16
+      title: J16 · @Value с default прячет обязательную настройку
+      kind: question
+      status: open
+      parent: g-spring
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - У обязательного адреса стоит default, и ошибка конфига не видна.
+            - - Нарушение
+              - '@Value("${payment.url:http://localhost}")'
+            - - Не нарушение
+              - '@Value("${payment.url}")'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - '@Value с двоеточием'
+    - id: g-tests
+      title: Тесты (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Coverage считает строки. Только читатель видит, проверяет ли тест что-то.
+    - id: t17
+      title: T17 · Тест ничего по-настоящему не проверяет
+      kind: question
+      status: open
+      parent: g-tests
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Есть assert, но он не проверяет результат метода: только notNull, или значение, которое тест сам задал в моке. Модель видит тест и проверяемый метод.'
+            - - Нарушение
+              - inv.total(); assertNotNull(inv); when(repo.find()).thenReturn(u); assertEquals(u, repo.find())
+            - - Не нарушение
+              - assertEquals(150, inv.total())
+            - - Уже ловят линтеры
+              - тест без assert (Sonar S2699, PMD); x сравнивается с x (Sonar S5863); неполный AssertJ (S2970)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - '@Test с assert, есть пара'
+    - id: t01
+      title: T01 · имя теста не совпадает с проверкой
+      kind: question
+      status: open
+      parent: g-tests
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Имя говорит одно, тест проверяет другое.
+            - - Нарушение
+              - shouldRejectEmptyName проверяет успешное создание
+            - - Не нарушение
+              - shouldRejectEmptyName ждёт исключение
+            - - Уровень
+              - A
+            - - Pre-filter
+              - '@Test'
+    - id: g-diff
+      title: Изменение и коммит (3)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Правила сравнивают код до и после правки и текст коммита.
+    - id: x01
+      title: X01 · коммит не совпадает с изменением
+      kind: question
+      status: open
+      parent: g-diff
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - «fix typo», а поменялась логика.
+            - - Нарушение
+              - «fix typo» и новое условие в if
+            - - Не нарушение
+              - «fix discount rounding» и правка округления
+            - - Уровень
+              - A
+            - - Pre-filter
+              - есть сообщение коммита
+    - id: x05
+      title: X05 · смысл метода поменялся, а имя нет
+      kind: question
+      status: open
+      parent: g-diff
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Метод теперь делает другое, имя старое.
+            - - Нарушение
+              - getUser теперь создаёт пользователя, если его нет
+            - - Не нарушение
+              - переименован в getOrCreateUser
+            - - Уровень
+              - B
+            - - Pre-filter
+              - кусок «изменение»
+    - id: x08
+      title: X08 · Удалена защита без объяснения
+      kind: question
+      status: open
+      parent: g-diff
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Правка убрала проверку (null, валидация, права) или assert, расширила допуск, а коммит это не объясняет.
+            - - Нарушение
+              - удалён if (!user.isAdmin()) throw; удалён assertEquals; delta 0.01 стала 1.0
+            - - Не нарушение
+              - защита осталась или коммит объясняет
+            - - Уже ловят линтеры
+              - '@Disabled без причины (Sonar S1607)'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - удалённые if|throw|assert, изменённый допуск
+    - id: g-config
+      title: Конфиги, если есть в проекте (2)
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: Схему проверяют hadolint и actionlint. Модель проверяет смысл значений.
+    - id: k14
+      title: K14 · Шаг CI делает не то, что написано
+      kind: question
+      status: open
+      parent: g-config
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Имя шага не совпадает с командой; continue-on-error у шага с тестами; деплой без условия на ветку.
+            - - Нарушение
+              - 'name: test  run: ./deploy.sh'
+            - - Не нарушение
+              - 'name: test  run: ./mvnw test'
+            - - Уже ловят линтеры
+              - смысл не проверяет никто; actionlint проверяет только синтаксис
+            - - Уровень
+              - A
+            - - Pre-filter
+              - файлы CI
+    - id: k01
+      title: K01 · значение в application.yml не совпадает с ключом
+      kind: question
+      status: open
+      parent: g-config
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Единицы или смысл значения не совпадают с именем ключа.
+            - - Нарушение
+              - 'timeout-seconds: 30000'
+            - - Не нарушение
+              - 'timeout-seconds: 30'
+            - - Уровень
+              - A
+            - - Pre-filter
+              - application*.yml
+    - id: n04f
+      title: 'N04F · Функция: имя не совпадает с тем, что она делает'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - То же, что N04, но для функции вне класса (Go, Python, Rust, TypeScript). Модель видит функцию и её модуль или пакет, класса нет.
+            - - Нарушение
+              - 'def load_config(): ещё и пишет лог-файл; func parseDate() возвращает время в другой зоне'
+            - - Не нарушение
+              - имя честно говорит, что делает функция
+            - - Уровень
+              - B
+            - - Pre-filter
+              - 'нет класса у куска (нужна доработка smartsa: фильтр «метод или функция»)'
+    - id: n13p
+      title: 'N13P · Класс: лежит не в своём пакете'
+      kind: question
+      status: open
+      parent: g-naming
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Роль класса не подходит к имени пакета. Пакет уже передаётся модели вместе с куском.
+            - - Нарушение
+              - EmailSender в com.acme.billing.tax
+            - - Не нарушение
+              - TaxCalculator в com.acme.billing.tax
+            - - Уровень
+              - не мерили
+            - - Pre-filter
+              - нет; при переносе класса нужна доработка smartsa (меняется только строка package)
+    - id: g-ddd
+      title: 'DDD: перенос логики в модель (5)'
+      kind: question
+      status: open
+      blocks:
+        - type: text
+          text: 'Это подсказки по дизайну, а не баги: правила ищут место, где код просится в entity, value object или агрегат. Все как warning.'
+    - id: dd1
+      title: DD1 · Логика сущности живёт в сервисе (warning)
+      kind: question
+      status: open
+      parent: g-ddd
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Метод сервиса берёт много полей одной сущности через геттеры, считает и пишет обратно через сеттеры. Эту логику стоит перенести в саму сущность (анемичная модель, feature envy). Каталог: R07.'
+            - - Нарушение
+              - order.setTotal(order.getItems().stream()...sum()); if (order.getStatus()==NEW && order.getTotal()>0) order.setStatus(READY)
+            - - Не нарушение
+              - order.recalculateTotal(); order.markReady()
+            - - Уровень
+              - B, подсказка
+            - - Pre-filter
+              - метод класса *Service, 3+ вызова get*/set* одного объекта
+            - - Линтеры
+              - PMD DataClass ловит класс только с данными, но не говорит, какую логику куда перенести — проверить
+    - id: dd2
+      title: DD2 · Примитив вместо value object
+      kind: question
+      status: deferred
+      parent: g-ddd
+      reason: Нужен кусок класс/пакет (naming-on-every-change) и, скорее всего, модель крупнее
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Значение с правилами и смыслом хранится как String, int или пара полей, хотя просится свой тип: Email, Money, Period, Coordinates. Каталог: A05, A06.'
+            - - Нарушение
+              - String email + проверка regex в трёх местах; (BigDecimal amount, String currency); (LocalDate from, LocalDate to)
+            - - Не нарушение
+              - Email, Money, DateRange как record с проверкой в конструкторе
+            - - Уровень
+              - B, подсказка
+            - - Pre-filter
+              - поля и параметры String/int/BigDecimal с именами email|phone|amount|currency|from|to|lat|lon
+            - - Линтеры
+              - не знаю линтеров, проверить
+    - id: dd3
+      title: DD3 · Правило сущности проверяется снаружи (warning)
+      kind: question
+      status: open
+      parent: g-ddd
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - 'Проверка инварианта сущности (переход статуса, нельзя отрицательное количество) стоит в сервисе или контроллере, а сущность позволяет попасть в неверное состояние. Каталог: U12.'
+            - - Нарушение
+              - if (order.getStatus() != PAID) throw ...; order.setStatus(SHIPPED) в сервисе
+            - - Не нарушение
+              - order.ship() сам проверяет статус
+            - - Уровень
+              - B, подсказка
+            - - Pre-filter
+              - if по get*() сущности и затем set*()
+            - - Линтеры
+              - проверить
+    - id: dd4
+      title: DD4 · Сеттеры вместо поведения
+      kind: question
+      status: open
+      parent: g-ddd
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Состояние сущности меняют публичными сеттерами, а не методами с именем из предметной области.
+            - - Нарушение
+              - order.setStatus(Status.PAID); account.setBalance(account.getBalance() - x)
+            - - Не нарушение
+              - order.pay(payment); account.withdraw(x)
+            - - Уровень
+              - A
+            - - Pre-filter
+              - вызов set* с enum-статусом или арифметикой над get* того же поля
+            - - Линтеры
+              - проверить
+    - id: dd5
+      title: DD5 · Граница агрегата нарушена
+      kind: question
+      status: deferred
+      parent: g-ddd
+      reason: Модель не знает границ агрегатов без контекста класса/пакета; ждёт naming-on-every-change
+      blocks:
+        - type: table
+          columns:
+            - Поле
+            - Значение
+          rows:
+            - - Что ищет
+              - Код меняет внутренние объекты агрегата в обход корня или один метод меняет несколько агрегатов в одной транзакции.
+            - - Нарушение
+              - order.getItems().add(item); orderItemRepository.save(item) мимо Order; одна транзакция меняет Order и Customer
+            - - Не нарушение
+              - order.addItem(product, qty); второй агрегат меняется по событию
+            - - Уровень
+              - B, подсказка
+            - - Pre-filter
+              - цепочка get*().add|remove|set; save двух разных репозиториев в одном методе
+            - - Линтеры
+              - PMD LawOfDemeter ловит цепочки вызовов, но не смысл агрегата — проверить

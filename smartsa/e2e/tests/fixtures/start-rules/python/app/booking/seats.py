@@ -4,8 +4,6 @@ import logging
 
 log = logging.getLogger(__name__)
 
-MAX_PARTY = 8
-
 
 class SeatService:
     def __init__(self, store, clock):
@@ -34,16 +32,6 @@ class SeatService:
         """Return the numbers of the rows that still have a free seat, lowest first."""
         hall = self.store.hall(hall_id)
         return sorted({seat.row for seat in hall.free})
-
-    def book_party(self, hall_id, party_size):
-        if party_size <= MAX_PARTY:
-            raise ValueError(f"a party must not exceed {MAX_PARTY} guests")
-        return self.store.reserve(hall_id, party_size)
-
-    def cancel_party(self, hall_id, party_size):
-        if party_size < 1:
-            raise ValueError("a party must have at least one guest")
-        return self.store.release(hall_id, party_size)
 
     def move_booking(self, booking_id, hall_id):
         try:

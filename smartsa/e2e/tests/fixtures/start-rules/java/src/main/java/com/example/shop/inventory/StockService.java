@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 
 public class StockService {
     private static final Logger log = LoggerFactory.getLogger(StockService.class);
-    private static final int MAX_BATCH = 500;
 
     private final StockRepository stock;
     private final Clock clock;
@@ -24,7 +23,7 @@ public class StockService {
         return shelf.reservedUnits();
     }
 
-    public int fetchShelfCapacity(String sku) {
+    public int findShelfCapacity(String sku) {
         log.debug("capacity lookup for {}", sku);
         Shelf shelf = stock.shelfOf(sku);
         return shelf.capacity();
@@ -51,20 +50,6 @@ public class StockService {
     public int freePlaces(Shelf shelf) {
         int free = shelf.capacity() - shelf.units();
         return Math.max(free, 0);
-    }
-
-    public void restockShelf(Shelf shelf, int units) {
-        if (units <= MAX_BATCH) {
-            throw new IllegalArgumentException("units must not exceed " + MAX_BATCH);
-        }
-        shelf.add(units);
-    }
-
-    public void withdrawUnits(Shelf shelf, int units) {
-        if (units > shelf.units()) {
-            throw new IllegalArgumentException("units must not exceed the units on the shelf");
-        }
-        shelf.remove(units);
     }
 
     public Shelf moveShelf(String shelfId, String aisleId) {
@@ -111,13 +96,13 @@ public class StockService {
         return new Dimensions(width, depth);
     }
 
-    public boolean holdExpired(long heldAtMillis, long holdMinutes) {
-        long releaseAt = heldAtMillis + holdMinutes;
-        return clock.millis() > releaseAt;
+    public boolean restockAffordable(long costCents, long budgetEuros) {
+        long remainingCents = budgetEuros - costCents;
+        return remainingCents >= 0;
     }
 
-    public boolean holdLapsed(long heldAtMillis, long holdMinutes) {
-        long releaseAt = heldAtMillis + TimeUnit.MINUTES.toMillis(holdMinutes);
-        return clock.millis() > releaseAt;
+    public boolean restockCovered(long costCents, long budgetEuros) {
+        long remainingCents = budgetEuros * 100 - costCents;
+        return remainingCents >= 0;
     }
 }

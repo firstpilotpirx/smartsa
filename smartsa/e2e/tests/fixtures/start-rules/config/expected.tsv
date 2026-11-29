@@ -1,7 +1,5 @@
 # kind	rule	file	piece	line	quote
-planted	K06	Cargo.toml	parcel-tracker	7	serde = "*"
-near	K06	tools/xtask/Cargo.toml	xtask-runner
-planted	K09	Dockerfile	parcel-web	1	FROM node:latest AS parcel-web
-near	K09	worker/Dockerfile	parcel-worker
 planted	K14	.github/workflows/ci.yml	Parcel checks	9	run: cargo build --release
 near	K14	.github/workflows/release.yml	Parcel release
+planted	K01	parcel-api/src/main/resources/application.yml	parcel-api	11	max-upload-size-mb: 52428800
+near	K01	parcel-worker/src/main/resources/application.yaml	parcel-worker

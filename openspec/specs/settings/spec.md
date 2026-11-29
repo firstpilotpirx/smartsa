@@ -252,10 +252,10 @@ No rule SHALL be on unless the rules setting turns it on. Each entry of the rule
 - **AND** no other rule is on
 
 #### Scenario: A prefix turns on a group
-- **GIVEN** a folder of rule files with the rules P01 and P02
-- **AND** a settings file that names that folder as a rule path and turns on the prefix P
+- **GIVEN** a folder of rule files with the rules Q01 and Q02
+- **AND** a settings file that names that folder as a rule path and turns on the prefix Q
 - **WHEN** the user asks for the merged settings
-- **THEN** the rules P01 and P02 are on
+- **THEN** the rules Q01 and Q02 are on
 - **AND** no built-in rule is on
 
 #### Scenario: An unknown entry fails

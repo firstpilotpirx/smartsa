@@ -1,0 +1,59 @@
+# DD03. An entity invariant is checked outside the entity, and the entity
+#       itself allows the invalid state.
+id: DD03
+name: Entity invariant checked outside the entity
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Does this method, outside the entity, check a rule that the entity must
+    always hold (an allowed status change, a quantity that cannot go below
+    zero, a field length) and then set the entity's field through a setter,
+    so the entity itself would accept the invalid state from any other
+    caller? Quote the setter call.
+  violation_if:
+    - the method checks the current status of an entity and then sets a new status through a setter
+    - the method checks that a quantity or balance stays at or above zero and then sets it through a setter
+    - the method checks the length or format of a value and then sets it into an entity field through a setter
+  not_violation:
+    - the method calls a domain method of the entity, which checks the rule itself
+    - the check is about input that is not an entity rule, such as an empty web form, and the method only sets an error on the form
+    - the if checks the entity only to decide what to show or report, and the setter writes a view, a report or a DTO
+    - the check is a permission or a request rule that belongs to the service, not to the entity
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?s)\bif\s*\([^)]*\.(get|is)[A-Z]\w*\(.*\.set[A-Z]\w*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void returnLoan(Loan loan) {
+            if (loan.getStatus() != LoanStatus.OPEN) {
+              throw new IllegalStateException("only an open loan can be returned");
+            }
+            loan.setStatus(LoanStatus.RETURNED);
+            loans.save(loan);
+          }
+        quote: 'loan.setStatus(LoanStatus.RETURNED);'
+        reason: The service guards the loan's status change; the loan itself accepts RETURNED from any caller.
+      - verdict: ok
+        code: |
+          void returnLoan(Loan loan, LoanView view) {
+            loan.markReturned();
+            loans.save(loan);
+            if (view.isDetailed()) {
+              view.setReturnedAt(loan.returnedAt());
+            }
+          }
+        quote: null
+        reason: null

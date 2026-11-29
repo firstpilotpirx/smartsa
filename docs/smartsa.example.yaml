@@ -1,6 +1,6 @@
 # smartsa.yaml
 # Smart Static Analyzer (smartsa) settings. Rules do not live here: each rule is its own
-# rule file. The fifteen start rules are built into smartsa; settings.rule_paths names more.
+# rule file. The start rules are built into smartsa; settings.rule_paths names more.
 #
 # Conventions:
 # - Every key can be overridden: an environment variable SMARTSA_<KEY> beats this file,
@@ -9,15 +9,17 @@
 # - The prompt template is built in; a top-level prompt_template key here replaces it.
 
 settings:
-  # A local reasoning model of about 30B parameters (3B active), under its Ollama name.
-  # A 7-14B model is faster but misses more violations.
-  model: qwen3:30b-a3b-thinking-2507-q4_K_M
+  # The chosen model: a local reasoning model of about 30B parameters (3B active), MLX 4-bit,
+  # under its LM Studio name. It takes about 68 seconds per call but finds the most violations;
+  # a 7-14B model is faster but misses more.
+  model: qwen3-30b-a3b-thinking-2507-mlx
   temperature: 0
   exclude_paths: ["**/generated/**", "**/build/**", "**/node_modules/**"]
   lines: {min: 3, max: 120}
   only_changed_lines: false
-  # LLM server with an OpenAI-compatible API (Ollama, LM Studio, vLLM or a cloud provider).
-  llm_url: http://localhost:11434/v1
+  # LLM server with an OpenAI-compatible API: here LM Studio on this machine
+  # (Ollama, vLLM or a cloud provider work too).
+  llm_url: http://127.0.0.1:1234/v1
   # Name of the environment variable that holds the API key; the key itself never goes in this file.
   llm_api_key_env: SMARTSA_LLM_API_KEY
   # A reasoning model needs about a minute per call; 60 seconds would leave pairs unchecked.
@@ -35,7 +37,9 @@ settings:
   stats_dir: .smartsa/stats
   # Folders or files of rule files; subfolders are read too. Each *.yaml or *.yml file is one rule.
   rule_paths: []
-  # Rule ids or prefixes to turn on; nothing is on by default. These are the fifteen start rules:
-  # ten for code, the two-file rule T17 (a test and its tested method), three for config files
-  # (build files, Dockerfiles, CI pipelines), then one that compares a commit message with its change.
-  rules: [N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, T17, K06, K09, K14, X01]
+  # Rule ids or prefixes to turn on; nothing is on by default. These are the 35 base
+  # rules, all built in: the naming rules, then the docs, message, call, error, unit, security, order and Spring rules, the
+  # two-file rule T17 (a test and its tested method) and the test name rule T01, two for config files
+  # (CI pipelines, Spring application.yml), the DDD rules, then three change rules that compare a
+  # method before and after the last commit (X01 and X08 also with its message).
+  rules: [N01, N03, N04, N06, N12, N14, N13, N09, N19, D01, L05, L06, C01, C06, E03, U02, U03, S01, S03, S10, P08, P03, J12, J13, J16, T17, T01, K14, K01, DD04, DD01, DD03, X01, X05, X08]

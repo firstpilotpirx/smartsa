@@ -1,0 +1,53 @@
+# P08. An event or a done flag runs ahead of the work it reports.
+id: P08
+name: Event sent or done flag set before the work ends
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Read the order of the steps. Does the method announce a result before
+    the result exists? That is, does it publish or send an event or a message
+    about a change before the change is saved, or mark a job as done, sent
+    or completed (and save that mark) before the work of the job has run?
+  violation_if:
+    - an event or a message about a change is published or sent before the save of that change, so a listener can read the old state or get an event for a change that then fails
+    - a done, completed or sent flag is set and saved before the work it stands for, so a failure in that work leaves the flag set
+  not_violation:
+    - the save comes first and the event or message is sent after it
+    - the event is published inside a transaction and its listener runs only after the commit, such as a TransactionalEventListener with AFTER_COMMIT, when the code shows it
+    - the flag marks that the work started, such as started or in progress, not that it ended
+    - the event reports an attempt, not a result
+    - the work has run, and the done flag is set on the object in memory right before the save that stores the flag with the result
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?s)\.(publish\w*|send\w*|emit\w*)\s*\(.*\.(save\w*|persist)\s*\(|\.(save\w*|persist)\s*\(.*\.(publish\w*|send\w*|emit\w*)\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void shipCrate(Crate crate) {
+            crate.markShipped();
+            publisher.publishEvent(new CrateShipped(crate.id()));
+            crates.save(crate);
+          }
+        quote: 'publisher.publishEvent(new CrateShipped(crate.id()));'
+        reason: The event is published before the shipped crate is saved; a listener can read the old state, and a failed save leaves an event for a change that did not happen.
+      - verdict: ok
+        code: |
+          void shipCrate(Crate crate) {
+            crate.markShipped();
+            crates.save(crate);
+            publisher.publishEvent(new CrateShipped(crate.id()));
+          }
+        quote: null
+        reason: null

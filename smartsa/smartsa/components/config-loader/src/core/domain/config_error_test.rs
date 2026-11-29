@@ -206,7 +206,7 @@ fn rule_id_clash_names_the_id_and_both_files() {
     );
     assert_eq!(
         error.hint(),
-        "give your rule an id with letters no built-in group uses (N, D, L, C, U, S, T)"
+        "give your rule an id with letters no built-in group uses (C, D, DD, E, J, K, L, N, P, S, T, U, X)"
     );
 }
 

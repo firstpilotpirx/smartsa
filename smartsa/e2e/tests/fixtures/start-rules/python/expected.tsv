@@ -1,21 +1,17 @@
 # kind	rule	file	piece	line	quote
-planted	N01	app/booking/seats.py	count_free_seats	18	self.store.save_hall(hall)
+planted	N01	app/booking/seats.py	count_free_seats	16	self.store.save_hall(hall)
 near	N01	app/booking/seats.py	fetch_hall_capacity
-planted	D01	app/booking/seats.py	locate_seat	30	raise LookupError(f"hall {hall_id} has no seat {label}")
+planted	D01	app/booking/seats.py	locate_seat	28	raise LookupError(f"hall {hall_id} has no seat {label}")
 near	D01	app/booking/seats.py	free_rows
-planted	L01	app/booking/seats.py	book_party	40	raise ValueError(f"a party must not exceed {MAX_PARTY} guests")
-near	L01	app/booking/seats.py	cancel_party
-planted	L05	app/booking/seats.py	move_booking	52	log.error("failed to move invoice %s to hall %s: %s", booking_id, hall_id, error)
+planted	L05	app/booking/seats.py	move_booking	40	log.error("failed to move invoice %s to hall %s: %s", booking_id, hall_id, error)
 near	L05	app/booking/seats.py	rename_hall
-planted	C01	app/booking/seats.py	upgrade_guest	65	self.store.move_guest(premium_seat, guest_seat)
+planted	C01	app/booking/seats.py	upgrade_guest	53	self.store.move_guest(premium_seat, guest_seat)
 near	C01	app/booking/seats.py	downgrade_guest
-planted	C06	app/booking/seats.py	screen_area	76	height = screen.bottom - screen.left
+planted	C06	app/booking/seats.py	screen_area	64	height = screen.bottom - screen.left
 near	C06	app/booking/seats.py	stage_area
-planted	U02	app/booking/seats.py	reservation_expired	85	release_at_ms = held_at_ms + hold_minutes
+planted	U02	app/booking/seats.py	reservation_expired	73	release_at_ms = held_at_ms + hold_minutes
 near	U02	app/booking/seats.py	reservation_lapsed
 planted	S01	app/booking/accounts.py	sign_in	13	logger.info("sign-in attempt for %s with password %s", email, password)
 near	S01	app/booking/accounts.py	reset_password
 planted	S03	app/booking/views.py	delete_review	15	db.delete(review)
 near	S03	app/booking/views.py	edit_review_text
-planted	T02	tests/test_seats.py	test_reserving_seats_lowers_the_free_count	6
-near	T02	tests/test_seats.py	test_releasing_seats_raises_the_free_count

@@ -8,3 +8,5 @@ MODLE = "MODLE"
 # Typos the rule catalog quotes as examples of what rules L14 and U13 find.
 Succesfully = "Succesfully"
 actve = "actve"
+# The typo a change sample fixes in its last commit (base-rules/java-change, ReceiptBook).
+Reciept = "Reciept"

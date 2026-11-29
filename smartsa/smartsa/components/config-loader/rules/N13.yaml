@@ -1,0 +1,55 @@
+# 13. The class name does not match the role its code plays.
+id: N13
+name: Class name does not match its role
+severity: warning
+scope: class
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Read the class name and its role suffix (Service, Repository, Validator, Mapper,
+    Controller, Calculator, Sender, Utils and the like), then its fields and methods.
+    Does the class do a different job than its name says?
+  violation_if:
+    - a Validator, Checker or Mapper also saves, deletes or sends data
+    - a Repository or Dao does not store or load data but computes or sends
+    - a Service or Manager only holds data with getters and setters
+    - a Utils or Helper class mixes unrelated topics, such as dates, strings and HTTP
+  not_violation:
+    - the class does the job its name says, also through calls to other classes
+    - a plain data class with a noun name holds data
+    - small helper work any reader expects, such as logging or argument checks
+    - a Sender or Mailer that first creates and stores the record its message is about, then sends that message
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          public class TicketFormatter {
+            private final TicketStore store;
+            public String format(Ticket ticket) {
+              store.delete(ticket.id());
+              return ticket.code() + " " + ticket.seat();
+            }
+          }
+        quote: 'store.delete(ticket.id());'
+        reason: A formatter should only build text, but this one deletes tickets from the store.
+      - verdict: ok
+        code: |
+          public class TicketFormatter {
+            public String format(Ticket ticket) {
+              return ticket.code() + " " + ticket.seat();
+            }
+          }
+        quote: null
+        reason: null

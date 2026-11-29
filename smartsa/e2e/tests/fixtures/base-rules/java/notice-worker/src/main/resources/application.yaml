@@ -1,0 +1,12 @@
+# source: invented
+spring:
+  application:
+    name: notice-worker
+  servlet:
+    multipart:
+      max-file-size: 10MB
+notice:
+  attachment:
+    max-size-mb: 10
+  retry:
+    attempts: 3

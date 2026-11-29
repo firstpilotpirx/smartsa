@@ -1,0 +1,54 @@
+# 12. One local variable gets a second value with another meaning.
+id: N12
+name: Local variable reused with another meaning
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Look at each local variable that gets a value more than once.
+    Does one variable get a new value with another meaning than its first value,
+    so that its name fits only one of the two?
+  violation_if:
+    - a variable first holds a count and then a price, or first a sum and then an error text
+    - a variable first holds a start time and then an elapsed duration
+    - a variable first holds data and then a status or a label about that data
+  not_violation:
+    - the new value has the same meaning, such as a trimmed or normalized form of the same text, or a running total
+    - two different variables hold the two meanings
+    - a loop counter or an accumulator updated step by step
+    - a reassignment of a parameter or a value never read (linters already report these)
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?s)\w+\s*=[^=].*\n.*\w+\s*=[^=]'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          String describe(Parcel parcel) {
+            String text = parcel.label();
+            audit(text);
+            text = parcel.weightKg() > 30 ? "heavy" : "light";
+            return text;
+          }
+        quote: 'text = parcel.weightKg() > 30 ? "heavy" : "light";'
+        reason: The variable first holds the label, then a weight class; the two meanings share one name.
+      - verdict: ok
+        code: |
+          String describe(Parcel parcel) {
+            String label = parcel.label();
+            audit(label);
+            String weightClass = parcel.weightKg() > 30 ? "heavy" : "light";
+            return weightClass;
+          }
+        quote: null
+        reason: null

@@ -1,5 +1,7 @@
-# T17. The test calls its method but never checks what the method returns or does.
+# T17. The test asserts, but not on what the tested method returns or does.
 #      A two-file rule: the model gets the test and the method it tests.
+#      A test with no assert at all, or one that compares a value with itself,
+#      is left to Sonar and PMD.
 id: T17
 name: Test does not check its method's result
 severity: error
@@ -14,22 +16,25 @@ pair: tested_code
 prompt:
   question: >
     Piece 1 is a test and piece 2 is the method it tests.
-    Does the test check what the tested method returns or does?
-    Quote the line of the test that calls the tested method without checking its result.
+    The test has an assert. Does that assert check what the tested method
+    returns or changes? Quote the line of the test that calls the tested
+    method without its result being checked.
   violation_if:
-    - the test calls the tested method but never asserts on the value it returns
-    - the tested method changes state and the test never checks that change
-    - the test only prints or logs the result of the tested method
+    - the only assert checks that an object is not null, while the tested method returns or changes a value
+    - the assert compares a value the test itself put into a mock or a local variable, not the tested method's result
+    - the test calls the tested method, ignores what it returns and asserts on something the method does not touch
+    - the tested method changes state and the asserts never look at that state
   not_violation:
-    - the test asserts the value the tested method returns
-    - the tested method returns nothing and the test checks its effect
+    - an assert compares the value the tested method returns with an expected value
+    - the tested method returns nothing and an assert or a verify checks its effect
     - the test checks that the tested method throws or returns a specific error
+    - the test has no assert at all, which other checkers already report
     - the test is a helper or setup step of other tests
 language_sets:
   - languages: [java]
     paths: null
     name_regex: null
-    body_regex: '@Test'
+    body_regex: '(?s)@Test.*(assert|verify\()'
     skip_if_regex: '@Disabled|@Ignore'
     pair_paths: null
     examples:
@@ -43,9 +48,10 @@ language_sets:
           void shippingCostGrowsWithWeight() {
               Parcel parcel = new Parcel(500);
               tariff.shippingCost(parcel);
+              assertNotNull(parcel);
           }
         quote: 'tariff.shippingCost(parcel);'
-        reason: The test calls shippingCost but never checks the cost it returns.
+        reason: The test ignores the cost shippingCost returns and only checks that its own parcel is not null.
       - verdict: ok
         code: |
           public long shippingCost(Parcel parcel) {
@@ -75,9 +81,12 @@ language_sets:
           func TestShippingCostGrowsWithWeight(t *testing.T) {
               tariff := Tariff{RatePerGram: 2}
               tariff.ShippingCost(Parcel{WeightGrams: 500})
+              if tariff.RatePerGram != 2 {
+                  t.Fatal("rate changed")
+              }
           }
         quote: 'tariff.ShippingCost(Parcel{WeightGrams: 500})'
-        reason: The test calls ShippingCost but never checks the cost it returns.
+        reason: The test ignores the cost ShippingCost returns and only checks the rate it set itself.
       - verdict: ok
         code: |
           func (t Tariff) ShippingCost(p Parcel) int64 {
@@ -107,8 +116,9 @@ language_sets:
           def test_shipping_cost_grows_with_weight():
               parcel = Parcel(weight_grams=500)
               shipping_cost(parcel, 2)
+              assert parcel is not None
         quote: 'shipping_cost(parcel, 2)'
-        reason: The test calls shipping_cost but never checks the cost it returns.
+        reason: The test ignores the cost shipping_cost returns and only checks that its own parcel exists.
       - verdict: ok
         code: |
           def shipping_cost(parcel, rate_per_gram):
@@ -136,9 +146,10 @@ language_sets:
           fn shipping_cost_grows_with_weight() {
               let parcel = Parcel { weight_grams: 500 };
               shipping_cost(&parcel, 2);
+              assert_eq!(parcel.weight_grams, 500);
           }
         quote: 'shipping_cost(&parcel, 2);'
-        reason: The test calls shipping_cost but never checks the cost it returns.
+        reason: The test ignores the cost shipping_cost returns and only checks the weight it set itself.
       - verdict: ok
         code: |
           pub fn shipping_cost(parcel: &Parcel, rate_per_gram: u64) -> u64 {
@@ -168,9 +179,10 @@ language_sets:
           it("grows the shipping cost with the weight", () => {
             const parcel = { weightGrams: 500 };
             shippingCost(parcel, 2);
+            expect(parcel).toBeDefined();
           });
         quote: 'shippingCost(parcel, 2);'
-        reason: The test calls shippingCost but never checks the cost it returns.
+        reason: The test ignores the cost shippingCost returns and only checks that its own parcel exists.
       - verdict: ok
         code: |
           export function shippingCost(parcel: Parcel, ratePerGram: number): number {

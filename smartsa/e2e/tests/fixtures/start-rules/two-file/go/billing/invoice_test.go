@@ -5,7 +5,9 @@ import "testing"
 func TestGrossTotalAddsTax(t *testing.T) {
 	inv := Invoice{Net: 100, TaxRate: 0.2}
 	inv.GrossTotal()
-	t.Log("gross total computed")
+	if inv.Net != 100 {
+		t.Errorf("net = %v, want 100", inv.Net)
+	}
 }
 
 func TestGrossTotalOfZeroTax(t *testing.T) {

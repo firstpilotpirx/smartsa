@@ -14,10 +14,9 @@
 //! - piece name: the method name; it is unique in the folder, no other
 //!   piece's code holds it, and no example of the rule's prompt holds it;
 //!   in the `config` folder, whose pieces are whole files, a marker text that
-//!   only that file holds (a crate, stage or workflow name);
+//!   only that file holds (a workflow or application name);
 //! - line and quote, planted rows only: the file line the finding points at
-//!   and the quote it shows; T02 rows give the piece's first line and no
-//!   quote;
+//!   and the quote it shows;
 //! - pair file and pair name, rows of the two-file rule T17 only (the
 //!   folders under `two-file/`): the path and name of the tested method.
 
@@ -54,34 +53,57 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 /// of the second method.
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
-/// The fifteen start rules of the example settings file, in its order: id
-/// and name.
-const RULES: [(&str, &str); 15] = [
+/// The start rules and the Java base rules these scenarios use: id and name.
+pub(super) const RULES: [(&str, &str); 35] = [
     ("N01", "Query method with a side effect"),
+    ("N03", "Boolean-named method that throws"),
+    ("N04", "Method name hides what it does"),
+    ("N06", "Name states what its value contradicts"),
+    ("N12", "Local variable reused with another meaning"),
+    ("N14", "Compound name with a missing part"),
+    ("N13", "Class name does not match its role"),
+    ("N09", "Operation paired with a wrong opposite"),
+    ("N19", "Class role does not fit its package"),
     ("D01", "Documentation contradicts the code"),
-    ("L01", "Error message contradicts the condition"),
     ("L05", "Message names the wrong entity or operation"),
+    ("L06", "Exception type or HTTP status names another cause"),
     ("C01", "Swapped arguments of the same type"),
     ("C06", "Copy-paste with an incomplete replacement"),
+    ("E03", "Catch hides a real failure"),
     ("U02", "Mixed units of measurement"),
+    ("U03", "Money in a floating-point type or without currency"),
     ("S01", "Sensitive data in a log"),
     ("S03", "Missing resource ownership check"),
-    ("T02", "Test without meaningful assertions"),
+    (
+        "S10",
+        "Sign-in answers differ for unknown user and wrong password",
+    ),
+    ("P08", "Event sent or done flag set before the work ends"),
+    ("P03", "Repository or HTTP call inside a loop"),
+    ("J12", "Repository method name contradicts its query"),
+    (
+        "J13",
+        "Mapping or transaction annotation contradicts the method",
+    ),
+    ("J16", "Value default hides a required setting"),
+    ("T01", "Test name says another behavior than it checks"),
+    ("DD04", "Entity state changed by public setters"),
+    ("DD01", "Entity logic in a service method"),
+    ("DD03", "Entity invariant checked outside the entity"),
     ("T17", "Test does not check its method's result"),
-    ("K06", "Dependency version left open"),
-    ("K09", "Unsafe Dockerfile"),
     ("K14", "CI step that does not do what it says"),
+    ("K01", "Config value does not match its key"),
     ("X01", "The commit message does not match the change"),
+    ("X05", "Changed method kept a name that no longer fits"),
+    ("X08", "Removed guard not explained by the message"),
 ];
 
+/// The removed start rules: no built-in rule has their id.
+const REMOVED: [&str; 4] = ["L01", "T02", "K06", "K09"];
+
 /// The config language of a sample config file, by its name.
-fn config_language(file: &str) -> &'static str {
-    let name = file.rsplit('/').next().unwrap_or(file);
-    if name.starts_with("Dockerfile") {
-        return "dockerfile";
-    }
-    match Path::new(name).extension().and_then(|ext| ext.to_str()) {
-        Some("toml") => "toml",
+pub(super) fn config_language(file: &str) -> &'static str {
+    match Path::new(file).extension().and_then(|ext| ext.to_str()) {
         Some("yml" | "yaml") => "yaml",
         _ => panic!("no config language for the sample {file}"),
     }
@@ -90,35 +112,35 @@ fn config_language(file: &str) -> &'static str {
 /// One row of a language folder's manifest.
 #[derive(Debug, Clone)]
 pub struct Piece {
-    planted: bool,
-    rule_id: String,
-    file: String,
-    name: String,
-    line: u32,
-    quote: String,
+    pub(super) planted: bool,
+    pub(super) rule_id: String,
+    pub(super) file: String,
+    pub(super) name: String,
+    pub(super) line: u32,
+    pub(super) quote: String,
     /// The tested method's file and name; empty for a one-piece rule.
-    pair_file: String,
-    pair_name: String,
+    pub(super) pair_file: String,
+    pub(super) pair_name: String,
 }
 
 /// What a start-rules scenario remembers between steps.
 #[derive(Debug, Default)]
 pub struct StartState {
-    language: String,
-    pieces: Vec<Piece>,
+    pub(super) language: String,
+    pub(super) pieces: Vec<Piece>,
 }
 
 /// One finding of the report: file, line, rule id and quote.
-type Found = (String, u32, String, String);
+pub(super) type Found = (String, u32, String, String);
 
-fn rule_name(id: &str) -> &'static str {
+pub(super) fn rule_name(id: &str) -> &'static str {
     RULES
         .iter()
         .find(|(rule, _)| *rule == id)
         .map_or_else(|| panic!("{id} is not a start rule"), |(_, name)| *name)
 }
 
-fn parse_manifest(text: &str) -> Vec<Piece> {
+pub(super) fn parse_manifest(text: &str) -> Vec<Piece> {
     text.lines()
         .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
         .map(|line| {
@@ -172,7 +194,7 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 /// The answer of the stub for a planted piece, fenced the way the local
 /// Qwen model fences its JSON. The answer names the file line of the
 /// violation.
-fn violation_answer(piece: &Piece) -> String {
+pub(super) fn violation_answer(piece: &Piece) -> String {
     let answer = serde_json::json!({
         "violation": true,
         "line": piece.line,
@@ -184,7 +206,7 @@ fn violation_answer(piece: &Piece) -> String {
 
 /// The findings of the last report: the file line above each group, then
 /// per finding `line:column [severity] <id> <name>` and the quote below it.
-fn findings(world: &E2eWorld) -> Vec<Found> {
+pub(super) fn findings(world: &E2eWorld) -> Vec<Found> {
     let stdout = &world.output().stdout;
     let lines: Vec<&str> = stdout
         .lines()
@@ -215,12 +237,12 @@ fn findings(world: &E2eWorld) -> Vec<Found> {
     found
 }
 
-fn report(world: &E2eWorld) -> String {
+pub(super) fn report(world: &E2eWorld) -> String {
     let out = world.output();
     format!("stdout:\n{}\nstderr:\n{}", out.stdout, out.stderr)
 }
 
-fn planted(world: &E2eWorld) -> BTreeSet<Found> {
+pub(super) fn planted(world: &E2eWorld) -> BTreeSet<Found> {
     world
         .start
         .pieces
@@ -240,14 +262,14 @@ fn planted(world: &E2eWorld) -> BTreeSet<Found> {
 // ---------------------------------------------------------------- Given
 
 #[given(
-    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each of the ten code start rules"
+    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each of the eight five-language code start rules"
 )]
 fn samples(world: &mut E2eWorld, language: String) {
     load_samples(world, language);
 }
 
 #[given(
-    "a git repository holding the sample config files, with one planted violation and one near miss for each of the three config start rules"
+    "a git repository holding the sample config files, with planted violations and near misses for each of the two config start rules"
 )]
 fn config_samples(world: &mut E2eWorld) {
     load_samples(world, CONFIG.to_owned());
@@ -257,13 +279,19 @@ fn config_samples(world: &mut E2eWorld) {
 /// and reads its manifest.
 fn load_samples(world: &mut E2eWorld, language: String) {
     let folder = Path::new(SAMPLES).join(&language);
+    load_folder(world, &folder, language);
+}
+
+/// Writes the samples of `folder` into a new git repository and reads its
+/// manifest; `language` names the samples' language or `config`.
+pub(super) fn load_folder(world: &mut E2eWorld, folder: &Path, language: String) {
     assert!(
         folder.join(MANIFEST).is_file(),
         "no {language} samples: {} holds no {MANIFEST}",
         folder.display()
     );
     let mut files = Vec::new();
-    files_under(&folder, &folder, &mut files);
+    files_under(folder, folder, &mut files);
     init_repo(world);
     for file in files.iter().filter(|f| f.as_os_str() != MANIFEST) {
         let text = fs::read_to_string(folder.join(file)).expect("read a sample file");
@@ -304,7 +332,7 @@ fn x01_samples(world: &mut E2eWorld, language: String) {
 }
 
 /// Writes every file under `dir` into the repository at its path from `dir`.
-fn write_tree(world: &E2eWorld, dir: &Path) {
+pub(super) fn write_tree(world: &E2eWorld, dir: &Path) {
     let mut files = Vec::new();
     files_under(dir, dir, &mut files);
     for file in files {
@@ -361,12 +389,17 @@ fn example_settings(world: &mut E2eWorld) {
 }
 
 #[given(expr = "a settings file that turns on only the rule {word} and names no rule path")]
-fn example_with_one_rule(world: &mut E2eWorld, id: String) {
+pub(super) fn example_with_one_rule(world: &mut E2eWorld, id: String) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let text = fs::read_to_string(root.join(EXAMPLE_SETTINGS)).expect("read the example file");
-    let start_rules = RULES.map(|(rule, _)| rule).join(", ");
-    let all_on = format!("  rules: [{start_rules}]\n");
-    assert!(text.contains(&all_on), "the example turns on no {all_on:?}");
+    let all_on = text
+        .lines()
+        .find(|line| line.starts_with("  rules: ["))
+        .map(|line| format!("{line}\n"))
+        .expect("the example turns on no rules");
+    for (rule, _) in RULES {
+        assert!(all_on.contains(rule), "the example does not turn on {rule}");
+    }
     assert!(
         text.contains("  rule_paths: []\n"),
         "the example names a rule path"
@@ -382,7 +415,7 @@ fn example_with_one_rule(world: &mut E2eWorld, id: String) {
 #[given(
     regex = r"^a stub model server that reports a violation only for each planted (?:piece|file) with its own rule$"
 )]
-fn stub_planted(world: &mut E2eWorld) {
+pub(super) fn stub_planted(world: &mut E2eWorld) {
     let pieces = world.start.pieces.clone();
     let stub = stub(world);
     for piece in pieces.iter().filter(|piece| piece.planted) {
@@ -404,7 +437,36 @@ fn checks_every_file(world: &mut E2eWorld) {
     world.run(&["--all".to_owned(), "--no-cache".to_owned()]);
 }
 
+#[when(expr = "the user asks to run only the rule {word}")]
+fn run_only_rule(world: &mut E2eWorld, id: String) {
+    world.run(&["--rule".to_owned(), id]);
+}
+
 // ---------------------------------------------------------------- Then
+
+#[then(expr = "the error output names the rule {word} and lists the available rule ids")]
+fn unknown_rule_named(world: &mut E2eWorld, id: String) {
+    let stderr = &world.output().stderr;
+    assert!(
+        stderr.contains(&format!("unknown rule or prefix {id}")),
+        "the error names no {id}:\n{stderr}"
+    );
+    let listed: Vec<&str> = stderr
+        .split_once("use one of: ")
+        .map(|(_, rest)| rest.lines().next().unwrap_or_default())
+        .expect("the error lists no available rule ids")
+        .split(", ")
+        .collect();
+    for (rule, _) in RULES {
+        assert!(listed.contains(&rule), "{rule} is not listed: {listed:?}");
+    }
+    for removed in REMOVED {
+        assert!(
+            !listed.contains(&removed),
+            "{removed} is listed: {listed:?}"
+        );
+    }
+}
 
 #[then(
     "the report lists one finding per planted violation, with its rule id, file, line and quote"
@@ -462,8 +524,8 @@ fn asked_only_with(world: &mut E2eWorld, id: String) {
     }
 }
 
-#[then(expr = "the model server was not asked with the rule {word}, {word} or {word}")]
-fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: String) {
+#[then(expr = "the model server was not asked with the rule {word} or {word}")]
+fn never_asked_with(world: &mut E2eWorld, first: String, second: String) {
     let all = report(world);
     let chats = world
         .llm
@@ -474,7 +536,7 @@ fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: 
         !chats.is_empty(),
         "the model server was never asked:\n{all}"
     );
-    for id in [first, second, third] {
+    for id in [first, second] {
         let unwanted = format!("RULE: {}", rule_name(&id));
         assert!(
             !chats.iter().any(|r| r.body.contains(&unwanted)),
@@ -552,34 +614,47 @@ fn x01_never_asked(world: &mut E2eWorld) {
     regex = r"^the model server was asked about each planted (?:piece|file) and each near miss with its rule and its (?:config )?language$"
 )]
 fn asked_about_each(world: &mut E2eWorld) {
+    let language = world.start.language.clone();
+    assert_each_asked(world, "with their rule and language", |piece| {
+        let id = if language == CONFIG {
+            config_language(&piece.file)
+        } else {
+            language.as_str()
+        };
+        format!("CODE TO CHECK ({id}, ")
+    });
+}
+
+/// Asserts that the stub model was asked about every manifest piece with its
+/// rule, its name and the code header `code_of` gives for it.
+pub(super) fn assert_each_asked(world: &E2eWorld, what: &str, code_of: impl Fn(&Piece) -> String) {
+    assert_each_asked_where(world, what, |piece, body| body.contains(&code_of(piece)));
+}
+
+/// Asserts that the stub model was asked about every manifest piece with its
+/// rule and its name, in a request whose body `asked` accepts.
+fn assert_each_asked_where(world: &E2eWorld, what: &str, asked: impl Fn(&Piece, &str) -> bool) {
     let all = report(world);
     let chats = world
         .llm
         .as_ref()
         .expect("the scenario started a stub model server")
         .chat_requests();
-    let language = world.start.language.clone();
     let missing: Vec<String> = world
         .start
         .pieces
         .iter()
         .filter(|piece| {
-            let id = if language == CONFIG {
-                config_language(&piece.file)
-            } else {
-                language.as_str()
-            };
-            let code = format!("CODE TO CHECK ({id}, ");
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             !chats.iter().any(|r| {
-                r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)
+                r.body.contains(&rule) && r.body.contains(&piece.name) && asked(piece, &r.body)
             })
         })
         .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))
         .collect();
     assert!(
         missing.is_empty(),
-        "pieces never asked with their rule and language ({} requests): {missing:#?}\n{all}",
+        "pieces never asked {what} ({} requests): {missing:#?}\n{all}",
         chats.len()
     );
 }
@@ -638,33 +713,10 @@ fn numbered_definition(world: &E2eWorld, path: &str, name: &str) -> String {
     "the model server was asked about the planted test and the near miss, each with the code of its tested method"
 )]
 fn tests_asked_with_pair(world: &mut E2eWorld) {
-    let all = report(world);
-    let chats = world
-        .llm
-        .as_ref()
-        .expect("the scenario started a stub model server")
-        .chat_requests();
-    let missing: Vec<String> = world
-        .start
-        .pieces
-        .iter()
-        .filter(|piece| {
-            let rule = format!("RULE: {}", rule_name(&piece.rule_id));
-            let pair = format!("THE TESTED METHOD ({}, lines ", piece.pair_file);
-            let code = numbered_definition(world, &piece.pair_file, &piece.pair_name);
-            !chats.iter().any(|r| {
-                r.body.contains(&rule)
-                    && r.body.contains(&piece.name)
-                    && r.body
-                        .split_once(&pair)
-                        .is_some_and(|(_, rest)| rest.contains(&code))
-            })
-        })
-        .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "tests never asked with their tested method ({} requests): {missing:#?}\n{all}",
-        chats.len()
-    );
+    assert_each_asked_where(world, "with their tested method", |piece, body| {
+        let pair = format!("THE TESTED METHOD ({}, lines ", piece.pair_file);
+        let code = numbered_definition(world, &piece.pair_file, &piece.pair_name);
+        body.split_once(&pair)
+            .is_some_and(|(_, rest)| rest.contains(&code))
+    });
 }

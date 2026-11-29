@@ -14,18 +14,45 @@ report_unchanged_lines: false
 pair: null
 prompt:
   question: >
-    Does the commit message describe what the code change really does
-    to this method? Compare the code before the change with the code after it.
+    Compare the code of this method before and after the change with the commit message.
+    Does the message hide or contradict what the change does to this method's behavior?
   violation_if:
-    - the message names only a cosmetic change (typo, format, rename, docs), but the method's behavior changed
-    - the message says the opposite of what the change does
-    - the message says "refactor" or "no behavior change", but a result, condition or side effect changed
+    - the message names only a cosmetic change (typo, format, rename, docs, refactor), but a result, condition or side effect of the method changed
+    - the message says "no behavior change", but the method's behavior changed
+    - the message describes this change in the opposite direction (raise where the code lowers, add where it removes)
+    - the message lists the other changes of the commit, but says nothing of a behavior change of this method
   not_violation:
-    - the message names the behavior change, even in short words
-    - the method's change is cosmetic only and the message names another change
-    - the message is vague but does not contradict the change
+    - the message names this behavior change, even in short words
+    - the change to this method is cosmetic only (format, rename of a local, comment)
+    - the message is short or vague but does not contradict the change
+    - the method is renamed or moved and its behavior stays the same
 language_sets:
-  - languages: [java, go, rust, python, typescript]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          COMMIT MESSAGE: Fix the typo in the parcel label
+          BEFORE:
+            if (parcel.weightKg() > 20) { return HEAVY_RATE; }
+          AFTER:
+            if (parcel.weightKg() > 10) { return HEAVY_RATE; }
+        quote: 'if (parcel.weightKg() > 10) { return HEAVY_RATE; }'
+        reason: The message names only a typo, but the heavy rate now starts at 10 kg instead of 20 kg.
+      - verdict: ok
+        code: |
+          COMMIT MESSAGE: Charge the heavy rate from 10 kg
+          BEFORE:
+            if (parcel.weightKg() > 20) { return HEAVY_RATE; }
+          AFTER:
+            if (parcel.weightKg() > 10) { return HEAVY_RATE; }
+        quote: null
+        reason: null
+  - languages: [go, rust, python, typescript]
     paths: null
     name_regex: null
     body_regex: null

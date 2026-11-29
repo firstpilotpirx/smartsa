@@ -7,8 +7,6 @@ use log::{debug, error};
 
 use super::repository::{Pallet, Shelf, StockRepository};
 
-const MAX_BATCH: u32 = 500;
-
 pub struct StockService {
     stock: StockRepository,
 }
@@ -41,22 +39,6 @@ impl StockService {
         self.stock
             .find_shelf(sku)
             .map_or(0, |shelf| shelf.capacity() - shelf.units())
-    }
-
-    pub fn restock_shelf(&mut self, sku: &str, units: u32) -> Result<()> {
-        if units <= MAX_BATCH {
-            bail!("units must not exceed {MAX_BATCH}");
-        }
-        self.stock.add_units(sku, units);
-        Ok(())
-    }
-
-    pub fn withdraw_units(&mut self, sku: &str, units: u32) -> Result<()> {
-        if units > self.stock.units_of(sku) {
-            bail!("units must not exceed the units on the shelf");
-        }
-        self.stock.remove_units(sku, units);
-        Ok(())
     }
 
     pub fn move_shelf(&mut self, shelf_id: u64, aisle_id: u64) -> Result<()> {

@@ -1,0 +1,8 @@
+# source: invented
+spring:
+  application:
+    name: coupon-api
+coupon:
+  redeem:
+    timeout-seconds: 30000
+    max-codes-per-order: 3

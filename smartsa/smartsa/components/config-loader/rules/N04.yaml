@@ -1,0 +1,52 @@
+# 4. The method name does not say what the method does.
+id: N04
+name: Method name hides what it does
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Read the method name, then its body, class and package.
+    Does the name fail to describe what the method does: does the method hide an important
+    effect the name does not mention, or not do what the name promises?
+  violation_if:
+    - the method does an important effect the name does not mention, such as charging money, sending a message or deleting data
+    - the name promises an action the method never does, such as send, save or delete
+    - the name names one thing and the method makes or handles a narrower or other thing, so a caller would pick the wrong method
+  not_violation:
+    - the name is short but honest about the main work
+    - helper work that any reader expects, such as logging, validation of arguments or mapping
+    - a name that is vague but not wrong, such as handle or process, for work that matches it
+    - a step that is a usual part of the named business action, such as charging the card when an order is submitted or placed
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void updateAddress(Customer customer, Address address) {
+            customer.setAddress(address);
+            customers.save(customer);
+            mailer.sendNewsletterSignup(customer);
+          }
+        quote: 'mailer.sendNewsletterSignup(customer);'
+        reason: The method also signs the customer up for a newsletter; the name does not say so.
+      - verdict: ok
+        code: |
+          void updateAddress(Customer customer, Address address) {
+            log.debug("address of {}", customer.id());
+            customer.setAddress(address);
+            customers.save(customer);
+          }
+        quote: null
+        reason: null

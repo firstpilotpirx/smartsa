@@ -208,10 +208,10 @@ Feature: Settings
       And no other rule is on
 
     Scenario: A prefix turns on a group
-      Given a folder of rule files with the rules P01 and P02
-      And a settings file that names that folder as a rule path and turns on the prefix P
+      Given a folder of rule files with the rules Q01 and Q02
+      And a settings file that names that folder as a rule path and turns on the prefix Q
       When the user asks for the merged settings
-      Then the rules P01 and P02 are on
+      Then the rules Q01 and Q02 are on
       And no built-in rule is on
 
     Scenario: An unknown entry fails

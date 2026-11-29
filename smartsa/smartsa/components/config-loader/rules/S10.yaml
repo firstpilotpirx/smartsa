@@ -1,0 +1,60 @@
+# S10. Own sign-in or password-reset code tells an unknown user apart from a wrong password.
+id: S10
+name: Sign-in answers differ for unknown user and wrong password
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    This method is part of the project's own sign-in, identity-first login
+    or password-reset flow. Does it answer differently when no account
+    exists than when the account exists but the password or code is wrong,
+    so a caller can learn which emails or user names have an account?
+  violation_if:
+    - an unknown user gets its own message, such as "user not found" or "no account uses this email", while a wrong password gets another
+    - an unknown user gets another HTTP status or result type than a known one, such as 404 against 200 or 202
+    - the identity step of a login stops with an error for an unknown user, and asks for the password only when the user exists
+  not_violation:
+    - an unknown user and a wrong password get the same message and the same status, such as "invalid email or password"
+    - a reset request always answers the same way and sends the mail only when the account exists
+    - the answer differs only in a log line or a metric that the caller cannot see
+    - a Spring Security UsernameNotFoundException or hideUserNotFoundExceptions setting, which other checkers already report
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: '(?i)login|signin|auth|password|reset|credential'
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          LoginResult loginTenant(String email, String secret) {
+            Tenant tenant = tenants.byEmail(email);
+            if (tenant == null) {
+              return LoginResult.failed("unknown email");
+            }
+            if (!hasher.matches(secret, tenant.hash())) {
+              return LoginResult.failed("bad password");
+            }
+            return LoginResult.ok(tenant);
+          }
+        quote: 'return LoginResult.failed("unknown email");'
+        reason: An unknown email gets its own message, so a caller learns which emails have an account.
+      - verdict: ok
+        code: |
+          LoginResult loginTenant(String email, String secret) {
+            Tenant tenant = tenants.byEmail(email);
+            if (tenant == null || !hasher.matches(secret, tenant.hash())) {
+              return LoginResult.failed("invalid email or password");
+            }
+            return LoginResult.ok(tenant);
+          }
+        quote: null
+        reason: null

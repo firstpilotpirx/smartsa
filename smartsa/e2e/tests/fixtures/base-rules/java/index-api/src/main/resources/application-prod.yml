@@ -1,0 +1,8 @@
+# source: invented
+spring:
+  application:
+    name: index-api
+index:
+  results:
+    cache-ttl-minutes: 1440
+    page-size: 20

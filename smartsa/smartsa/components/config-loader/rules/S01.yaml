@@ -1,4 +1,5 @@
-# 8. Something goes to the log that does not belong there.
+# S01. A secret, or a whole object that holds one, leaves the method in a log,
+#      an exception text or a response.
 id: S01
 name: Sensitive data in a log
 severity: error
@@ -12,18 +13,49 @@ report_unchanged_lines: false
 pair: null
 prompt:
   question: >
-    Does any sensitive data get written to a log? Judge by the meaning
-    of variable and field names, not by exact spellings.
+    Does a secret leave this method in a log line, an exception message or
+    a response body? A secret is a password, a token, an API or signing key,
+    a verification code, a card number, a passport or ID document number, or a whole request, form,
+    user, pass or credentials object that holds one of them. Judge by the
+    meaning of the value, not by the spelling of its name.
   violation_if:
-    - a password, token, key, secret or verification code is passed to a log call
-    - a card number, document number or other payment or personal data is passed to a log call
-    - a whole request, user or credentials object that may contain such fields is passed to a log call
+    - a whole request, form, user, pass or credentials object is passed to a log call or joined into an exception message, so all its fields, the secret ones too, are printed
+    - a value that by its meaning is a secret (a key, a token, a code, a password) is passed to a log call or joined into an exception message, even when its variable name hides it
+    - a response returns an entity that holds a password hash, a token or a key
   not_violation:
-    - only an identifier or a technical field is logged
-    - the value is explicitly masked before logging
+    - only an identifier, a count or a technical field is logged or put into the message, such as an order id, a badge or member number or a user id
+    - the value is masked, hashed for display or cut to its last digits before it is printed
     - only the fact of an event is logged, without values
+    - the response is a separate view object that leaves the secret fields out
 language_sets:
-  - languages: [java, typescript]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\blog(ger)?\.\w+\s*\(|\bthrow\s+new\b|ResponseEntity|return\s+\w+;'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void unlockSafe(SafeCode code) {
+            if (!code.matches(safe.secret())) {
+              throw new IllegalArgumentException("wrong safe code " + code);
+            }
+            safe.open();
+          }
+        quote: 'throw new IllegalArgumentException("wrong safe code " + code);'
+        reason: The whole safe code object, which holds the secret, is joined into the exception message.
+      - verdict: ok
+        code: |
+          void unlockSafe(SafeCode code) {
+            if (!code.matches(safe.secret())) {
+              throw new IllegalArgumentException("wrong code for safe " + safe.id());
+            }
+            safe.open();
+          }
+        quote: null
+        reason: null
+  - languages: [typescript]
     paths: null
     name_regex: null
     body_regex: '(?i)\blog(ger)?\.(trace|debug|info|warn|error)\s*\(|console\.(log|info|warn|error)\s*\('

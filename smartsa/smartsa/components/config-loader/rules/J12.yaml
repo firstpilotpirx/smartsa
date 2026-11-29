@@ -1,0 +1,48 @@
+# J12. A repository method name promises a condition its @Query does not hold.
+id: J12
+name: Repository method name contradicts its query
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    The repository method has its own @Query. Read the method name as a
+    Spring Data derived query (find, count, exists or delete, then the
+    conditions after By, and words such as Active, Unused, Expired or Latest).
+    Does the query leave out a condition the name promises, or check it the
+    other way round (a greater-than for Before, an is-null for Redeemed)?
+  violation_if:
+    - the name promises a state, such as Active, Unused, Enabled or Published, and the query has no condition on that state
+    - the name promises a comparison, such as Before, After, Below or Since, and the query compares the other way
+    - the name names a field after By and the query filters on another field
+    - a count or find name holds a state word before By, such as countUnusedBy or findActiveBy, and the where clause checks only the By field
+  not_violation:
+    - every condition of the name is in the query, in any order or form
+    - the query has more conditions than the name, such as a soft-delete filter
+    - the name is generic, such as search or findForReport, and promises no condition
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@Query\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          @Query("select t from Ticket t where t.event.id = :eventId")
+          List<Ticket> findOpenByEvent(@Param("eventId") long eventId);
+        quote: '@Query("select t from Ticket t where t.event.id = :eventId")'
+        reason: The name promises only open tickets, but the query has no condition on the ticket state.
+      - verdict: ok
+        code: |
+          @Query("select t from Ticket t where t.event.id = :eventId and t.state = 'OPEN'")
+          List<Ticket> findOpenByEvent(@Param("eventId") long eventId);
+        quote: null
+        reason: null

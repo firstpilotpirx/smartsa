@@ -1,0 +1,59 @@
+# The change gave the method another meaning, and its name stayed the same.
+#     A change rule: it sees the method before and after the change.
+id: X05
+name: Changed method kept a name that no longer fits
+severity: warning
+scope: change
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Compare the code of this method before and after the change.
+    Does the method now do something its unchanged name no longer says?
+  violation_if:
+    - the method now counts, returns or finds another kind of thing than its name names
+    - a lookup now also creates, saves or deletes, and its name still promises only the lookup
+    - the method now does the opposite or a stronger action than its name (an archive that now deletes, a hide that now removes)
+    - a part of the work its name promises was removed (a validate-and-save that no longer saves)
+  not_violation:
+    - the method was renamed in this change to fit its new behavior
+    - the name still fits the new behavior (a fix of a bug, a faster way to do the same thing)
+    - only the inner details changed (a new log line, a refactor, another helper called)
+    - the method is new in this change
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          BEFORE:
+            Account loadAccount(String login) {
+              return accounts.byLogin(login).orElseThrow();
+            }
+          AFTER:
+            Account loadAccount(String login) {
+              return accounts.byLogin(login).orElseGet(() -> accounts.insert(new Account(login)));
+            }
+        quote: 'return accounts.byLogin(login).orElseGet(() -> accounts.insert(new Account(login)));'
+        reason: The method now creates an account when none exists, but its name still promises only a load.
+      - verdict: ok
+        code: |
+          BEFORE:
+            Account loadAccount(String login) {
+              return accounts.byLogin(login).orElseThrow();
+            }
+          AFTER:
+            Account loadOrCreateAccount(String login) {
+              return accounts.byLogin(login).orElseGet(() -> accounts.insert(new Account(login)));
+            }
+        quote: null
+        reason: null

@@ -14,6 +14,7 @@ mod tests {
     fn gross_total_adds_tax() {
         let total = gross_total(100.0, 0.2);
         println!("gross total computed: {total}");
+        assert!(total.is_finite());
     }
 
     #[test]

@@ -1,0 +1,49 @@
+# 14. A compound name promises several parts and the method does not do every part.
+id: N14
+name: Compound name with a missing part
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    The method name joins several parts with And, Or or To; each part is a promise.
+    Does the method skip a part of its name, or do a part other than the name says?
+  violation_if:
+    - a part named after And is never done, such as saveAndNotify that sends no notification
+    - getOrCreate or loadOrCreate never creates and returns null or throws when nothing is found
+    - convertToX or mapToX returns the input itself, not an X
+    - validateAndCopy returns the same object, not a copy
+  not_violation:
+    - every part of the name is done, also through a call the method makes
+    - a Spring Data repository query method such as findByNameAndAge, whose name is a query, not a promise of actions
+    - a part done only on one branch when the name says Or
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: '[a-z](And|Or|To)[A-Z]'
+    body_regex: null
+    skip_if_regex: '\binterface\b.*Repository'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void saveAndNotify(Ticket ticket) {
+            tickets.save(ticket);
+            log.info("ticket {} saved", ticket.id());
+          }
+        quote: 'void saveAndNotify(Ticket ticket) {'
+        reason: The name promises a notification, but the method only saves and logs.
+      - verdict: ok
+        code: |
+          void saveAndNotify(Ticket ticket) {
+            tickets.save(ticket);
+            notifier.ticketSaved(ticket);
+          }
+        quote: null
+        reason: null

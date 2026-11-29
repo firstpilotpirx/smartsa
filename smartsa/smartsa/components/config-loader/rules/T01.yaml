@@ -1,0 +1,55 @@
+# T01. The test name says one behavior and the test checks another.
+id: T01
+name: Test name says another behavior than it checks
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Read the test method name as a claim about behavior: the action, the
+    condition and the expected outcome. Do the test's setup, call and asserts
+    check that same behavior? Quote the assert or the line that shows the
+    other behavior.
+  violation_if:
+    - the name says the code rejects, fails or throws, and the test asserts a success
+    - the name says something is kept, and the asserts check that it is removed, or the other way round
+    - the name names a condition (above a limit, empty input, a logged-out user) and the test data does not meet it
+    - the name names an outcome (free shipping, a discount, an error) and the asserts check a different outcome
+  not_violation:
+    - the name is short or general, such as worksForValidInput, and the test checks a plausible case of it
+    - the name and the asserts describe the same behavior in other words
+    - the test checks the named behavior and also a few extra details
+    - a test with no assert at all or a disabled test, which other checkers already report
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@(Test|ParameterizedTest)\b'
+    skip_if_regex: '@Disabled|@Ignore'
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          @Test
+          void refusesOrderWithoutAddress() {
+            Order order = new Order(null);
+            desk.place(order);
+            assertEquals(OrderState.PLACED, order.state());
+          }
+        quote: 'assertEquals(OrderState.PLACED, order.state());'
+        reason: The name says an order without an address is refused, but the test asserts that it is placed.
+      - verdict: ok
+        code: |
+          @Test
+          void refusesOrderWithoutAddress() {
+            Order order = new Order(null);
+            assertThrows(MissingAddressException.class, () -> desk.place(order));
+          }
+        quote: null
+        reason: null

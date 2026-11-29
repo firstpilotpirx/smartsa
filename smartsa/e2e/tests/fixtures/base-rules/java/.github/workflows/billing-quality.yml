@@ -1,0 +1,13 @@
+# source: invented
+name: Billing quality
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Integration tests
+        run: ./mvnw -B verify -Pintegration
+      - name: Upload coverage to the dashboard
+        run: ./scripts/upload-coverage.sh
+        continue-on-error: true

@@ -1,0 +1,193 @@
+# kind	rule	file	piece	line	quote
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	getCartTotal	35	carts.save(cart);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	getBasketTotal
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	isCouponValid	52	coupons.save(coupon);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	isVoucherValid
+planted	N01	src/main/java/com/example/shop/order/OrderDesk.java	checkStockLevel	70	mail.send("purchasing@example.test", "Reorder " + sku);
+near	N01	src/main/java/com/example/shop/order/OrderDesk.java	checkPalletLevel
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	isRefundAllowed	91	throw new IllegalStateException("refund window closed for " + order.number());
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	isReturnAllowed
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	hasCreditLeft	107	throw new IllegalStateException("not enough credit on " + account.number());
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	hasBudgetLeft
+planted	N03	src/main/java/com/example/shop/order/OrderDesk.java	canShipTo	124	throw new UnsupportedOperationException("no shipping to " + country);
+near	N03	src/main/java/com/example/shop/order/OrderDesk.java	canDeliverTo
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	createListener	140	public Listener createListener(int port) {
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	createManagementListener
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	saveDraft	162	carts.chargeCard(order);
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	submitOrder
+planted	N04	src/main/java/com/example/shop/order/OrderDesk.java	sendReminder	174	public String sendReminder(Customer customer) {
+near	N04	src/main/java/com/example/shop/order/OrderDesk.java	composeReminder
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	openUpstream	191	long timeoutMillis = props.timeoutSeconds();
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	openDownstream
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	buyersOfDay	207	List<String> customerNames = orders.stream().map(Order::customerId).toList();
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	buyersOfWeek
+planted	N06	src/main/java/com/example/shop/order/OrderDesk.java	grossOfLine	221	double taxRatio = 19;
+near	N06	src/main/java/com/example/shop/order/OrderDesk.java	grossOfRow
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	priceOfCart	239	amount = amount * unitPrice;
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	priceOfBasket
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	contactState	255	result = result.isBlank() ? "missing" : "present";
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	contactAddress
+planted	N12	src/main/java/com/example/shop/order/OrderDesk.java	rebuildIndex	271	time = clock.millis() - time;
+near	N12	src/main/java/com/example/shop/order/OrderDesk.java	rebuildCatalog
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	validateAndCopyQuota	290	return settings;
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	validateAndCopyRates
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	loadOrCreateCart	305	return found.orElse(null);
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	loadOrCreateWallet
+planted	N14	src/main/java/com/example/shop/order/OrderDesk.java	parseAndStoreRate	319	return rate;
+near	N14	src/main/java/com/example/shop/order/OrderDesk.java	parseAndStoreFee
+planted	N13	src/main/java/com/example/shop/coupon/CouponValidator.java	CouponValidator	4	public class CouponValidator {
+near	N13	src/main/java/com/example/shop/coupon/CouponMailer.java	CouponMailer
+planted	N13	src/main/java/com/example/shop/billing/InvoiceMapper.java	InvoiceMapper	4	public class InvoiceMapper {
+near	N13	src/main/java/com/example/shop/billing/InvoiceForwarder.java	InvoiceForwarder
+planted	N13	src/main/java/com/example/shop/shipping/ShipmentRepository.java	ShipmentRepository	6	public class ShipmentRepository {
+near	N13	src/main/java/com/example/shop/shipping/ShippingFeeCalculator.java	ShippingFeeCalculator
+planted	N09	src/main/java/com/example/shop/session/TillSessions.java	TillSessions	18	public void destroySession(Session item) {
+near	N09	src/main/java/com/example/shop/session/KioskSessions.java	KioskSessions
+planted	N09	src/main/java/com/example/shop/session/PickTokens.java	PickTokens	18	public void unlockToken(Token item) {
+near	N09	src/main/java/com/example/shop/session/PackTokens.java	PackTokens
+planted	N09	src/main/java/com/example/shop/session/PriceFeeds.java	PriceFeeds	18	public void closeFeed(Feed item) {
+near	N09	src/main/java/com/example/shop/session/StockFeeds.java	StockFeeds
+planted	N19	src/main/java/com/example/shop/repository/CartController.java	CartController	8	public class CartController {
+near	N19	src/main/java/com/example/shop/web/BasketController.java	BasketController
+planted	N19	src/main/java/com/example/shop/web/PaymentRecord.java	PaymentRecord	8	public class PaymentRecord {
+near	N19	src/main/java/com/example/shop/payment/PaymentEntry.java	PaymentEntry
+planted	N19	src/main/java/com/example/shop/domain/model/SmtpLetterSender.java	SmtpLetterSender	4	public class SmtpLetterSender {
+near	N19	src/main/java/com/example/shop/infrastructure/mail/SmtpNoticeSender.java	SmtpNoticeSender
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	newestSlot	18	* Returns the earliest delivery slot of the parcel.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	latestDropSlot
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	retryPause	34	* Returns the pause in seconds before the given delivery attempt.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	backoffPause
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	parcelByCode	50	* Returns the parcel with the tracking code, or null when no parcel has it.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	parcelByLabel
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	archiveInvoice	32	log.warn("Failed to archive receipt {}", invoiceId, e);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	archiveCreditNote
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	mergedInvoice	49	throw new NoSuchElementException("No customer found with number " + number);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	mergedQuote
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	settleInvoice	66	log.info("Customer {} paid invoice {}", invoiceId, customerId);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	settleBill
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	invoiceForPrint	81	throw new IllegalArgumentException("no invoice " + id);
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	invoiceForMail
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	voidInvoice	99	return ResponseEntity.ok(result.error());
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	cancelInvoice
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	renameInvoice	116	return new ResponseEntity<>("title is empty", HttpStatus.INTERNAL_SERVER_ERROR);
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	retitleQuote
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	bundlePrice	31	return first.price().add(second.price()).add(second.price());
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	comboPrice
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	shippingLabel	42	return delivery.formatted();
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	returnLabel
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	copyContact	59	target.setCity(target.city());
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	cloneContact
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	bindCustomer	73	Objects.requireNonNull("customer id is required", customerId);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	bindSupplier
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	backupCatalog	85	Files.copy(backupPath, catalogPath, StandardCopyOption.REPLACE_EXISTING);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	backupPricelist
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	leadTime	95	return Duration.between(shipped, ordered);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	packingTime
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	tariffTable	36	return null;
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	feeTable
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	reserveSeat	57	return false;
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	reserveDesk
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	openOrders	76	return List.of();
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	floorNumber
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	uploadFits	8	return usedBytes + fileBytes <= quotaKb;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	attachmentFits
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	routeKm	18	double distanceKm = highwayKm + approachMeters;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	tripKm
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	discountedCents	30	return priceCents - couponEuros;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	reducedCents
+planted	U03	src/main/java/com/example/shop/money/TicketPrice.java	TicketPrice	9	private final double price;
+near	U03	src/main/java/com/example/shop/money/ParcelTariff.java	ParcelTariff
+planted	U03	src/main/java/com/example/shop/money/GiftCardAccount.java	GiftCardAccount	9	private float balance;
+near	U03	src/main/java/com/example/shop/money/StoreRating.java	StoreRating
+planted	U03	src/main/java/com/example/shop/money/LateFeeNotice.java	LateFeeNotice	7	private final Double feeAmount;
+near	U03	src/main/java/com/example/shop/money/CardFeePolicy.java	CardFeePolicy
+planted	S01	src/main/java/com/example/shop/security/SecurityDesk.java	enrolMember	58	log.info("new member signup {}", form);
+near	S01	src/main/java/com/example/shop/security/SecurityDesk.java	enrolPartner
+planted	S01	src/main/java/com/example/shop/security/SecurityDesk.java	rotateApiKey	74	throw new IllegalStateException("key " + oldKey + " is still in use");
+near	S01	src/main/java/com/example/shop/security/SecurityDesk.java	rotateWebhookKey
+planted	S01	src/main/java/com/example/shop/security/SecurityDesk.java	admitVisitor	91	throw new AccessDeniedException("visitor pass rejected: " + pass);
+near	S01	src/main/java/com/example/shop/security/SecurityDesk.java	admitCourier
+planted	S03	src/main/java/com/example/shop/security/SecurityDesk.java	dropAddress	110	addresses.deleteById(addressId);
+near	S03	src/main/java/com/example/shop/security/SecurityDesk.java	dropCard
+planted	S03	src/main/java/com/example/shop/security/SecurityDesk.java	relabelParcel	126	parcels.save(parcel);
+near	S03	src/main/java/com/example/shop/security/SecurityDesk.java	relabelPallet
+planted	S03	src/main/java/com/example/shop/security/SecurityDesk.java	updateReview	145	reviews.updateText(reviewId, text);
+near	S03	src/main/java/com/example/shop/security/SecurityDesk.java	editComment
+planted	S10	src/main/java/com/example/shop/security/SecurityDesk.java	usernameAuthStep	162	return LoginStep.error("This user does not exist");
+near	S10	src/main/java/com/example/shop/security/SecurityDesk.java	emailAuthStep
+planted	S10	src/main/java/com/example/shop/security/SecurityDesk.java	signInShopper	178	return SignInResult.failed("No account uses this email");
+near	S10	src/main/java/com/example/shop/security/SecurityDesk.java	signInClerk
+planted	S10	src/main/java/com/example/shop/security/SecurityDesk.java	passwordResetRequest	199	return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+near	S10	src/main/java/com/example/shop/security/SecurityDesk.java	passwordResetMail
+planted	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	confirmBooking	50	events.publishEvent(new BookingConfirmed(booking.id()));
+near	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	confirmRental
+planted	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	finishImport	63	run.markCompleted();
+near	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	finishExport
+planted	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	pauseSubscription	80	queue.sendPaused(sub.id());
+near	P08	src/main/java/com/example/shop/ordering/DispatchDesk.java	resumeSubscription
+planted	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	priceLines	97	products.add(productRepository.findById(productId).orElseThrow());
+near	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	stockLines
+planted	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	courierRates	113	rates.add(ratesClient.quote(parcel.weightGrams()));
+near	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	courierQuotes
+planted	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	orderLineCounts	131	orders.forEach(order -> counts.put(order.getId(), order.getLines().size()));
+near	P03	src/main/java/com/example/shop/ordering/DispatchDesk.java	lineCountsFetched
+planted	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	findActiveByCode	16	+ "where v.code = :code")
+near	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	findActiveByLabel
+planted	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	findExpiredBefore	26	+ "where v.expiresAt > :moment")
+near	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	findIssuedBefore
+planted	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	countUnusedByCampaign	36	+ "where v.campaignId = :campaignId")
+near	J12	src/main/java/com/example/shop/spring/VoucherRepository.java	countRedeemedByCampaign
+planted	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	clearPoints	21	@GetMapping("/members/{memberId}/points/reset")
+near	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	clearBadges
+planted	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	awardBonus	37	@Transactional(readOnly = true)
+near	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	grantBonus
+planted	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	memberSummary	53	@PutMapping("/members/{memberId}/summary")
+near	J13	src/main/java/com/example/shop/spring/LoyaltyController.java	memberHistory
+planted	J16	src/main/java/com/example/shop/settings/PaymentGatewaySettings.java	PaymentGatewaySettings	10	@Value("${payment.gateway.url:http://localhost:8080}")
+near	J16	src/main/java/com/example/shop/settings/RefundGatewaySettings.java	RefundGatewaySettings
+planted	J16	src/main/java/com/example/shop/settings/MailRelaySettings.java	MailRelaySettings	13	@Value("${mail.relay.password:changeme}")
+near	J16	src/main/java/com/example/shop/settings/MailFormatSettings.java	MailFormatSettings
+planted	J16	src/main/java/com/example/shop/settings/ArchiveBucketSettings.java	ArchiveBucketSettings	10	@Value("${archive.bucket.name:test-bucket}")
+near	J16	src/main/java/com/example/shop/settings/ArchivePageSettings.java	ArchivePageSettings
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	creditsPurchasePoints	19	assertNotNull(wallet);	src/main/java/com/example/shop/rewards/RewardWallet.java	earnForPurchase
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	purchaseCreditsTwoPointsPerEuro			src/main/java/com/example/shop/rewards/RewardWallet.java	earnForPurchase
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	labelsGoldTier	36	assertEquals("gold", rates.tierFor(1200));	src/main/java/com/example/shop/rewards/RewardWallet.java	tierLabel
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	goldTierLabelShown			src/main/java/com/example/shop/rewards/RewardWallet.java	tierLabel
+planted	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	voucherRedeemLowersBalance	53	assertEquals(300, cost);	src/main/java/com/example/shop/rewards/RewardWallet.java	redeemVoucher
+near	T17	src/test/java/com/example/shop/rewards/RewardWalletTest.java	redeemingSpendsPoints			src/main/java/com/example/shop/rewards/RewardWallet.java	redeemVoucher
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	rejectsEmptyCouponCode	18	assertEquals(10, cart.discountPercent());
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	rejectsBlankCouponCode
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	keepsItemsAfterLogout	34	assertEquals(0, cart.itemCount());
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	clearsItemsOnLogout
+planted	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	appliesFreeShippingAboveLimit	50	assertEquals(499, rules.shippingCents(basketCents));
+near	T01	src/test/java/com/example/shop/cart/CartRulesTest.java	chargesShippingBelowLimit
+planted	K14	.github/workflows/storefront-tests.yml	Storefront tests	10	run: ./mvnw -B -DskipTests package
+near	K14	.github/workflows/storefront-checks.yml	Storefront checks
+planted	K14	.github/workflows/billing-verify.yml	Billing verify	11	continue-on-error: true
+near	K14	.github/workflows/billing-quality.yml	Billing quality
+planted	K14	.github/workflows/catalog-deploy.yml	Catalog deploy	10	run: ./scripts/deploy.sh production
+near	K14	.github/workflows/catalog-release.yml	Catalog release
+planted	K01	coupon-api/src/main/resources/application.yml	coupon-api	7	timeout-seconds: 30000
+near	K01	voucher-api/src/main/resources/application.yml	voucher-api
+planted	K01	mailer-worker/src/main/resources/application.yaml	mailer-worker	7	max-size-mb: 10485760
+near	K01	notice-worker/src/main/resources/application.yaml	notice-worker
+planted	K01	search-api/src/main/resources/application-prod.yml	search-api	7	cache-ttl-minutes: 86400
+near	K01	index-api/src/main/resources/application-prod.yml	index-api
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	settleOrder	15	order.setStatus(OrderStatus.PAID);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	closeOrder
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	debitWallet	31	account.setBalance(account.getBalance() - cents);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	chargeWallet
+planted	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	blockCustomer	44	customer.setState(CustomerState.BLOCKED);
+near	DD04	src/main/java/com/example/shop/ddd/AccountDesk.java	suspendCustomer
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	recalculateBasket	26	basket.setTotalCents(total);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	refreshBasket
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	markOrderReady	41	order.setStatus(OrderStatus.READY);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	prepareOrder
+planted	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	applyLoyaltyDiscount	58	invoice.setNetCents(net);
+near	DD01	src/main/java/com/example/shop/ddd/OrderTotalsService.java	discountInvoice
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	moveTenant	18	tenant.setTown(town);
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	renameTenantTown
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	shipParcel	37	shipment.setStatus(ShipmentStatus.SHIPPED);
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	dispatchParcel
+planted	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	restockShelf	56	shelf.setQuantity(shelf.getQuantity() - taken);
+near	DD03	src/main/java/com/example/shop/ddd/ShipmentDesk.java	takeFromShelf

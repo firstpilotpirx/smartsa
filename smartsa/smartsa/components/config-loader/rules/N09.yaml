@@ -1,0 +1,51 @@
+# 9. The class pairs an operation with an opposite that does not match it.
+id: N09
+name: Operation paired with a wrong opposite
+severity: error
+scope: class
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Find the methods of the class that start something and the methods that end or undo it
+    (open, begin, start, lock, acquire, add, create, push, attach, connect, enable, show, load).
+    Is an operation paired with an opposite whose name does not match it, so a reader looks
+    for the usual opposite and does not find it?
+  violation_if:
+    - open is paired with destroy, delete or end instead of close
+    - begin with stop instead of end, start with finish instead of stop
+    - lock with release or unblock, acquire with unlock instead of release
+    - connect with close or stop instead of disconnect; attach with remove instead of detach
+  not_violation:
+    - every operation has its usual opposite, as open and close, begin and end, start and stop, lock and unlock, acquire and release, add and remove, create and destroy or delete, push and pop, attach and detach, connect and disconnect, enable and disable, show and hide, load and unload
+    - an operation has no opposite at all in the class
+    - a word that only looks like a pair word, such as openness or startDate
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\b(open|begin|start|lock|acquire|add|create|push|attach|connect|enable|show|load)[A-Z]?\w*\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          public class Valves {
+            public void beginFlow(Valve valve) { valve.setOpen(true); }
+            public void stopFlow(Valve valve) { valve.setOpen(false); }
+          }
+        quote: 'public void stopFlow(Valve valve) { valve.setOpen(false); }'
+        reason: begin is paired with stop; its usual opposite is end.
+      - verdict: ok
+        code: |
+          public class Valves {
+            public void beginFlow(Valve valve) { valve.setOpen(true); }
+            public void endFlow(Valve valve) { valve.setOpen(false); }
+          }
+        quote: null
+        reason: null

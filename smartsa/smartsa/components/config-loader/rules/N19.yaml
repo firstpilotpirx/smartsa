@@ -1,0 +1,51 @@
+# 19. The class role does not fit the name of its package.
+id: N19
+name: Class role does not fit its package
+severity: error
+scope: class
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    Read the package line of the file, then the class name and what the class does.
+    Does the role of the class not fit its package, so a reader would look for it elsewhere?
+  violation_if:
+    - a web controller sits in a repository, persistence or domain package
+    - a JPA entity or a data record sits in a web or controller package
+    - an adapter to an outside system (mail, HTTP, a queue, a database driver) sits in a domain or model package
+    - a class of one business area sits in the package of another area, such as an email sender in billing.tax
+  not_violation:
+    - the class role fits its package, such as a controller in web or a tax calculator in billing.tax
+    - a package with a neutral name, such as the root package of a small module, or common
+    - a test class in the package of the class it tests
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          package com.acme.billing.tax;
+
+          public class EmailSender {
+            public void send(String to, String text) { smtp.deliver(to, text); }
+          }
+        quote: 'public class EmailSender {'
+        reason: An email sender is not tax work; it sits in the tax package of billing.
+      - verdict: ok
+        code: |
+          package com.acme.billing.tax;
+
+          public class TaxCalculator {
+            public long taxOf(long netCents) { return netCents * 19 / 100; }
+          }
+        quote: null
+        reason: null

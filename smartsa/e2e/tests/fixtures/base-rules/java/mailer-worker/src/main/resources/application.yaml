@@ -1,0 +1,9 @@
+# source: invented
+spring:
+  application:
+    name: mailer-worker
+mailer:
+  attachment:
+    max-size-mb: 10485760
+  retry:
+    attempts: 3

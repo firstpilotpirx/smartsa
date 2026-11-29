@@ -1,0 +1,58 @@
+# L06. The exception type or the HTTP status names another cause than the real one.
+id: L06
+name: Exception type or HTTP status names another cause
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+report_unchanged_lines: false
+pair: null
+prompt:
+  question: >
+    For each exception the method throws and each HTTP status it returns,
+    find the real cause in the code: the condition that leads there.
+    Does the exception type or the status name another cause than that one?
+  violation_if:
+    - an exception for a bad argument or a bad state is thrown when a record is simply not found
+    - a not-found exception or status is used when the record exists but the caller may not see it, or the input is invalid
+    - a success status such as 200 OK is returned with an error in the body
+    - a server error status such as 500 is returned for invalid client input
+    - a client error status such as 400 is returned for a failure of the server or of a remote system
+  not_violation:
+    - the exception type or status matches the cause, such as a not-found exception for a missing record or 400 for invalid input
+    - a general exception that wraps a caught cause and passes it on
+    - the cause cannot be seen from the method's code, such as a 400 status for a request that a called service rejected for a reason the code does not show
+    - do not assume a record is missing unless the code checks for a missing record
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\bthrow\s+new\b|ResponseEntity|HttpStatus'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          ResponseEntity<String> bookSeat(long seatId) {
+            if (seats.isTaken(seatId)) {
+              return ResponseEntity.status(HttpStatus.NOT_FOUND).body("seat is taken");
+            }
+            seats.book(seatId);
+            return ResponseEntity.ok("booked");
+          }
+        quote: 'return ResponseEntity.status(HttpStatus.NOT_FOUND).body("seat is taken");'
+        reason: The seat exists and is taken, so the cause is a conflict, but the status says the seat is not found.
+      - verdict: ok
+        code: |
+          ResponseEntity<String> bookSeat(long seatId) {
+            if (seats.isTaken(seatId)) {
+              return ResponseEntity.status(HttpStatus.CONFLICT).body("seat is taken");
+            }
+            seats.book(seatId);
+            return ResponseEntity.ok("booked");
+          }
+        quote: null
+        reason: null

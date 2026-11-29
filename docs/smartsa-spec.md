@@ -6,8 +6,8 @@ Project name: **Smart Static Analyzer**; short name and command: `smartsa`. The 
 
 Related files:
 
-- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 15 start rules.
-- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 15 built-in start rules, one rule file each, and the built-in prompt, change prompt and pair prompt templates.
+- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 35 base rules and names the chosen model.
+- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 35 built-in base rules, one rule file each, and the built-in prompt, change prompt and pair prompt templates.
 - [rule-catalog.md](rule-catalog.md) — the catalog of candidate rules (short statements, not ready prompts).
 
 ## 1. Goal
@@ -20,13 +20,14 @@ A local reasoning model of about 30B parameters (3B active) does the check.
 
 1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request. A two-file rule (`pair: tested_code`) gets two pieces in one call: the test and the method it tests. Code finds the tested method, never the model (the owner's decision, 2026-11-29).
 2. **Everything in English**: the prompt template, the rule texts, the examples, the model's answers.
-3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`, `change_prompt_template` and `pair_prompt_template`. Each rule lives in its own rule file. The 15 start rules and the three prompt templates are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
+3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`, `change_prompt_template` and `pair_prompt_template`. Each rule lives in its own rule file. The 35 base rules and the three prompt templates are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
 4. **Every rule has the same set of fields.** An unused field is `null`.
 5. **Regular expressions on the name and on the text of the piece decide whether a rule applies.** The rule format has no AST queries.
 6. **Language differences go into `language_sets`**: the meaning of a rule is written once; the regexes, paths and examples are given per set of languages. Within one rule, a language belongs to one set only.
 7. **No external reference.** Glossary, invariants and project conventions are written straight into the rule text.
 8. **No `confidence` field.** A rule's reliability is not stored in its description.
-9. **Start with the 15 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the two-file rule T17, the 3 config rules K06, K09, K14 and the change rule X01; the rest are added later.
+9. **Start with the 35 Java base rules** agreed on the board [Базовый набор правил](discussions/2026-11-29-java-base-rules/board.yaml) (2026-11-29): each holds only what deterministic linters (SonarQube, PMD, SpotBugs, Error Prone, Checkstyle) miss. Naming N01, N03, N04, N06, N12, N14, N13, N09, N19; docs D01; messages L05, L06; calls C06, C01; errors E03; units U02, U03; security S01, S03, S10; order P08, P03; Spring and JPA J12, J13, J16; tests T17 (two-file), T01; change X01, X05, X08; config K14, K01; DDD DD04, DD01, DD03. The broad rules N04, N13, C01, P03, X05, S03, DD01, DD03 and X01 are warnings. N01, D01, L05, C01, C06, U02, S01, S03, T17 and X01 keep their Go, Rust, Python and TypeScript sets; the other rules are Java only. The former start rules L01 (merged into L05), T02 (merged into T17), K06 and K09 (covered by Maven Enforcer, cargo-deny, hadolint and Sonar) are removed.
+10. **The chosen model is `qwen3-30b-a3b-thinking-2507-mlx` in LM Studio** (`http://127.0.0.1:1234/v1`, 2026-11-29): slow, about 68 s per call, but it finds the most violations. The 14B coder and 7B models are kept for comparison only. [smartsa.example.yaml](smartsa.example.yaml) names it.
 
 ## 3. Config format
 
@@ -95,7 +96,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S, T, K and X; a team picks other letters |
+| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, E, U, S, P, J, T, X, K and DD; a team picks other letters |
 | `name` | string | Short name; goes into the prompt and the finding |
 | `severity` | `error`, `warning`, `hint` | How important a finding is |
 | `scope` | `method`, `class`, `file`, `diff`, `change`, `class_change`, `package` | Which piece of code the model gets; `change` is a changed method with its text before the change and the commit messages; `class_change` is the same for a changed outermost class; `package` is one piece per folder and code language with a changed, added, deleted or renamed file: per file, its name, then the declaration line of each outermost class and function |
@@ -162,29 +163,29 @@ These items came up as ideas. Each needs a decision before or during the impleme
 
 ## 6. Postponed
 
-- **More diff rules** (group X of the catalog). X01 is built in with `scope: change`; the other X rules wait.
+- **More diff rules** (group X of the catalog). X01, X05 and X08 are built in with `scope: change`; the other X rules wait.
 - **More kinds of two-file rules**: comparing config profiles, the second half of a paired operation (open and close, encode and decode). A test and the method it tests are done (`pair: tested_code`, T17); the field leaves room for these kinds.
 - **Several violations in one piece.** The answer holds one violation now; `scope: class` and `file` will need a list.
-- **More config rules** (group K of the catalog). The start config rules K06, K09 and K14 are built in; the others, a secret in any config (K03) and checks across two config files among them, wait.
+- **More config rules** (group K of the catalog). The config rules K14 and K01 are built in; the others, a secret in any config (K03) and checks across two config files among them, wait.
 
 ## 7. Known difficulties
 
-- **`callee_signatures`.** To add the signatures of called methods, the linter must find their declarations, which means reading imports and types. Of the 15 start rules, only one needs it (C01). An allowed simplification for the first version: look for declarations only in the same file and in the files of the diff.
+- **`callee_signatures`.** To add the signatures of called methods, the linter must find their declarations, which means reading imports and types. Of the 35 base rules, only one needs it (C01). An allowed simplification for the first version: look for declarations only in the same file and in the files of the diff.
 - **Number of calls.** 20 changed methods and 14 rules give up to 280 requests. The main savings are the applicability regexes and the cache.
 - **Examples in another language.** In shared sets the examples are written in Java, although the set includes other languages. How much this lowers the quality on a small model is not checked.
 
 ## 8. Open questions
 
 1. Which language is the linter itself written in?
-2. What runs the model (Ollama, llama.cpp, other), and which model exactly?
+2. ~~What runs the model, and which model exactly?~~ Settled by decision 10: LM Studio with `qwen3-30b-a3b-thinking-2507-mlx`.
 3. Where does the linter run: pre-commit, CI, by hand from a terminal?
 4. In what form are the findings reported: text in the terminal, JSON, SARIF, PR comments?
 5. Does `severity: error` block a commit or a build?
-6. Which `scope` values does the first version support? The 10 code start rules use `method`, the 3 config rules `file`, X01 `change`.
+6. Which `scope` values does the first version support? The base rules use `method`, `class`, `file` (K14, K01) and `change` (X01, X05, X08).
 
 ## 9. State now
 
-- The config format is agreed; the 15 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
+- The config format is agreed; the 35 base rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
 - The example is checked for form only: the YAML parses, the fields are uniform, the regexes compile, the example quotes are in their code.
 - No rule has run on a model yet. Rule texts and the `not_violation` bounds will need tuning after the first runs.
 

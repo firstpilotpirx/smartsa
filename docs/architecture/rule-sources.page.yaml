@@ -48,4 +48,4 @@ blocks:
           - ["A rule path that does not exist", "error, exit 2, naming the path and its layer"]
           - ["Rule bodies under rules in smartsa.yaml, the old form", "error, exit 2, with a hint to move them to rule files"]
           - ["No rule is on", "the run goes on with no pair, writes a note on stderr, exits 0"]
-          - ["The project's id prefix", "any capital letters not used by the built-in groups N, D, L, C, U, S, T; P for project is the example"]
+          - ["The project's id prefix", "any capital letters not used by the built-in groups C, D, DD, E, J, K, L, N, P, S, T, U, X; Q is the example"]

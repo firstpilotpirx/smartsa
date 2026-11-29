@@ -1,13 +1,10 @@
 package inventory
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 )
-
-const maxBatch = 500
 
 type StockService struct {
 	stock *StockRepository
@@ -45,22 +42,6 @@ func FreePlaces(shelf *Shelf) int {
 		return 0
 	}
 	return free
-}
-
-func (s *StockService) RestockShelf(shelf *Shelf, units int) error {
-	if units <= maxBatch {
-		return fmt.Errorf("units must not exceed %d", maxBatch)
-	}
-	shelf.Add(units)
-	return nil
-}
-
-func (s *StockService) WithdrawUnits(shelf *Shelf, units int) error {
-	if units > shelf.Units() {
-		return errors.New("units must not exceed the units on the shelf")
-	}
-	shelf.Remove(units)
-	return nil
 }
 
 func (s *StockService) MoveShelf(shelfID, aisleID string) (*Shelf, error) {

@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: parcel-api
+  servlet:
+    multipart:
+      max-file-size: 10MB
+server:
+  port: 8080
+parcel:
+  label:
+    max-upload-size-mb: 52428800
+    retention-days: 30

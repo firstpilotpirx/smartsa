@@ -1,0 +1,19 @@
+# kind	rule	file	piece	line	quote
+planted	X01	src/main/java/com/example/shop/change/ReceiptBook.java	shippingCharge	11	if (weightGrams >= 500) {
+planted	X01	src/main/java/com/example/shop/change/ReceiptBook.java	loyaltyPoints	19	return paidCents / 50;
+planted	X01	src/main/java/com/example/shop/change/ReceiptBook.java	refundLimit	24	long limit = paidCents + feeCents;
+near	X01	src/main/java/com/example/shop/change/ReceiptBook.java	roundDiscount
+near	X01	src/main/java/com/example/shop/change/ReceiptBook.java	receiptHeader
+near	X01	src/main/java/com/example/shop/change/ReceiptBook.java	paidLineTotal
+planted	X05	src/main/java/com/example/shop/change/MemberDirectory.java	countEntries	16	return entries.stream().map(Entry::group).distinct().count();
+planted	X05	src/main/java/com/example/shop/change/MemberDirectory.java	findMember	21	Member member = store.byEmail(email).orElseGet(() -> store.saveMember(new Member(email)));
+planted	X05	src/main/java/com/example/shop/change/MemberDirectory.java	archiveCard	27	store.removeCard(cardId);
+near	X05	src/main/java/com/example/shop/change/MemberDirectory.java	countOrderGroups
+near	X05	src/main/java/com/example/shop/change/MemberDirectory.java	findOrCreateGuest
+near	X05	src/main/java/com/example/shop/change/MemberDirectory.java	deleteCard
+planted	X08	src/main/java/com/example/shop/change/TransferGate.java	approveRefund	15	refunds.approve(refundId);
+planted	X08	src/main/java/com/example/shop/change/TransferGate.java	parseAmount	20	return new BigDecimal(text.trim());
+planted	X08	src/main/java/com/example/shop/change/TransferGate.java	sameWeight	25	return Math.abs(expectedKg - actualKg) < 1.0;
+near	X08	src/main/java/com/example/shop/change/TransferGate.java	closeTicket
+near	X08	src/main/java/com/example/shop/change/TransferGate.java	importRow
+near	X08	src/main/java/com/example/shop/change/TransferGate.java	matchesTotal

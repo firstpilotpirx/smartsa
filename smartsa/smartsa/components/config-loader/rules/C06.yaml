@@ -12,18 +12,41 @@ report_unchanged_lines: false
 pair: null
 prompt:
   question: >
-    Does the method contain two similar lines or two similar blocks
-    where the second one still uses a name from the first one,
-    although by meaning it should use a different name?
+    Does the method use a wrong variable? Look for a line copied from a
+    neighbour line that still uses a name of the old line, and for a check of
+    one variable followed by the use of another one.
   violation_if:
-    - a line for one coordinate, side or field uses the value of another one
+    - in a sum, a list or a row of similar calls, one item repeats a variable where by meaning the next one belongs, and that next one stays unused
+    - a field-by-field copy reads one field from the target instead of the source
+    - a null or empty check guards one variable, and the guarded block then uses another one
     - in parallel blocks for different objects, one block accesses the object of the neighbouring block
-    - the same expression is assigned to two variables with different meanings
   not_violation:
     - the repetition is intentional and explained by a comment
     - the lines are similar, but all names in them are consistent
+    - the used variable is the checked one, or it is checked or known to be set elsewhere in the method
 language_sets:
-  - languages: [java, typescript, python]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          int crateWeight(Box a, Box b, Box c) {
+            return a.weight() + b.weight() + b.weight();
+          }
+        quote: 'return a.weight() + b.weight() + b.weight();'
+        reason: The third box is never used; the copied term still takes the weight of box b.
+      - verdict: ok
+        code: |
+          int crateWeight(Box a, Box b, Box c) {
+            return a.weight() + b.weight() + c.weight();
+          }
+        quote: null
+        reason: null
+  - languages: [typescript, python]
     paths: null
     name_regex: null
     body_regex: null

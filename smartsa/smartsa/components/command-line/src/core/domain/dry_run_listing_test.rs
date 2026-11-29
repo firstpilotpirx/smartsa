@@ -141,7 +141,7 @@ fn the_pair_line_follows_the_pair() {
     let listing = DryRunListing::new(
         "x".into(),
         &pieces,
-        &[two_file_pair(0, Pairing::Found(tested))],
+        &[two_file_pair(0, Pairing::Found(Box::new(tested)))],
     );
     assert_eq!(
         listing.files[0].pairs[0].pairing,

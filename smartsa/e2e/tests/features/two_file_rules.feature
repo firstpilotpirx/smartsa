@@ -1,4 +1,4 @@
-@e2e
+@two_file_rules @e2e
 Feature: Two-file rules
   A two-file rule gets a test method and the method it tests. The pair is found by file name
   conventions and called names, never by the model. The model is a stub OpenAI-compatible server

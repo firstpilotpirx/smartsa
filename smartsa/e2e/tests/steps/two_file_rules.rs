@@ -84,6 +84,12 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// Writes the samples whose paths `keep` accepts into the scenario folder.
+fn is_go(name: &str) -> bool {
+    Path::new(name)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("go"))
+}
+
 fn write_samples(world: &E2eWorld, keep: fn(&str) -> bool) {
     let root = Path::new(SAMPLES);
     let mut files = Vec::new();
@@ -123,8 +129,10 @@ fn assert_paired(world: &E2eWorld, expected: &Expected) {
         .find(|(_, line)| {
             line.contains(&format!(" {} ", expected.test_name)) && line.contains(RULE_ID)
         })
-        .map(|(at, _)| at)
-        .unwrap_or_else(|| panic!("no line of the test {}:\n{all}", expected.test_name));
+        .map_or_else(
+            || panic!("no line of the test {}:\n{all}", expected.test_name),
+            |(at, _)| at,
+        );
     let pair_line = lines.get(test_at + 1).copied().unwrap_or_default().trim();
     let wanted = format!(
         "↳ pair {}  {}  {}",
@@ -159,19 +167,22 @@ fn two_file_rule(world: &mut E2eWorld) {
 #[given("a git repository whose last commit changes only a Go test file")]
 fn changed_go_test(world: &mut E2eWorld) {
     init_repo(world);
-    write_samples(world, |name| name.ends_with(".go"));
+    write_samples(world, is_go);
     commit(world, "add the Go samples");
     let test = EXPECTED[GO].test_file;
-    let text = fs::read_to_string(world.path().join(test)).expect("read the Go test");
-    assert!(text.contains("t.Log(\"ok\")"), "the Go test logs no ok");
-    world.write_file(test, &text.replacen("t.Log(\"ok\")", "t.Log(\"done\")", 1));
+    let source = fs::read_to_string(world.path().join(test)).expect("read the Go test");
+    assert!(source.contains("t.Log(\"ok\")"), "the Go test logs no ok");
+    world.write_file(
+        test,
+        &source.replacen("t.Log(\"ok\")", "t.Log(\"done\")", 1),
+    );
     commit(world, "change the Go test");
 }
 
 #[given("a git repository with a Go test file and no Go file of the same name")]
 fn orphan_go_test(world: &mut E2eWorld) {
     init_repo(world);
-    write_samples(world, |name| name.ends_with(".go"));
+    write_samples(world, is_go);
     world.write_file(ORPHAN_FILE, ORPHAN_TEXT);
     commit(world, "add the Go samples and a test with no source");
 }

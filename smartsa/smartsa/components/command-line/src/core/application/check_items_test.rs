@@ -91,14 +91,14 @@ fn paired(pairing: Pairing) -> Pair {
 fn a_pair_with_no_pair_piece_is_left_out() {
     let missing = paired(Pairing::Missing(NoPair::NoPairFile));
 
-    assert!(check_items(&[piece("java")], &[missing], &[rule()]).is_empty());
+    assert_eq!(check_items(&[piece("java")], &[missing], &[rule()]), vec![]);
 }
 
 #[test]
 fn the_pair_piece_is_in_the_item() {
     let mut tested = piece("java");
     tested.path = "src/B.java".into();
-    let found = paired(Pairing::Found(tested.clone()));
+    let found = paired(Pairing::Found(Box::new(tested.clone())));
 
     let items = check_items(&[piece("java")], &[found], &[rule()]);
 
@@ -118,7 +118,7 @@ fn a_pair_with_no_pair_piece_gets_a_skip_note() {
     let pairs = [
         pair(),
         paired(Pairing::Missing(NoPair::NoTestedMethod)),
-        paired(Pairing::Found(piece("java"))),
+        paired(Pairing::Found(Box::new(piece("java")))),
     ];
 
     assert_eq!(

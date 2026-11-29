@@ -27,7 +27,7 @@ pub fn check_items(pieces: &[Piece], pairs: &[Pair], rules: &[RuleFilter]) -> Ve
                 rule: rule.clone(),
                 examples,
                 pair: match &pair.pairing {
-                    Some(Pairing::Found(found)) => Some(found.clone()),
+                    Some(Pairing::Found(found)) => Some((**found).clone()),
                     _ => None,
                 },
             })

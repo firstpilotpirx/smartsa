@@ -25,9 +25,7 @@ fn null_fields_read_as_absent() {
 }
 
 fn piece_of(text: &str) -> Option<u32> {
-    read_answer(text)
-        .map(|answer| answer.piece)
-        .unwrap_or(Some(0))
+    read_answer(text).map_or(Some(0), |answer| answer.piece)
 }
 
 #[test]

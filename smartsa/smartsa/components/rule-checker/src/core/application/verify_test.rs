@@ -109,12 +109,12 @@ fn in_piece(piece: Option<u32>, line: u32, quote: &str) -> Answer {
     }
 }
 
-fn place(path: &str, line: u32, name: &str) -> Option<PairPlace> {
-    Some(PairPlace {
+fn place(path: &str, line: u32, name: &str) -> PairPlace {
+    PairPlace {
         path: path.to_owned(),
         line,
         name: name.to_owned(),
-    })
+    }
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn a_quote_from_the_tested_method() {
             "billing/invoice.go".to_owned(),
             23,
             5,
-            place("billing/invoice_test.go", 12, "TestTotalAddsTax")
+            Some(place("billing/invoice_test.go", 12, "TestTotalAddsTax"))
         ))
     );
 }
@@ -147,7 +147,7 @@ fn no_piece_field_reads_as_the_test() {
         Some((
             "billing/invoice_test.go".to_owned(),
             14,
-            place("billing/invoice.go", 22, "Total")
+            Some(place("billing/invoice.go", 22, "Total"))
         ))
     );
 }

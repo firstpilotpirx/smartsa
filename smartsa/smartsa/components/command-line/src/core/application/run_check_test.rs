@@ -793,7 +793,7 @@ fn a_verbose_run_notes_a_test_with_no_pair_and_asks_nothing() {
         outcome.notes,
         ["T17 skipped src/a.go:3 TestTotal: no pair file"]
     );
-    assert!(checking.seen().is_empty());
+    assert_eq!(checking.seen(), vec![]);
 }
 
 #[test]

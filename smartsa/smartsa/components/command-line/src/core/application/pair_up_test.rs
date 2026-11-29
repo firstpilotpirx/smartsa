@@ -116,7 +116,7 @@ fn a_changed_pair_file_comes_first_and_gives_the_tested_method() {
     );
     assert_eq!(
         paired[0].pairing,
-        Some(Pairing::Found(piece("a/a.go", "A")))
+        Some(Pairing::Found(Box::new(piece("a/a.go", "A"))))
     );
 }
 

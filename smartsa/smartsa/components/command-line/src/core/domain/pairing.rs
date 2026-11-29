@@ -4,7 +4,7 @@ use super::piece::Piece;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pairing {
     /// The pair piece: the tested method of the pair file.
-    Found(Piece),
+    Found(Box<Piece>),
     /// No pair piece, and why: the pair is not checked.
     Missing(NoPair),
 }

@@ -53,20 +53,19 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
     );
 }
 
-fn template_of(key: &str) -> Value {
+fn template_of(key: &str) -> Option<Value> {
     leaves()
-        .unwrap()
+        .ok()?
         .into_iter()
         .find(|(k, _, _)| k == key)
         .map(|(_, value, _)| value)
-        .unwrap()
 }
 
 #[test]
 fn the_prompt_template_is_the_built_in_text() {
     assert_eq!(
         template_of("prompt_template"),
-        s(include_str!("../rules/prompt_template.txt"))
+        Some(s(include_str!("../rules/prompt_template.txt")))
     );
 }
 
@@ -74,7 +73,7 @@ fn the_prompt_template_is_the_built_in_text() {
 fn the_pair_prompt_template_is_the_built_in_text() {
     assert_eq!(
         template_of("pair_prompt_template"),
-        s(include_str!("../rules/pair_prompt_template.txt"))
+        Some(s(include_str!("../rules/pair_prompt_template.txt")))
     );
 }
 
@@ -82,7 +81,7 @@ fn the_pair_prompt_template_is_the_built_in_text() {
 fn the_change_prompt_template_is_the_built_in_text() {
     assert_eq!(
         template_of("change_prompt_template"),
-        s(include_str!("../rules/change_prompt_template.txt"))
+        Some(s(include_str!("../rules/change_prompt_template.txt")))
     );
 }
 

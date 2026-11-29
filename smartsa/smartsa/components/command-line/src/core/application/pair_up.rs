@@ -71,7 +71,9 @@ fn pairing_of(
     };
     cutting
         .tested_piece(piece, &file)
-        .map_or(Pairing::Missing(NoPair::NoTestedMethod), Pairing::Found)
+        .map_or(Pairing::Missing(NoPair::NoTestedMethod), |tested| {
+            Pairing::Found(Box::new(tested))
+        })
 }
 
 /// The changed file at `path`, else the working-tree file with no changed

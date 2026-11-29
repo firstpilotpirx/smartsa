@@ -223,7 +223,7 @@ A dry run SHALL write to the standard output a header line with the mode, then t
 - **AND** two method rules for Go that fit it, the second with 3 votes
 - **WHEN** the user asks for a dry run of the last commit
 - **THEN** the output lists the file path, then one line per rule with the method's line range and name
-- **AND** the summary line reads 2 pairs, 4 model calls, 3 pieces and 1 file
+- **AND** the summary line reads 2 pairs, 4 model calls, 4 pieces and 1 file
 - **AND** the run exits with code 0
 
 #### Scenario: Nothing changed

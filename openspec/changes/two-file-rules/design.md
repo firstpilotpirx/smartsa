@@ -48,10 +48,12 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | Requirement | Scenario | Level |
 |---|---|---|
 | The pair file of a test | The pair file is found in each language | E2E (`two_file_rules.feature`, dry run) + unit per language (`pair_candidates`) |
-| The pair file of a test | A Java test under the test sources finds the main sources | unit (`pair_candidates`) |
-| The pair file of a test | A Rust test in a tests module pairs with its own file | unit (`pair_candidates`, `tested_piece`) |
+| Pair files of Java and Go tests | A Java test under the test sources finds the main sources | unit (`pair_candidates`) |
+| Pair files of Python and TypeScript tests | A Python test in a tests folder finds its parent folder | unit (`pair_candidates`) |
+| Pair files of Rust tests | A Rust test in a tests module pairs with its own file | unit (`pair_candidates`, `tested_piece`) |
 | The tested method of a test | The called method is the pair | unit (`tested_piece`) |
 | The tested method of a test | The test name picks among called methods | unit (`tested_piece`) |
+| A test is never the pair | A called test is not the pair | unit (`tested_piece`) |
 | A test with no pair is not checked | A test whose source file is missing | slice (command-line dry run) |
 | Pair paths of a project | A project's own layout | unit (`pair_candidates`) + slice (dry run with a rule file) |
 | The pair file is read from the working tree | A changed test with an unchanged source file | E2E (dry run of the last commit) |
@@ -74,6 +76,10 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | The start rules are built in | A start rule runs with no rule path | E2E (kept) |
 | The start two-file rule reports in each language | A test that does not check its method is reported in each language | E2E (`start_rules.feature`, one example row per language) |
 | The start two-file rule reports in each language | Both tests reach the model with their pair | E2E (`start_rules.feature`, stub server log) |
+
+## Interface mock
+
+[mock/two-file-rules.page.yaml](mock/two-file-rules.page.yaml) — the report's pair line, the dry run's pair and no-pair lines, the verbose note and the pair prompt.
 
 ## Risks / Trade-offs
 

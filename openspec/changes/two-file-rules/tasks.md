@@ -1,0 +1,86 @@
+## 1. Rule fields and the pair prompt template
+
+Files: `smartsa/smartsa/components/config-loader/` (rule decoding, validation, `rules/*.yaml`, new `rules/pair_prompt_template.txt`, settings view), every test fixture and E2E rule file under `smartsa/smartsa/` and `smartsa/e2e/`, `docs/smartsa.example.yaml` comments if it names rule fields
+Needs: none
+
+- [ ] 1.1 Text: add `pair: null` to every rule file and `pair_paths: null` to each of its language sets (built-in rules, test fixtures, E2E rule files)
+- [ ] 1.2 Red: component scenarios "A two-file rule of another scope fails" and "Pair paths in a one-piece rule fail" in `settings.feature`; keep "A missing rule field fails", "A bad rule value fails", "A language in two sets fails" green
+- [ ] 1.3 Green: decode `pair` (`null | tested_code`) and `pair_paths` (`null | [string]`), require both, fail a `pair` rule whose scope is not method and `pair_paths` without `pair`, with the file and field named
+- [ ] 1.4 Red: component scenarios "The built-in pair prompt template is used" and "The settings file replaces the pair prompt template"
+- [ ] 1.5 Green: embed `rules/pair_prompt_template.txt` (two pieces, answer with `"piece": 1|2`), add the `pair_prompt_template` setting with the same layers and merged-view row as `prompt_template`; pass `pair`, `pair_paths` and the pair template to command-line's settings view
+- [ ] 1.6 Commit the group
+
+## 2. Finding the pair in code-cutter
+
+Files: `smartsa/smartsa/components/code-cutter/`
+Needs: 1
+
+- [ ] 2.1 Red: unit test "Test callbacks are method pieces" for the TypeScript grammar
+- [ ] 2.2 Green: an `it`/`test` call whose last argument is a function is a method unit named by its first string argument
+- [ ] 2.3 Red: unit tests of `pair_candidates` for each language ("The pair file is found in each language"), "A Java test under the test sources finds the main sources", "A Python test in a tests folder finds its parent folder", "A Rust test in a tests module pairs with its own file" and "A project's own layout" (`{dir}`, `{stem}`, `{ext}`, folded `..`, a path above the root dropped)
+- [ ] 2.4 Green: test marks and built-in candidates on `Language`; `CutGateway::pair_candidates(path, language, patterns)`
+- [ ] 2.5 Red: unit tests of `tested_piece`: "The called method is the pair", "The test name picks among called methods", "A called test is not the pair", no called method gives none
+- [ ] 2.6 Green: `CutGateway::tested_piece(test, file)`: called-name scan, test exclusion per language, the pick order of the spec
+- [ ] 2.7 Commit the group
+
+## 3. The two-piece check in rule-checker
+
+Files: `smartsa/smartsa/components/rule-checker/`
+Needs: 1
+
+- [ ] 3.1 Red: unit test "Both pieces are in the prompt" (`{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}`, numbered `{pair_code}`)
+- [ ] 3.2 Green: `CheckPair` gains `pair: Option<PieceInput>`; the request carries the pair template; `PromptBuilder` fills the pair placeholders with the pair template for a pair with a pair piece
+- [ ] 3.3 Red: unit tests of the answer reader for `piece` (number, numeric string, other) and of `verify` for "A quote from the tested method" and "No piece field"
+- [ ] 3.4 Green: `Answer.piece`; `verify` reads the line and quote in the named piece; `Finding.pair` holds the other piece's path, first line and name
+- [ ] 3.5 Red: unit tests of `verify` for "A quote in the other piece is kept" and "A made-up quote is dropped" (two-file)
+- [ ] 3.6 Green: search the named piece, then the other; the changed-line check only for the main piece
+- [ ] 3.7 Commit the group
+
+## 4. The pair line in the report
+
+Files: `smartsa/smartsa/components/report-writer/`
+Needs: 1
+
+- [ ] 4.1 Red: unit tests in `layout_test.rs`: "A finding in the test shows the tested method" and "A one-piece finding has no pair line"
+- [ ] 4.2 Green: report-writer `Finding.pair`; a fourth dim line `↔ <path>:<line>  <name>` at the detail indent
+- [ ] 4.3 Commit the group
+
+## 5. Pairing in a run
+
+Files: `smartsa/smartsa/components/diff-reader/` (gateway `worktree_file`), `smartsa/smartsa/components/command-line/` (port `PairFiles` and adapter, pairing after selection, check items, dry run listing and output, verbose notes, finding mapping)
+Needs: 1, 2, 3, 4
+
+- [ ] 5.1 Red: adapter integration test of `worktree_file` (a file under the git top level, a missing file, outside a repository)
+- [ ] 5.2 Green: diff-reader `worktree_file(cwd, path)`; command-line `PairFiles` port and its gateway adapter
+- [ ] 5.3 Red: unit test of the dry run output "The pair line follows the pair", and the no-pair mark
+- [ ] 5.4 Green: pair each pair of a `pair` rule after selection (changed files first, then `PairFiles`), memoised per piece and pair paths; the listing line `↳ pair <path>  <range>  <name>` or `(no pair: …)`; a pair without a pair piece is not counted
+- [ ] 5.5 Red: slice scenarios "A test whose source file is missing" (dry run) and "No note out of verbose mode" (check run)
+- [ ] 5.6 Green: leave pairs without a pair piece out of the check items; in verbose mode add `note: <id> skipped <path>:<line> <name>: no pair file|no tested method`; map the pair piece into the check request and `Finding.pair` into the report
+- [ ] 5.7 Commit the group
+
+## 6. End-to-end pairing
+
+Files: `smartsa/e2e/tests/features/two_file_rules.feature`, its steps and samples under `smartsa/e2e/`
+Needs: 5
+
+- [ ] 6.1 Red: E2E scenarios "The pair file is found in each language", "A changed test with an unchanged source file" and "Verbose notes the missing pair", with a test rule file of a two-file rule for all five languages
+- [ ] 6.2 Green: fix what the scenarios find in the wiring
+- [ ] 6.3 Commit the group
+
+## 7. The start rule T17
+
+Files: `smartsa/smartsa/components/config-loader/rules/T17.yaml`, `docs/rule-catalog.md`, `docs/smartsa-spec.md` (§ 6 and the rule kinds), `openspec`-free docs that list the start rules, `smartsa/e2e/tests/features/start_rules.feature`, its steps and samples of the five languages
+Needs: 6
+
+- [ ] 7.1 Text: add T17 to `docs/rule-catalog.md` group T and move two-file rules out of the postponed list in `docs/smartsa-spec.md` § 6
+- [ ] 7.2 Red: E2E scenarios "A test that does not check its method is reported in each language" and "Both tests reach the model with their pair" (one row per language); keep "A start rule runs with no rule path" green
+- [ ] 7.3 Green: write `rules/T17.yaml` with one language set per language (test filters and two examples each) and the samples of the five languages
+- [ ] 7.4 Commit the group
+
+## 8. Release
+
+Files: `smartsa/smartsa/Cargo.toml`
+Needs: 1, 2, 3, 4, 5, 6, 7
+
+- [ ] 8.1 Bump `[workspace.package] version` to 0.12.0
+- [ ] 8.2 Commit the group

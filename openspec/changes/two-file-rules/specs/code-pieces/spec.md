@@ -1,18 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The pair file of a test
-For a piece checked by a two-file rule, the pair file SHALL be found by file name conventions, never by the model, and SHALL be the first of its candidate files that exists:
-
-| Language | Test file | Candidate pair files |
-|---|---|---|
-| Java | `FooTest.java`, `FooTests.java`, `FooIT.java` | `Foo.java` in the same folder; the same path with a `src/test/` part read as `src/main/` |
-| Go | `foo_test.go` | `foo.go` in the same folder |
-| Python | `test_foo.py`, `foo_test.py` | `foo.py` in the same folder; in the parent folder when the test is in a folder named `tests` or `test`; under `src/` with the rest of the path |
-| TypeScript | `foo.test.ts`, `foo.spec.ts` (and `.tsx`) | `foo.ts`, then `foo.tsx`, in the same folder; in the parent folder when the test is in a folder named `__tests__` |
-| Rust | `foo_test.rs` | `foo.rs` in the same folder |
-| Rust | any other file | the file itself |
-
-A file of another form SHALL have no candidate pair file, except in Rust.
+For a piece checked by a two-file rule, the pair file SHALL be found by the file name conventions of the piece's language, never by the model: the first of the test file's candidate pair files that exists. A file that does not have the test form of its language SHALL have no candidate pair file, except in Rust.
 
 #### Scenario: The pair file is found in each language
 - **GIVEN** a git repository with a test file and its source file for each of the five languages, named by the conventions of that language
@@ -20,11 +9,26 @@ A file of another form SHALL have no candidate pair file, except in Rust.
 - **WHEN** the user asks for a dry run of every file
 - **THEN** each test method is listed with the method of the source file of its language as its pair
 
+### Requirement: Pair files of Java and Go tests
+A Java test file named `FooTest.java`, `FooTests.java` or `FooIT.java` SHALL have the candidates `Foo.java` in the same folder, then the same path with its `src/test/` part read as `src/main/`. A Go test file `foo_test.go` SHALL have the candidate `foo.go` in the same folder.
+
 #### Scenario: A Java test under the test sources finds the main sources
 - **GIVEN** a git repository with a Java test class under the test source folder and the class it tests under the main source folder, at the same package path
 - **AND** a two-file rule for Java that fits the test method
 - **WHEN** the user asks for a dry run of every file
 - **THEN** the test method is listed with the tested method of the main source folder as its pair
+
+### Requirement: Pair files of Python and TypeScript tests
+A Python test file `test_foo.py` or `foo_test.py` SHALL have the candidates `foo.py` in the same folder, then in the parent folder when the test is in a folder named `tests` or `test`, then the same path under `src/`. A TypeScript test file `foo.test.ts` or `foo.spec.ts` (or `.tsx`) SHALL have the candidates `foo.ts`, then `foo.tsx`, in the same folder, then in the parent folder when the test is in a folder named `__tests__`.
+
+#### Scenario: A Python test in a tests folder finds its parent folder
+- **GIVEN** a git repository with a Python source file and its test file in a tests folder below it
+- **AND** a two-file rule for Python that fits the test
+- **WHEN** the user asks for a dry run of every file
+- **THEN** the test is listed with the tested function of the parent folder as its pair
+
+### Requirement: Pair files of Rust tests
+A Rust test file `foo_test.rs` SHALL have the candidate `foo.rs` in the same folder; any other Rust file SHALL have itself as its candidate.
 
 #### Scenario: A Rust test in a tests module pairs with its own file
 - **GIVEN** a git repository with a Rust file that holds a function and a tests module whose test calls that function
@@ -33,7 +37,7 @@ A file of another form SHALL have no candidate pair file, except in Rust.
 - **THEN** the test function is listed with the function of the same file as its pair
 
 ### Requirement: The tested method of a test
-The pair piece SHALL be one method of the pair file, found without the model: a method that the test piece calls by its name, other than the test piece itself and other than a test: a Java method with a test annotation, a Go function whose name starts with Test, a Python function whose name starts with test, a Rust function with a test attribute, a TypeScript test callback. When the test calls several, the pair SHALL be the one whose name the test's name holds, ignoring case and underscores; when several or none of them are held, the one with the longest name; when still tied, the first in the file. When the test calls no method of the pair file, the test SHALL have no pair.
+The pair piece SHALL be one method of the pair file, found without the model, that the test piece calls by its name. When the test calls several, the pair SHALL be the one whose name the test's name holds, ignoring case and underscores; when several or none of them are held, the one with the longest name; when still tied, the first in the file. When the test calls no method of the pair file, the test SHALL have no pair.
 
 #### Scenario: The called method is the pair
 - **GIVEN** a git repository with a Go source file of the methods Parse and Format and a test file whose test calls Parse only
@@ -46,6 +50,15 @@ The pair piece SHALL be one method of the pair file, found without the model: a 
 - **AND** a two-file rule for Python that fits the test
 - **WHEN** the user asks for a dry run of every file
 - **THEN** the test is listed with parse_date as its pair
+
+### Requirement: A test is never the pair
+The pair piece SHALL never be the test piece itself or another test: a Java method with a test annotation, a Go function whose name starts with Test, a Python function whose name starts with test, a Rust function with a test attribute, a TypeScript test callback.
+
+#### Scenario: A called test is not the pair
+- **GIVEN** a git repository with a Go test file whose test TestTotal calls a helper test TestSetup and the method Total of its source file
+- **AND** a two-file rule for Go that fits TestTotal
+- **WHEN** the user asks for a dry run of every file
+- **THEN** TestTotal is listed with Total as its pair
 
 ### Requirement: A test with no pair is not checked
 A piece that a two-file rule fits but that has no pair file or no tested method SHALL not be checked with that rule and SHALL cost no model call; a dry run SHALL list it with a mark that no pair was found and SHALL not count it as a pair.

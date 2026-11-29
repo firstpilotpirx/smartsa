@@ -23,17 +23,17 @@ Needs: none
 Files: `smartsa/smartsa/components/rule-checker/src/core/domain/piece_input.rs`, `smartsa/smartsa/components/rule-checker/src/core/domain/finding.rs`, `smartsa/smartsa/components/rule-checker/src/core/application/prompt_builder.rs`
 Needs: none
 
-- [ ] 2.1 `PieceInput` gains `package`, `class`, `function`, `signature`, `scope`, `last_line`, `place`; `Finding` gains `place`; fix every constructor in tests
-- [ ] 2.2 Red: unit test for "Piece facts are filled" (lines `40-52`, changed lines `42-43, 50`)
-- [ ] 2.3 Green: `PromptBuilder` fills `{path}` `{package}` `{class}` `{function}` `{signature}` `{scope}` `{lines}` `{changed_lines}`
-- [ ] 2.4 Red: unit test for "A missing fact is empty"
-- [ ] 2.5 Green: an empty fact fills an empty text
-- [ ] 2.6 Red: unit test for "File lines and changed marks" (`   9 | `, `> 10 | `, `  11 | `)
-- [ ] 2.7 Green: `{code}` writes each line with its mark and right-aligned file line
-- [ ] 2.8 Red: unit test for "Example lines are numbered" (sample answer names line 2)
-- [ ] 2.9 Green: examples are numbered from 1 with no marks
-- [ ] 2.10 Keep "Placeholders are filled", "Other braces stay" and "Examples carry sample answers" green against the new layout
-- [ ] 2.11 Commit the group
+- [x] 2.1 `PieceInput` gains `package`, `class`, `function`, `signature`, `scope`, `last_line`, `place`; `Finding` gains `place`; fix every constructor in tests
+- [x] 2.2 Red: unit test for "Piece facts are filled" (lines `40-52`, changed lines `42-43, 50`)
+- [x] 2.3 Green: `PromptBuilder` fills `{path}` `{package}` `{class}` `{function}` `{signature}` `{scope}` `{lines}` `{changed_lines}`
+- [x] 2.4 Red: unit test for "A missing fact is empty"
+- [x] 2.5 Green: an empty fact fills an empty text
+- [x] 2.6 Red: unit test for "File lines and changed marks" (`   9 | `, `> 10 | `, `  11 | `)
+- [x] 2.7 Green: `{code}` writes each line with its mark and right-aligned file line
+- [x] 2.8 Red: unit test for "Example lines are numbered" (sample answer names line 2)
+- [x] 2.9 Green: examples are numbered from 1 with no marks
+- [x] 2.10 Keep "Placeholders are filled", "Other braces stay" and "Examples carry sample answers" green against the new layout
+- [x] 2.11 Commit the group
 
 ## 3. Rule checker: answers name file lines
 

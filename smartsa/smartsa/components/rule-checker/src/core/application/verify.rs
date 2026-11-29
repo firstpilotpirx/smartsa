@@ -45,6 +45,7 @@ pub fn verify(answer: &Answer, pair: &CheckPair, only_changed_lines: bool) -> Op
         path: pair.piece.path.clone(),
         line,
         column: spot.column,
+        place: String::new(),
         quote: quote.to_owned(),
         reason: answer.reason.clone().unwrap_or_default(),
     })

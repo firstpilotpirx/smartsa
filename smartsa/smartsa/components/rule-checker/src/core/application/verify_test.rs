@@ -12,8 +12,15 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
         piece: PieceInput {
             path: "src/Login.java".to_owned(),
             language: "java".to_owned(),
+            package: String::new(),
+            class: String::new(),
+            function: String::new(),
+            signature: String::new(),
+            scope: "method".to_owned(),
+            place: String::new(),
             text: METHOD.to_owned(),
             first_line: 40,
+            last_line: 46,
             changed_lines,
         },
         rule: RuleInput {

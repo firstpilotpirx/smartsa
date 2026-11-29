@@ -75,8 +75,15 @@ fn pair(item: &CheckItem) -> CheckPair {
         piece: PieceInput {
             path: piece.path.clone(),
             language: piece.language.clone(),
+            package: String::new(),
+            class: String::new(),
+            function: String::new(),
+            signature: String::new(),
+            scope: piece.scope.as_str().to_owned(),
+            place: String::new(),
             text: piece.text.clone(),
             first_line: piece.first_line,
+            last_line: piece.last_line,
             changed_lines: piece.changed_lines.clone(),
         },
         rule: RuleInput {

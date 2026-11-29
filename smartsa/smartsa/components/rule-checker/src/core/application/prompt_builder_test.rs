@@ -10,10 +10,115 @@ fn java_method() -> PieceInput {
     PieceInput {
         path: "src/Login.java".to_owned(),
         language: "java".to_owned(),
+        package: "com.acme".to_owned(),
+        class: "Login".to_owned(),
+        function: "isValid".to_owned(),
+        signature: "boolean isValid()".to_owned(),
+        scope: "method".to_owned(),
+        place: "com.acme.Login.isValid".to_owned(),
         text: "boolean isValid() {\n    count = 0;\n    return true;\n}".to_owned(),
         first_line: 40,
+        last_line: 43,
         changed_lines: vec![40, 41, 42, 43],
     }
+}
+
+/// The Java method total of the class Order at lines 40-52, lines 42, 43 and
+/// 50 changed.
+fn order_total() -> PieceInput {
+    PieceInput {
+        path: "src/Order.java".to_owned(),
+        language: "java".to_owned(),
+        package: "com.acme.billing".to_owned(),
+        class: "Order".to_owned(),
+        function: "total".to_owned(),
+        signature: "public int total()".to_owned(),
+        scope: "method".to_owned(),
+        place: "com.acme.billing.Order.total".to_owned(),
+        text: (40..=52).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\n"),
+        first_line: 40,
+        last_line: 52,
+        changed_lines: vec![42, 43, 50],
+    }
+}
+
+/// A Java file piece: it has no class, function or signature.
+fn java_file() -> PieceInput {
+    PieceInput {
+        path: "src/Order.java".to_owned(),
+        language: "java".to_owned(),
+        package: "com.acme.billing".to_owned(),
+        class: String::new(),
+        function: String::new(),
+        signature: String::new(),
+        scope: "file".to_owned(),
+        place: "com.acme.billing".to_owned(),
+        text: "package com.acme.billing;".to_owned(),
+        first_line: 1,
+        last_line: 1,
+        changed_lines: vec![1],
+    }
+}
+
+fn build_for(template: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+    PromptBuilder::new(template)
+        .build(piece, rule)
+        .as_str()
+        .to_owned()
+}
+
+#[test]
+fn piece_facts_are_filled() {
+    let prompt = build_for(
+        "{path}|{package}|{class}|{function}|{signature}|{scope}|{lines}|{changed_lines}",
+        &order_total(),
+        &query_rule(),
+    );
+
+    assert_eq!(
+        prompt,
+        "src/Order.java|com.acme.billing|Order|total|public int total()|method|40-52|42-43, 50"
+    );
+}
+
+#[test]
+fn a_missing_fact_is_empty() {
+    let prompt = build_for("[{class}][{function}]", &java_file(), &query_rule());
+
+    assert_eq!(prompt, "[][]");
+}
+
+#[test]
+fn file_lines_and_changed_marks() {
+    let piece = PieceInput {
+        text: "int a() {\n    return 1;\n}".to_owned(),
+        first_line: 9,
+        last_line: 11,
+        changed_lines: vec![10],
+        ..java_method()
+    };
+
+    let prompt = build_for("{code}", &piece, &query_rule());
+
+    assert_eq!(prompt, "   9 | int a() {\n> 10 |     return 1;\n  11 | }");
+}
+
+#[test]
+fn example_lines_are_numbered() {
+    let mut rule = query_rule();
+    rule.examples = vec![Example {
+        verdict: Verdict::Violation,
+        code: "void a() {\n    x = 1;\n}".to_owned(),
+        quote: Some("x = 1;".to_owned()),
+        reason: Some("sets x".to_owned()),
+    }];
+
+    let prompt = build_for("{examples}", &java_method(), &rule);
+
+    assert_eq!(
+        prompt,
+        "Example (violation):\n  1 | void a() {\n  2 |     x = 1;\n  3 | }\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"x = 1;\", \"reason\": \"sets x\"}"
+    );
 }
 
 fn query_rule() -> RuleInput {
@@ -74,16 +179,16 @@ fn placeholders_are_filled() {
         "{prompt}"
     );
     assert!(
-        prompt.contains("Example (violation):\nboolean isOpen() {\n    opened = true;\n    return opened;\n}\nAnswer: "),
+        prompt.contains("Example (violation):\n  1 | boolean isOpen() {\n  2 |     opened = true;\n  3 |     return opened;\n  4 | }\nAnswer: "),
         "{prompt}"
     );
     assert!(
-        prompt.contains("Example (ok):\nboolean isOpen() {\n    return opened;\n}\nAnswer: "),
+        prompt.contains("Example (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: "),
         "{prompt}"
     );
     assert!(prompt.contains("Language: java\n"), "{prompt}");
     assert!(
-        prompt.contains("Code:\nboolean isValid() {\n    count = 0;\n    return true;\n}\n"),
+        prompt.contains("Code:\n> 40 | boolean isValid() {\n> 41 |     count = 0;\n> 42 |     return true;\n> 43 | }\n"),
         "{prompt}"
     );
     assert!(!prompt.contains("{name}"), "{prompt}");
@@ -97,7 +202,7 @@ fn other_braces_stay() {
 
     assert!(
         prompt.starts_with(
-            "Answer as {\"violation\": true, \"line\": 1}.\nKeep {unknown} and boolean isValid() {"
+            "Answer as {\"violation\": true, \"line\": 1}.\nKeep {unknown} and > 40 | boolean isValid() {"
         ),
         "{prompt}"
     );
@@ -114,7 +219,7 @@ fn a_value_holding_a_placeholder_is_not_filled_again() {
         .to_owned();
 
     assert!(
-        prompt.starts_with("Is {code} pure?|boolean isValid()"),
+        prompt.starts_with("Is {code} pure?|> 40 | boolean isValid()"),
         "{prompt}"
     );
 }
@@ -125,6 +230,6 @@ fn examples_carry_sample_answers() {
 
     assert_eq!(
         prompt,
-        "Example (violation):\nboolean isOpen() {\n    opened = true;\n    return opened;\n}\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"opened = true;\", \"reason\": \"the check \\\"sets\\\" a field\"}\n\nExample (ok):\nboolean isOpen() {\n    return opened;\n}\nAnswer: {\"violation\": false}"
+        "Example (violation):\n  1 | boolean isOpen() {\n  2 |     opened = true;\n  3 |     return opened;\n  4 | }\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"opened = true;\", \"reason\": \"the check \\\"sets\\\" a field\"}\n\nExample (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: {\"violation\": false}"
     );
 }

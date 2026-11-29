@@ -65,8 +65,8 @@ Needs: 3
 Files: `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`
 Needs: 5, 6
 
-- [ ] 7.1 Bump `[workspace.package] version` to the next MINOR above `origin/main` (0.14.0: `main` is at 0.13.0), and the proposal's target version with it
-- [ ] 7.2 Commit the group
+- [x] 7.1 Bump `[workspace.package] version` to the next MINOR above `origin/main` (0.14.0: `main` is at 0.13.0), and the proposal's target version with it
+- [x] 7.2 Commit the group
 
 ## Manual checks
 

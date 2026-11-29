@@ -32,7 +32,7 @@ Needs: 1
 - [ ] 3.2 Green: `CheckPair` gains `pair: Option<PieceInput>`; the request carries the pair template; `PromptBuilder` fills the pair placeholders with the pair template for a pair with a pair piece
 - [ ] 3.3 Red: unit tests of the answer reader for `piece` (number, numeric string, other) and of `verify` for "A quote from the tested method" and "No piece field"
 - [ ] 3.4 Green: `Answer.piece`; `verify` reads the line and quote in the named piece; `Finding.pair` holds the other piece's path, first line and name
-- [ ] 3.5 Red: unit tests of `verify` for "A quote in the other piece is kept" and "A made-up quote is dropped" (two-file)
+- [ ] 3.5 Red: unit tests of `verify` for "A quote in the other piece is kept" and "A made-up quote in neither piece is dropped"
 - [ ] 3.6 Green: search the named piece, then the other; the changed-line check only for the main piece
 - [ ] 3.7 Commit the group
 
@@ -50,7 +50,7 @@ Needs: 1
 Files: `smartsa/smartsa/components/diff-reader/` (gateway `worktree_file`), `smartsa/smartsa/components/command-line/` (port `PairFiles` and adapter, pairing after selection, check items, dry run listing and output, verbose notes, finding mapping)
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 Red: adapter integration test of `worktree_file` (a file under the git top level, a missing file, outside a repository)
+- [ ] 5.1 Red: adapter integration test of `worktree_file` (a git mode reads under the git top level, a ready diff reads under the run folder with no git, a missing file)
 - [ ] 5.2 Green: diff-reader `worktree_file(cwd, path)`; command-line `PairFiles` port and its gateway adapter
 - [ ] 5.3 Red: unit test of the dry run output "The pair line follows the pair", and the no-pair mark
 - [ ] 5.4 Green: pair each pair of a `pair` rule after selection (changed files first, then `PairFiles`), memoised per piece and pair paths; the listing line `↳ pair <path>  <range>  <name>` or `(no pair: …)`; a pair without a pair piece is not counted
@@ -69,10 +69,10 @@ Needs: 5
 
 ## 7. The start rule T17
 
-Files: `smartsa/smartsa/components/config-loader/rules/T17.yaml`, `docs/rule-catalog.md`, `docs/smartsa-spec.md` (§ 6 and the rule kinds), `openspec`-free docs that list the start rules, `smartsa/e2e/tests/features/start_rules.feature`, its steps and samples of the five languages
+Files: `smartsa/smartsa/components/config-loader/rules/T17.yaml`, `docs/rule-catalog.md`, `docs/smartsa-spec.md` (§ 2, § 3, § 6), `docs/modules/diff-reader/overview.page.yaml`, other docs that list the start rules, `smartsa/e2e/tests/features/start_rules.feature`, its steps and samples of the five languages
 Needs: 6
 
-- [ ] 7.1 Text: add T17 to `docs/rule-catalog.md` group T and move two-file rules out of the postponed list in `docs/smartsa-spec.md` § 6
+- [ ] 7.1 Text: in `docs/rule-catalog.md` add T17 to group T, widen the entry condition to a piece and its pair, add `M+M` to the context legend; in `docs/smartsa-spec.md` rewrite § 2 decision 1 (two pieces for two-file rules) and decision 3 (`pair_prompt_template`), add `pair` and `pair_paths` to § 3, move two-file rules out of § 6; in `docs/modules/diff-reader/overview.page.yaml` name `worktree_file`
 - [ ] 7.2 Red: E2E scenarios "A test that does not check its method is reported in each language" and "Both tests reach the model with their pair" (one row per language); keep "A start rule runs with no rule path" green
 - [ ] 7.3 Green: write `rules/T17.yaml` with one language set per language (test filters and two examples each) and the samples of the five languages
 - [ ] 7.4 Commit the group

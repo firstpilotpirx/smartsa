@@ -1,3 +1,22 @@
+## MODIFIED Requirements
+
+### Requirement: Dry run output
+A dry run SHALL write to the standard output a header line with the mode, then the pairs grouped under each file path in path order, one line per pair with the piece's line range, scope, name, the rule id and the rule name, then a summary line with the number of pairs, model calls, pieces and files. A pair of a two-file rule SHALL be followed by one more line with its pair piece; a piece that a two-file rule fits but that has no pair SHALL be listed with a mark and counted as neither a pair nor a model call. Each pair SHALL count as many model calls as its rule's votes. A dry run SHALL ask no model and exit with code 0.
+
+#### Scenario: The pairs and the call count are listed
+- **GIVEN** a git repository whose last commit changes one Go method
+- **AND** two method rules for Go that fit it, the second with 3 votes
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists the file path, then one line per rule with the method's line range and name
+- **AND** the summary line reads 2 pairs, 4 model calls, 3 pieces and 1 file
+- **AND** the run exits with code 0
+
+#### Scenario: Nothing changed
+- **GIVEN** a git repository with no uncommitted changes
+- **WHEN** the user asks for a dry run of the uncommitted changes
+- **THEN** the summary line reads 0 pairs, 0 model calls, 0 pieces and 0 files
+- **AND** the run exits with code 0
+
 ## ADDED Requirements
 
 ### Requirement: The pair file of a test

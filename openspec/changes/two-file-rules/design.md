@@ -26,7 +26,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | Called names | a scan of the test text for an identifier followed by optional spaces and `(`, with no identifier char before it; a name the test also defines is still a call | no parser call needed; works in all five languages | the tree-sitter call nodes (five query sets for the same result) |
 | Pick among called methods | spec: name held by the test name (lowercased, `_` and spaces removed), else longest name, else first in file | the test name usually names its method | the first call (often a setup call) |
 | TypeScript test callbacks | the TypeScript grammar's `unit` also takes a `call_expression` whose function is `it` or `test` (also `it.only`, `test.each(...)(...)` left out) and whose last argument is an `arrow_function` or `function_expression`; name = the first argument's string text; kind `Method` | `it(...)` is how TS tests are written; without it a TS test is no piece | `describe` blocks as classes (not needed for the pair) |
-| Reading the pair file | command-line asks its changed files first; else a new secondary port `PairFiles::read(cwd, path) -> Option<String>`; its adapter calls a new diff-reader gateway function `worktree_file(cwd, path)`: the file under `git rev-parse --show-toplevel`, else under the run folder (for `--diff-file` outside a repository); a missing or non-UTF-8 file is `None` | diff-reader already owns git and the file system | reading files in command-line core |
+| Reading the pair file | command-line asks its changed files first; else a new secondary port `PairFiles::read(cwd, path) -> Option<String>`; its adapter calls a new diff-reader gateway function `worktree_file(cwd, path, git: bool)`: in a git mode the file under `git rev-parse --show-toplevel`; with a ready diff (`--diff-file`, stdin) the file under the run folder, running no git, as the diff-reader page says; a missing or non-UTF-8 file is `None` | diff-reader already owns git and the file system | reading files in command-line core |
 | Where pairing runs | command-line, right after rule selection: each pair whose rule has `pair` gets `pair_piece: Option<Piece>` or a `no_pair: NoPair` reason (`NoPairFile`, `NoTestedMethod`); results are memoised per (piece, rule's pair paths) | selection stays pure; the dry run and the check see the same result | inside rule-selector (it has no file access) |
 | A pair with no pair piece | kept in the dry run listing with the mark, left out of check items and of the pair and call counts; in verbose mode a note on stderr per such pair: `note: T17 skipped <path>:<line> <name>: no pair file` / `no tested method` | spec | an unchecked count in the summary (it is not a failed call) |
 | Dry run line | after the pair's line, an indented line `↳ pair <path>  <range>  <name>`; with no pair, the pair line ends with `  (no pair: no pair file)` (dim with colour) | one look shows what the model will get | a separate section |
@@ -41,7 +41,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | Cache | no change: the key hashes the prompt, which holds both pieces | | |
 | Start rule | `T17` "Test does not check its method's result" in `docs/rule-catalog.md` group T (context `M+M · A`); one language set per language with filters that pick tests: Java `body_regex: '@Test'`, Go `name_regex: '^Test'`, Python `name_regex: '^test'`, Rust `body_regex: '#\[(tokio::)?test\]'`, TypeScript `paths: ['**/*.test.ts', '**/*.spec.ts', …]`; two examples each | each language's own test form | one set for all |
 | E2E samples | per language a source file, a test file with a planted test (calls the method, asserts nothing about its result) and a near miss (asserts the result), plus a Go test with no source file; the stub server answers the planted test with a quote from the test | acceptance bar | |
-| Version | MINOR, 0.12.0 (0.9.0–0.11.0 are held by the changes in flight); bump in the last group | | |
+| Version | MINOR, 0.12.0, above every version the changes in flight name; `kit version-check` confirms; bump in the last group | | |
 
 ### Test level per scenario
 
@@ -59,11 +59,26 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | The pair file is read from the working tree | A changed test with an unchanged source file | E2E (dry run of the last commit) |
 | Dry run shows the pair | The pair line follows the pair | unit (dry run output) |
 | A TypeScript test callback is a method piece | Test callbacks are method pieces | unit (TypeScript grammar) |
-| Prompt of a two-file rule | Both pieces are in the prompt | unit (`prompt_builder`) |
+| Prompt from the template | Both pieces are in the prompt | unit (`prompt_builder`) |
+| Prompt from the template | Placeholders are filled | unit (kept) |
+| Prompt from the template | Piece facts are filled | unit (kept) |
+| Prompt from the template | A missing fact is empty | unit (kept) |
+| Prompt from the template | Other braces stay | unit (kept) |
+| Quote and changed-line check | A made-up quote is dropped | unit (kept) |
+| Quote and changed-line check | The quote sets the line and column | unit (kept) |
+| Quote and changed-line check | A copied number prefix is stripped | unit (kept) |
+| Quote and changed-line check | A finding on an unchanged line is dropped | unit (kept) |
+| Dry run output | The pairs and the call count are listed | slice (kept) |
+| Dry run output | Nothing changed | slice (kept) |
 | The answer names the piece of its quote | A quote from the tested method | unit (`verify`) + unit (answer reader) |
 | The answer names the piece of its quote | No piece field | unit (`verify`) |
-| Quote check over both pieces | A quote in the other piece is kept | unit (`verify`) |
-| Quote check over both pieces | A made-up quote is dropped | unit (`verify`) |
+| Quote and changed-line check | A quote in the other piece is kept | unit (`verify`) |
+| Quote and changed-line check | A made-up quote in neither piece is dropped | unit (`verify`) |
+| Quote and changed-line check | A quote is not checked when the rule does not require one | unit (kept) |
+| The settings file holds settings only | An unknown key fails | component (kept) |
+| The settings file holds settings only | A bad value fails | component (kept) |
+| The settings file holds settings only | Rules inside the settings file fail | component (kept) |
+| The settings file holds settings only | The example file passes the check | E2E (kept) |
 | Rule file format | A missing rule field fails, A bad rule value fails, A language in two sets fails | component (kept) |
 | Rule file format | A two-file rule of another scope fails | component (`settings.feature`) |
 | Rule file format | Pair paths in a one-piece rule fail | component (`settings.feature`) |
@@ -76,6 +91,13 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | The start rules are built in | A start rule runs with no rule path | E2E (kept) |
 | The start two-file rule reports in each language | A test that does not check its method is reported in each language | E2E (`start_rules.feature`, one example row per language) |
 | The start two-file rule reports in each language | Both tests reach the model with their pair | E2E (`start_rules.feature`, stub server log) |
+
+## Recorded decisions this change updates
+
+- `docs/smartsa-spec.md` § 2 decision 1 (one piece per call): two-file rules get two pieces; the owner's decision is in the proposal.
+- `docs/smartsa-spec.md` § 2 decision 3 and § 3: the settings file may also hold `pair_prompt_template`; rule files gain `pair` and `pair_paths`.
+- `docs/rule-catalog.md` entry condition ("one piece of code"): a rule may also take a piece and its pair; legend gains `M+M` (a method and its pair method).
+- Main specs changed as MODIFIED: settings "The settings file holds settings only", rule-check "Prompt from the template" and "Quote and changed-line check" (on piece-context's wording), code-pieces "Dry run output".
 
 ## Interface mock
 

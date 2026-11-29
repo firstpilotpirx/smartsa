@@ -36,6 +36,10 @@ Interface: CLI.
 - `docs/smartsa-spec.md`, `docs/rule-catalog.md` (T17), E2E samples of the five languages.
 - Builds on `piece-context`: the numbered code lines and file-line answers apply to both pieces.
 
+## Owner's decisions
+
+- 2026-11-29, the owner approved this scope and design at the design gate: for a two-file rule, one model call gets two pieces. This replaces `docs/smartsa-spec.md` § 2 decision 1 ("One rule and one piece of code per model call") for two-file rules only; one-piece rules keep it.
+
 ## Open points
 
 - The pairing conventions per language and how a project changes them. Decided: the built-in conventions above, plus `pair_paths` in a language set.

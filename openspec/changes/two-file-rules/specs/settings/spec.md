@@ -38,6 +38,32 @@ A rule file SHALL hold one rule: its id and every rule field (name, severity, sc
 - **THEN** the run fails with exit code 2
 - **AND** the error output names the rule file and the pair paths field
 
+### Requirement: The settings file holds settings only
+The settings file SHALL hold `settings` and MAY hold `prompt_template` and `pair_prompt_template`; it SHALL hold no rule bodies. An unknown key, a value of the wrong type or outside its allowed values SHALL fail the run with an error that names the key and its layer. A list of rule bodies under the top-level `rules` key, the form of earlier versions, SHALL fail the run with a hint that rules now live in rule files and are turned on by the rules setting.
+
+#### Scenario: An unknown key fails
+- **GIVEN** a settings file with a misspelled settings key
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the misspelled key and the settings file
+
+#### Scenario: A bad value fails
+- **GIVEN** a settings file whose failure level is fatal
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the bad value and lists error, warning, hint and never
+
+#### Scenario: Rules inside the settings file fail
+- **GIVEN** a settings file that holds a list of rule bodies, as earlier versions did
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the hint says that rules go into rule files and are turned on by the rules setting
+
+#### Scenario: The example file passes the check
+- **GIVEN** the project's example settings file
+- **WHEN** the user starts a run with it
+- **THEN** the run exits with code 0
+
 ## ADDED Requirements
 
 ### Requirement: Built-in pair prompt template

@@ -8,19 +8,19 @@ In v1 every rule lives in the project's `smartsa.yaml`: a project starts from a 
   - `core`: the 10 start rules;
   - `noisy`: reliability-B rules, reported as warnings;
   - language sets such as `java-spring` and `react`.
-- A setting picks which built-in sets are on, for example `rule_sets: [core, java-spring]`.
-- By default no rule is on: with no `rule_sets` and no rule files, the run has no rules. The user turns sets and rules on in the config.
-- Any built-in rule, or a whole built-in set, can be switched off.
-- Rules are split from app settings: `smartsa.yaml` holds settings only; rules live in separate rule files.
-- Several rule files can be passed: the project's own rules and shared team files. They are named by a settings key and by a repeatable command-line flag.
-- Rule files merge by rule id; a later file wins over an earlier one. A rule file can change a built-in rule by its id or add a new rule.
-- Project rules use their own id prefix, so they do not clash with built-in ids.
-- Order, lowest first: the built-in sets that are on, then the rule files in order, then the environment, then the flags (`--rule`, `--skip-rule`, `--set`).
+- Built-in and external rules are turned on the same way: by set name, `rule_sets: [core, java-spring, my-team]`.
+- External sets live in rule folders: `rule_paths: [./rules, ../team-rules]`. Each `<name>.yaml` in a folder is the set `<name>`. Built-in sets act as one more folder, searched first.
+- An entry of `rule_sets` may also be a direct file path (`./extra/legacy.yaml`), for a set kept outside the rule folders.
+- By default no rule is on: with no `rule_sets`, the run has no rules. The user turns sets on in the config.
+- Any rule can be switched off by id (`skip_rules: [S01]`), and a set by leaving it out of `rule_sets`.
+- Rules are split from app settings: `smartsa.yaml` holds settings only (which folders, which sets, which rules to skip); the rules themselves live in set files.
+- Sets merge by rule id in the order of `rule_sets`; a later set wins. A project set can change a built-in rule by its id or add a new rule.
+- Order, lowest first: the sets in `rule_sets` order, then the environment, then the flags (`--rule-set`, `--rule-path`, `--rule`, `--skip-rule`, `--set`).
 - `--print-config` shows where every rule came from: which built-in set or which file.
 
 Current stage: PoC. Target stage: PoC.
-Scope: the built-in catalog and named sets, the split of rule files from settings, several rule files, the merge order, the rule source in `--print-config`.
-Acceptance bar: a project with only `rule_sets: [core]` in `smartsa.yaml` runs the 10 start rules; switching off one built-in rule or one set removes it from the run; a second rule file adds a project rule and changes one built-in rule; `--print-config` names the source of each rule; the tests prove each case.
+Scope: the built-in catalog and named sets, the split of set files from settings, rule folders and direct set files, the merge order, the rule source in `--print-config`.
+Acceptance bar: a project with only `rule_sets: [core]` in `smartsa.yaml` runs the 10 start rules; `skip_rules` removes one rule from the run; a set from a rule folder, named in `rule_sets`, adds a project rule and changes one built-in rule; a direct file path in `rule_sets` works too; `--print-config` names the source of each rule; the tests prove each case.
 Out of scope: new rules in the catalog; a personal file in `~/.config/smartsa/`; fetching rule files from a URL.
 Interface: CLI.
 
@@ -43,8 +43,10 @@ Interface: CLI.
 
 - When a newer smartsa version adds a built-in rule to a set that is on, does it turn on by itself? Proposed: yes, and `--print-config` shows it.
 - What a run with no rules does: exit 0 with a note that no rule is on, or fail. Proposed: exit 0 and a note on stderr that names `rule_sets`.
-- How sets are defined: a `sets:` tag list in each rule, a separate list per set, or the catalog group letters (N, D, L, S…). Proposed: a tag list in each rule, plus catalog groups as automatic sets (`group:S`).
-- Names of the settings key and the flag for rule files. Proposed: `rule_files` and `--rules <path>`.
+- How sets are defined: one file per set (chosen, so built-in and external sets look the same); can one rule belong to two built-in sets? Proposed: no, a set may include another set by name instead.
+- A set in a rule folder has the same name as a built-in set: error, or the folder wins? Proposed: error that names both; a project changes built-in rules by id in its own set.
+- How a `rule_sets` entry is told apart as a file path: it holds `/` or ends in `.yaml`. Proposed: yes.
+- Rule folders: only top-level `*.yaml`, or subfolders too (`java/spring` as a set name)? Proposed: top level only.
 - The id prefix of project rules. Proposed: `P` (`P01`), checked at load.
 - Is the old form, with rules inside `smartsa.yaml`, still read? Proposed: no; PoC, so the break is allowed, with a clear error that says where rules go now.
 

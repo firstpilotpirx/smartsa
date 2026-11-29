@@ -61,9 +61,12 @@ blocks:
       - kind: code-block
         lang: markdown
         code: |
-              7 | public class Ledger implements AutoCloseable {
-              8 |     private final List<LedgerEntry> entries;
-             14 |     public Ledger(Clock clock) {
-           > 31 |     public void post(LedgerEntry entry) {
-             77 |     public Money balance(String account) {
-            402 |     public void close() {
+          .   7 | public class Ledger implements AutoCloseable {
+          .   8 |     private final List<LedgerEntry> entries;
+          .  14 |     public Ledger(Clock clock) {
+          >  31 |     public void post(LedgerEntry entry) {
+          .  77 |     public Money balance(String account) {
+          . 402 |     public void close() {
+      - kind: alert
+        tone: info
+        text: "Each line keeps its own file line number; a changed line starts with >, the others with a space (shown here as a dot)."

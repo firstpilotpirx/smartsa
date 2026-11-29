@@ -16,8 +16,8 @@ use cucumber::{given, then};
 use super::code_pieces::{git, init_repo};
 use super::rule_check::stub;
 use super::start_rules::{
-    Found, config_language, example_with_one_rule, findings, load_folder, parse_manifest, planted,
-    report, rule_name, stub_planted, write_tree,
+    Found, assert_each_asked, config_language, example_with_one_rule, findings, load_folder,
+    parse_manifest, planted, report, rule_name, stub_planted, write_tree,
 };
 use super::world::E2eWorld;
 
@@ -123,35 +123,14 @@ fn stub_planted_of(world: &mut E2eWorld, id: String) {
 
 #[then("the model server was asked about each planted piece and each near miss with its own rule")]
 fn asked_about_each_base(world: &mut E2eWorld) {
-    let all = report(world);
-    let chats = world
-        .llm
-        .as_ref()
-        .expect("the scenario started a stub model server")
-        .chat_requests();
-    let missing: Vec<String> = world
-        .start
-        .pieces
-        .iter()
-        .filter(|piece| {
-            // A test of a two-file rule is asked with its tested method.
-            let code = if piece.pair_file.is_empty() {
-                format!("CODE TO CHECK ({}, ", piece_language(&piece.file))
-            } else {
-                format!("THE TESTED METHOD ({}, lines ", piece.pair_file)
-            };
-            let rule = format!("RULE: {}", rule_name(&piece.rule_id));
-            !chats.iter().any(|r| {
-                r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)
-            })
-        })
-        .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "pieces never asked with their rule ({} requests): {missing:#?}\n{all}",
-        chats.len()
-    );
+    assert_each_asked(world, "with their rule", |piece| {
+        // A test of a two-file rule is asked with its tested method.
+        if piece.pair_file.is_empty() {
+            format!("CODE TO CHECK ({}, ", piece_language(&piece.file))
+        } else {
+            format!("THE TESTED METHOD ({}, lines ", piece.pair_file)
+        }
+    });
 }
 
 #[then(

@@ -614,34 +614,47 @@ fn x01_never_asked(world: &mut E2eWorld) {
     regex = r"^the model server was asked about each planted (?:piece|file) and each near miss with its rule and its (?:config )?language$"
 )]
 fn asked_about_each(world: &mut E2eWorld) {
+    let language = world.start.language.clone();
+    assert_each_asked(world, "with their rule and language", |piece| {
+        let id = if language == CONFIG {
+            config_language(&piece.file)
+        } else {
+            language.as_str()
+        };
+        format!("CODE TO CHECK ({id}, ")
+    });
+}
+
+/// Asserts that the stub model was asked about every manifest piece with its
+/// rule, its name and the code header `code_of` gives for it.
+pub(super) fn assert_each_asked(world: &E2eWorld, what: &str, code_of: impl Fn(&Piece) -> String) {
+    assert_each_asked_where(world, what, |piece, body| body.contains(&code_of(piece)));
+}
+
+/// Asserts that the stub model was asked about every manifest piece with its
+/// rule and its name, in a request whose body `asked` accepts.
+fn assert_each_asked_where(world: &E2eWorld, what: &str, asked: impl Fn(&Piece, &str) -> bool) {
     let all = report(world);
     let chats = world
         .llm
         .as_ref()
         .expect("the scenario started a stub model server")
         .chat_requests();
-    let language = world.start.language.clone();
     let missing: Vec<String> = world
         .start
         .pieces
         .iter()
         .filter(|piece| {
-            let id = if language == CONFIG {
-                config_language(&piece.file)
-            } else {
-                language.as_str()
-            };
-            let code = format!("CODE TO CHECK ({id}, ");
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             !chats.iter().any(|r| {
-                r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)
+                r.body.contains(&rule) && r.body.contains(&piece.name) && asked(piece, &r.body)
             })
         })
         .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))
         .collect();
     assert!(
         missing.is_empty(),
-        "pieces never asked with their rule and language ({} requests): {missing:#?}\n{all}",
+        "pieces never asked {what} ({} requests): {missing:#?}\n{all}",
         chats.len()
     );
 }
@@ -700,33 +713,10 @@ fn numbered_definition(world: &E2eWorld, path: &str, name: &str) -> String {
     "the model server was asked about the planted test and the near miss, each with the code of its tested method"
 )]
 fn tests_asked_with_pair(world: &mut E2eWorld) {
-    let all = report(world);
-    let chats = world
-        .llm
-        .as_ref()
-        .expect("the scenario started a stub model server")
-        .chat_requests();
-    let missing: Vec<String> = world
-        .start
-        .pieces
-        .iter()
-        .filter(|piece| {
-            let rule = format!("RULE: {}", rule_name(&piece.rule_id));
-            let pair = format!("THE TESTED METHOD ({}, lines ", piece.pair_file);
-            let code = numbered_definition(world, &piece.pair_file, &piece.pair_name);
-            !chats.iter().any(|r| {
-                r.body.contains(&rule)
-                    && r.body.contains(&piece.name)
-                    && r.body
-                        .split_once(&pair)
-                        .is_some_and(|(_, rest)| rest.contains(&code))
-            })
-        })
-        .map(|piece| format!("{} {} ({})", piece.rule_id, piece.name, piece.file))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "tests never asked with their tested method ({} requests): {missing:#?}\n{all}",
-        chats.len()
-    );
+    assert_each_asked_where(world, "with their tested method", |piece, body| {
+        let pair = format!("THE TESTED METHOD ({}, lines ", piece.pair_file);
+        let code = numbered_definition(world, &piece.pair_file, &piece.pair_name);
+        body.split_once(&pair)
+            .is_some_and(|(_, rest)| rest.contains(&code))
+    });
 }

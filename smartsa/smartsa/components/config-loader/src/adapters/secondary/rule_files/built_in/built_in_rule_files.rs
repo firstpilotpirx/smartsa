@@ -7,21 +7,18 @@ use crate::core::domain::config_error::ConfigError;
 use crate::core::domain::origin::Origin;
 
 /// The start rules built into the binary, in the start-rule order.
-const BUILT_IN: [(&str, &str); 15] = [
+const BUILT_IN: [(&str, &str); 12] = [
     ("N01.yaml", include_str!("../../../../../rules/N01.yaml")),
     ("D01.yaml", include_str!("../../../../../rules/D01.yaml")),
-    ("L01.yaml", include_str!("../../../../../rules/L01.yaml")),
     ("L05.yaml", include_str!("../../../../../rules/L05.yaml")),
     ("C01.yaml", include_str!("../../../../../rules/C01.yaml")),
     ("C06.yaml", include_str!("../../../../../rules/C06.yaml")),
     ("U02.yaml", include_str!("../../../../../rules/U02.yaml")),
     ("S01.yaml", include_str!("../../../../../rules/S01.yaml")),
     ("S03.yaml", include_str!("../../../../../rules/S03.yaml")),
-    ("T02.yaml", include_str!("../../../../../rules/T02.yaml")),
     ("T17.yaml", include_str!("../../../../../rules/T17.yaml")),
-    ("K06.yaml", include_str!("../../../../../rules/K06.yaml")),
-    ("K09.yaml", include_str!("../../../../../rules/K09.yaml")),
     ("K14.yaml", include_str!("../../../../../rules/K14.yaml")),
+    ("K01.yaml", include_str!("../../../../../rules/K01.yaml")),
     ("X01.yaml", include_str!("../../../../../rules/X01.yaml")),
 ];
 

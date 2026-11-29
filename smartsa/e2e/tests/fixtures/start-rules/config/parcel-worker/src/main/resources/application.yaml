@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: parcel-worker
+server:
+  port: 8081
+parcel:
+  dispatch:
+    poll-interval-seconds: 15
+    max-batch-size: 200
+    retry-delay-ms: 5000

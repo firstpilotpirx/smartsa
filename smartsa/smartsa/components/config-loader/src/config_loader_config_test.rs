@@ -5,9 +5,7 @@ use crate::adapters::secondary::yaml_file::yaml_serde::text_source::TextSource;
 use crate::core::application::load_request::LoadRequest;
 
 /// The start rules in the order of the start-rules spec.
-const START_ORDER: [&str; 10] = [
-    "N01", "D01", "L01", "L05", "C01", "C06", "U02", "S01", "S03", "T02",
-];
+const START_ORDER: [&str; 8] = ["N01", "D01", "L05", "C01", "C06", "U02", "S01", "S03"];
 
 /// One settings file text, whatever path is asked for.
 struct OneFile(String);

@@ -1,0 +1,51 @@
+# K01. A value in a Spring config file does not match its key by unit or meaning.
+id: K01
+name: Config value does not match its key
+severity: error
+scope: file
+lines: {min: 1, max: 400}
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    This is a Spring Boot config file (application.yml).
+    Does a value contradict its own key: its unit or size does not fit the unit the key names,
+    or its meaning does not fit what the key says?
+  violation_if:
+    - "a key names a unit (`-ms`, `-seconds`, `-minutes`, `-mb`, `-kb`, `-percent`) and the value is clearly in another unit, such as `timeout-seconds: 30000` or `max-size-mb: 10485760`"
+    - "a key names a ratio or percent and the value is out of its range, such as `ratio: 75` or `percent: 0.75`"
+    - "a key names a boolean switch (`enabled`, `disabled`) and the value says the opposite of a nearby comment or key name, such as `cache.disabled: true` under a comment that turns the cache on"
+    - a key names one thing and the value is another kind of thing, such as a URL under `-host`, a port under `-path` or a file path under `-url`
+  not_violation:
+    - "a value with a unit suffix that Spring converts and that fits the key, such as `timeout: 30s` or `max-file-size: 10MB`"
+    - "a large or small value that still fits the key's unit, such as `retry-delay-ms: 5000` or `ttl-days: 365`"
+    - a key with no unit or meaning in its name, whatever its value
+    - a placeholder such as `${DB_URL}` or a profile-specific value whose meaning the file does not show
+    - a value that is only unusual or a poor choice, but matches its key
+language_sets:
+  - languages: [yaml]
+    paths: ["**/application*.yml", "**/application*.yaml"]
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          shop:
+            checkout:
+              session-timeout-minutes: 1800000
+              max-items: 50
+        quote: 'session-timeout-minutes: 1800000'
+        reason: 1800000 is 30 minutes in milliseconds, not a number of minutes.
+      - verdict: ok
+        code: |
+          shop:
+            checkout:
+              session-timeout-minutes: 30
+              max-items: 50
+        quote: null
+        reason: null

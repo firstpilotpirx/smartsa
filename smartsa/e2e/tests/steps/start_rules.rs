@@ -14,10 +14,9 @@
 //! - piece name: the method name; it is unique in the folder, no other
 //!   piece's code holds it, and no example of the rule's prompt holds it;
 //!   in the `config` folder, whose pieces are whole files, a marker text that
-//!   only that file holds (a crate, stage or workflow name);
+//!   only that file holds (a workflow or application name);
 //! - line and quote, planted rows only: the file line the finding points at
-//!   and the quote it shows; T02 rows give the piece's first line and no
-//!   quote;
+//!   and the quote it shows;
 //! - pair file and pair name, rows of the two-file rule T17 only (the
 //!   folders under `two-file/`): the path and name of the tested method.
 
@@ -54,34 +53,28 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 /// of the second method.
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
-/// The fifteen start rules of the example settings file, in its order: id
-/// and name.
-const RULES: [(&str, &str); 15] = [
+/// The start rules these scenarios use: id and name.
+const RULES: [(&str, &str); 12] = [
     ("N01", "Query method with a side effect"),
     ("D01", "Documentation contradicts the code"),
-    ("L01", "Error message contradicts the condition"),
     ("L05", "Message names the wrong entity or operation"),
     ("C01", "Swapped arguments of the same type"),
     ("C06", "Copy-paste with an incomplete replacement"),
     ("U02", "Mixed units of measurement"),
     ("S01", "Sensitive data in a log"),
     ("S03", "Missing resource ownership check"),
-    ("T02", "Test without meaningful assertions"),
     ("T17", "Test does not check its method's result"),
-    ("K06", "Dependency version left open"),
-    ("K09", "Unsafe Dockerfile"),
     ("K14", "CI step that does not do what it says"),
+    ("K01", "Config value does not match its key"),
     ("X01", "The commit message does not match the change"),
 ];
 
+/// The removed start rules: no built-in rule has their id.
+const REMOVED: [&str; 4] = ["L01", "T02", "K06", "K09"];
+
 /// The config language of a sample config file, by its name.
 fn config_language(file: &str) -> &'static str {
-    let name = file.rsplit('/').next().unwrap_or(file);
-    if name.starts_with("Dockerfile") {
-        return "dockerfile";
-    }
-    match Path::new(name).extension().and_then(|ext| ext.to_str()) {
-        Some("toml") => "toml",
+    match Path::new(file).extension().and_then(|ext| ext.to_str()) {
         Some("yml" | "yaml") => "yaml",
         _ => panic!("no config language for the sample {file}"),
     }
@@ -240,14 +233,14 @@ fn planted(world: &E2eWorld) -> BTreeSet<Found> {
 // ---------------------------------------------------------------- Given
 
 #[given(
-    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each of the ten code start rules"
+    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each of the eight five-language code start rules"
 )]
 fn samples(world: &mut E2eWorld, language: String) {
     load_samples(world, language);
 }
 
 #[given(
-    "a git repository holding the sample config files, with one planted violation and one near miss for each of the three config start rules"
+    "a git repository holding the sample config files, with planted violations and near misses for each of the two config start rules"
 )]
 fn config_samples(world: &mut E2eWorld) {
     load_samples(world, CONFIG.to_owned());
@@ -364,9 +357,14 @@ fn example_settings(world: &mut E2eWorld) {
 fn example_with_one_rule(world: &mut E2eWorld, id: String) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let text = fs::read_to_string(root.join(EXAMPLE_SETTINGS)).expect("read the example file");
-    let start_rules = RULES.map(|(rule, _)| rule).join(", ");
-    let all_on = format!("  rules: [{start_rules}]\n");
-    assert!(text.contains(&all_on), "the example turns on no {all_on:?}");
+    let all_on = text
+        .lines()
+        .find(|line| line.starts_with("  rules: ["))
+        .map(|line| format!("{line}\n"))
+        .expect("the example turns on no rules");
+    for (rule, _) in RULES {
+        assert!(all_on.contains(rule), "the example does not turn on {rule}");
+    }
     assert!(
         text.contains("  rule_paths: []\n"),
         "the example names a rule path"
@@ -404,7 +402,33 @@ fn checks_every_file(world: &mut E2eWorld) {
     world.run(&["--all".to_owned(), "--no-cache".to_owned()]);
 }
 
+#[when(expr = "the user asks to run only the rule {word}")]
+fn run_only_rule(world: &mut E2eWorld, id: String) {
+    world.run(&["--rule".to_owned(), id]);
+}
+
 // ---------------------------------------------------------------- Then
+
+#[then(expr = "the error output names the rule {word} and lists the available rule ids")]
+fn unknown_rule_named(world: &mut E2eWorld, id: String) {
+    let stderr = &world.output().stderr;
+    assert!(
+        stderr.contains(&format!("unknown rule or prefix {id}")),
+        "the error names no {id}:\n{stderr}"
+    );
+    let listed: Vec<&str> = stderr
+        .split_once("use one of: ")
+        .map(|(_, rest)| rest.lines().next().unwrap_or_default())
+        .expect("the error lists no available rule ids")
+        .split(", ")
+        .collect();
+    for (rule, _) in RULES {
+        assert!(listed.contains(&rule), "{rule} is not listed: {listed:?}");
+    }
+    for removed in REMOVED {
+        assert!(!listed.contains(&removed), "{removed} is listed: {listed:?}");
+    }
+}
 
 #[then(
     "the report lists one finding per planted violation, with its rule id, file, line and quote"
@@ -462,8 +486,8 @@ fn asked_only_with(world: &mut E2eWorld, id: String) {
     }
 }
 
-#[then(expr = "the model server was not asked with the rule {word}, {word} or {word}")]
-fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: String) {
+#[then(expr = "the model server was not asked with the rule {word} or {word}")]
+fn never_asked_with(world: &mut E2eWorld, first: String, second: String) {
     let all = report(world);
     let chats = world
         .llm
@@ -474,7 +498,7 @@ fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: 
         !chats.is_empty(),
         "the model server was never asked:\n{all}"
     );
-    for id in [first, second, third] {
+    for id in [first, second] {
         let unwanted = format!("RULE: {}", rule_name(&id));
         assert!(
             !chats.iter().any(|r| r.body.contains(&unwanted)),

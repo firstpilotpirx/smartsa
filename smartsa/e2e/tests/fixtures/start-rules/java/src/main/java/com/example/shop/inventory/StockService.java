@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 
 public class StockService {
     private static final Logger log = LoggerFactory.getLogger(StockService.class);
-    private static final int MAX_BATCH = 500;
 
     private final StockRepository stock;
     private final Clock clock;
@@ -51,20 +50,6 @@ public class StockService {
     public int freePlaces(Shelf shelf) {
         int free = shelf.capacity() - shelf.units();
         return Math.max(free, 0);
-    }
-
-    public void restockShelf(Shelf shelf, int units) {
-        if (units <= MAX_BATCH) {
-            throw new IllegalArgumentException("units must not exceed " + MAX_BATCH);
-        }
-        shelf.add(units);
-    }
-
-    public void withdrawUnits(Shelf shelf, int units) {
-        if (units > shelf.units()) {
-            throw new IllegalArgumentException("units must not exceed the units on the shelf");
-        }
-        shelf.remove(units);
     }
 
     public Shelf moveShelf(String shelfId, String aisleId) {

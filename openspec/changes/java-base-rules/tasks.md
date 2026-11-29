@@ -3,10 +3,10 @@
 Files: `smartsa/smartsa/components/config-loader/rules/`, `smartsa/smartsa/components/config-loader/src/adapters/secondary/rule_files/built_in/`, `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/steps/start_rules.rs`, `smartsa/e2e/tests/fixtures/start-rules/`, `docs/smartsa.example.yaml`
 Needs: none
 
-- [ ] 1.1 Red: in `start_rules.feature`, rewrite "Each language's samples are reported" and "Each language's samples reach the model with their rules" for the eight five-language code start rules, and drop the L01 and T02 rows of every language's `expected.tsv` and their sample code
-- [ ] 1.2 Red: rewrite "A config start rule runs with no rule path" for K14, add "A removed start rule is unknown", and rewrite "The config samples are reported", "The config samples reach the model with their rules" and "A config rule does not reach code" for K14 and K01, with a planted and a near-miss `application.yml` and without the Dockerfiles and the Cargo manifest; run only these scenarios and see them fail
-- [ ] 1.3 Green: delete `L01.yaml`, `T02.yaml`, `K06.yaml`, `K09.yaml`; add `K01.yaml` (file scope, `application*.yml`, `application*.yaml`); update the built-in list, its unit test and the example settings rule list; make "A start rule runs with no rule path" pass with the new list
-- [ ] 1.4 Commit the group
+- [x] 1.1 Red: in `start_rules.feature`, rewrite "Each language's samples are reported" and "Each language's samples reach the model with their rules" for the eight five-language code start rules, and drop the L01 and T02 rows of every language's `expected.tsv` and their sample code
+- [x] 1.2 Red: rewrite "A config start rule runs with no rule path" for K14, add "A removed start rule is unknown", and rewrite "The config samples are reported", "The config samples reach the model with their rules" and "A config rule does not reach code" for K14 and K01, with a planted and a near-miss `application.yml` and without the Dockerfiles and the Cargo manifest; run only these scenarios and see them fail
+- [x] 1.3 Green: delete `L01.yaml`, `T02.yaml`, `K06.yaml`, `K09.yaml`; add `K01.yaml` (file scope, `application*.yml`, `application*.yaml`); update the built-in list, its unit test and the example settings rule list; make "A start rule runs with no rule path" pass with the new list
+- [x] 1.4 Commit the group
 
 ## 2. Real cases for the samples
 

@@ -1,21 +1,17 @@
 # kind	rule	file	piece	line	quote
-planted	N01	src/main/java/com/example/shop/inventory/StockService.java	countReservedUnits	23	stock.saveShelf(shelf);
+planted	N01	src/main/java/com/example/shop/inventory/StockService.java	countReservedUnits	22	stock.saveShelf(shelf);
 near	N01	src/main/java/com/example/shop/inventory/StockService.java	fetchShelfCapacity
-planted	D01	src/main/java/com/example/shop/inventory/StockService.java	locateShelf	41	throw new IllegalStateException("no shelf holds " + sku);
+planted	D01	src/main/java/com/example/shop/inventory/StockService.java	locateShelf	40	throw new IllegalStateException("no shelf holds " + sku);
 near	D01	src/main/java/com/example/shop/inventory/StockService.java	freePlaces
-planted	L01	src/main/java/com/example/shop/inventory/StockService.java	restockShelf	58	throw new IllegalArgumentException("units must not exceed " + MAX_BATCH);
-near	L01	src/main/java/com/example/shop/inventory/StockService.java	withdrawUnits
-planted	L05	src/main/java/com/example/shop/inventory/StockService.java	moveShelf	74	log.error("Failed to move invoice {} to aisle {}", shelfId, aisleId, e);
+planted	L05	src/main/java/com/example/shop/inventory/StockService.java	moveShelf	59	log.error("Failed to move invoice {} to aisle {}", shelfId, aisleId, e);
 near	L05	src/main/java/com/example/shop/inventory/StockService.java	renameShelf
-planted	C01	src/main/java/com/example/shop/inventory/StockService.java	drainShelf	92	stock.moveUnits(spare, emptied, units);
+planted	C01	src/main/java/com/example/shop/inventory/StockService.java	drainShelf	77	stock.moveUnits(spare, emptied, units);
 near	C01	src/main/java/com/example/shop/inventory/StockService.java	refillShelf
-planted	C06	src/main/java/com/example/shop/inventory/StockService.java	palletFootprint	104	int depth = pallet.back() - pallet.left();
+planted	C06	src/main/java/com/example/shop/inventory/StockService.java	palletFootprint	89	int depth = pallet.back() - pallet.left();
 near	C06	src/main/java/com/example/shop/inventory/StockService.java	shelfFootprint
-planted	U02	src/main/java/com/example/shop/inventory/StockService.java	holdExpired	115	long releaseAt = heldAtMillis + holdMinutes;
+planted	U02	src/main/java/com/example/shop/inventory/StockService.java	holdExpired	100	long releaseAt = heldAtMillis + holdMinutes;
 near	U02	src/main/java/com/example/shop/inventory/StockService.java	holdLapsed
 planted	S01	src/main/java/com/example/shop/account/AccountService.java	signIn	16	log.info("sign-in attempt for {} with password {}", email, password);
 near	S01	src/main/java/com/example/shop/account/AccountService.java	resetPassword
 planted	S03	src/main/java/com/example/shop/web/WishlistController.java	removeWishlistItem	21	wishlist.dropItem(itemId);
 near	S03	src/main/java/com/example/shop/web/WishlistController.java	changeWishlistTitle
-planted	T02	src/test/java/com/example/shop/inventory/ShelfTest.java	addingUnitsRaisesTheShelfCount	10	
-near	T02	src/test/java/com/example/shop/inventory/ShelfTest.java	removingUnitsLowersTheShelfCount

@@ -1,21 +1,17 @@
 # kind	rule	file	piece	line	quote
-planted	N01	src/inventory/stockService.ts	countReservedUnits	20	this.stock.saveShelf(shelf);
+planted	N01	src/inventory/stockService.ts	countReservedUnits	19	this.stock.saveShelf(shelf);
 near	N01	src/inventory/stockService.ts	fetchShelfCapacity
-planted	D01	src/inventory/stockService.ts	locateShelf	38	throw new InventoryError(`no shelf holds ${sku}`);
+planted	D01	src/inventory/stockService.ts	locateShelf	37	throw new InventoryError(`no shelf holds ${sku}`);
 near	D01	src/inventory/stockService.ts	freePlaces
-planted	L01	src/inventory/stockService.ts	restockShelf	55	throw new RangeError(`units must not exceed ${MAX_BATCH}`);
-near	L01	src/inventory/stockService.ts	withdrawUnits
-planted	L05	src/inventory/stockService.ts	moveShelf	71	this.logger.error(`failed to move invoice ${shelfId} to aisle ${aisleId}`, e as StorageError);
+planted	L05	src/inventory/stockService.ts	moveShelf	56	this.logger.error(`failed to move invoice ${shelfId} to aisle ${aisleId}`, e as StorageError);
 near	L05	src/inventory/stockService.ts	renameShelf
-planted	C01	src/inventory/stockService.ts	drainShelf	89	this.stock.moveUnits(spare, emptied, units);
+planted	C01	src/inventory/stockService.ts	drainShelf	74	this.stock.moveUnits(spare, emptied, units);
 near	C01	src/inventory/stockService.ts	refillShelf
-planted	C06	src/inventory/stockService.ts	palletFootprint	101	const depth = pallet.back - pallet.left;
+planted	C06	src/inventory/stockService.ts	palletFootprint	86	const depth = pallet.back - pallet.left;
 near	C06	src/inventory/stockService.ts	shelfFootprint
-planted	U02	src/inventory/stockService.ts	holdExpired	112	const releaseAt = heldAtMillis + holdMinutes;
+planted	U02	src/inventory/stockService.ts	holdExpired	97	const releaseAt = heldAtMillis + holdMinutes;
 near	U02	src/inventory/stockService.ts	holdLapsed
 planted	S01	src/account/accountService.ts	signIn	7	console.info(`sign-in attempt for ${email} with password ${password}`);
 near	S01	src/account/accountService.ts	resetPassword
 planted	S03	src/web/wishlistController.ts	removeWishlistItem	12	wishlist.dropItem(itemId);
 near	S03	src/web/wishlistController.ts	changeWishlistTitle
-planted	T02	test/inventory/shelf.test.ts	addingUnitsRaisesTheShelfCount	4	
-near	T02	test/inventory/shelf.test.ts	removingUnitsLowersTheShelfCount

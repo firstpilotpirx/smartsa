@@ -2,7 +2,6 @@ import { Clock } from "../time/clock";
 import { Logger } from "../log/logger";
 import { Dimensions, Pallet, Shelf, StockRepository, StorageError } from "./model";
 
-const MAX_BATCH = 500;
 const MILLIS_PER_MINUTE = 60_000;
 
 export class InventoryError extends Error {}
@@ -48,20 +47,6 @@ export class StockService {
   freePlaces(shelf: Shelf): number {
     const free = shelf.capacity() - shelf.units();
     return Math.max(free, 0);
-  }
-
-  restockShelf(shelf: Shelf, units: number): void {
-    if (units <= MAX_BATCH) {
-      throw new RangeError(`units must not exceed ${MAX_BATCH}`);
-    }
-    shelf.add(units);
-  }
-
-  withdrawUnits(shelf: Shelf, units: number): void {
-    if (units > shelf.units()) {
-      throw new RangeError("units must not exceed the units on the shelf");
-    }
-    shelf.remove(units);
   }
 
   async moveShelf(shelfId: string, aisleId: string): Promise<Shelf> {

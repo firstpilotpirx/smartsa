@@ -38,8 +38,6 @@ fn request(choice: &RuleChoice) -> SelectRequest {
     SelectRequest {
         rules: choice.rules.iter().map(rule_spec).collect(),
         lines: limit(choice.lines),
-        only_rules: choice.only_rules.clone(),
-        skip_rules: choice.skip_rules.clone(),
     }
 }
 
@@ -54,8 +52,6 @@ fn rule_spec(rule: &RuleFilter) -> RuleSpec {
     RuleSpec {
         id: rule.id.clone(),
         name: rule.name.clone(),
-        // The settings hand over only the rules turned on.
-        enabled: true,
         scope: rule.scope.clone(),
         lines: rule.lines.map(limit),
         votes: rule.votes,

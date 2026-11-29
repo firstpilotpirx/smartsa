@@ -39,13 +39,13 @@ Needs: 1
 Files: smartsa/smartsa/components/rule-selector, smartsa/smartsa/components/command-line
 Needs: 2
 
-- [ ] 3.1 Move the rule-selector and command-line fixtures to the new settings form; drop `enabled`, `only_rules` and `skip_rules` from the selector's request and its slice scenarios that filter by id (they move to E2E in group 4)
-- [ ] 3.2 Red: slice and component scenarios "An unknown rule id fails", "An unknown skipped rule fails"
-- [ ] 3.3 Green: `--rule` sets `settings.rules` and `--rule-path` sets `settings.rule_paths` through the flags layer, as `--exclude` does; `--skip-rule` passes to the loader; the help text's Rules section as in the mock
-- [ ] 3.4 Red: component scenario "No rule on is not an error"
-- [ ] 3.5 Green: the `note:` line on stderr and exit 0 for a check run and a dry run with no rule on
-- [ ] 3.6 Keep "An unknown option fails" and "A bad option value fails" green with the new fixtures
-- [ ] 3.7 Commit the group (`kit ship`)
+- [x] 3.1 Move the rule-selector and command-line fixtures to the new settings form; drop `enabled`, `only_rules` and `skip_rules` from the selector's request and its slice scenarios that filter by id (they move to E2E in group 4)
+- [x] 3.2 Red: slice and component scenarios "An unknown rule id fails", "An unknown skipped rule fails"
+- [x] 3.3 Green: `--rule` sets `settings.rules` and `--rule-path` sets `settings.rule_paths` through the flags layer, as `--exclude` does; `--skip-rule` passes to the loader; the help text's Rules section as in the mock
+- [x] 3.4 Red: component scenario "No rule on is not an error"
+- [x] 3.5 Green: the `note:` line on stderr and exit 0 for a check run and a dry run with no rule on
+- [x] 3.6 Keep "An unknown option fails" and "A bad option value fails" green with the new fixtures
+- [x] 3.7 Commit the group (`kit ship`)
 
 ## 4. End-to-end scenarios
 

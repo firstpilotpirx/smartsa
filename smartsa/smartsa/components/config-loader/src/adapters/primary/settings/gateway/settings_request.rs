@@ -11,6 +11,5 @@ pub struct SettingsRequest {
     pub env: BTreeMap<String, String>,
     pub flags: Vec<SettingsFlag>,
     pub sets: Vec<String>,
-    pub only_rules: Vec<String>,
     pub skip_rules: Vec<String>,
 }

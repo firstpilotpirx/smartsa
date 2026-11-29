@@ -83,7 +83,6 @@ pub struct SettingsWorld {
     pub env: BTreeMap<String, String>,
     pub flags: Vec<SettingsFlag>,
     pub sets: Vec<String>,
-    pub only_rules: Vec<String>,
     /// Rule files of the scenario, by path relative to the project folder:
     /// written to the temp folder at the component level, kept in memory at
     /// the slice level.
@@ -104,7 +103,6 @@ impl SettingsWorld {
             env: BTreeMap::new(),
             flags: Vec::new(),
             sets: Vec::new(),
-            only_rules: Vec::new(),
             rule_files: BTreeMap::new(),
             result: None,
             expected: Vec::new(),
@@ -229,7 +227,6 @@ impl SettingsWorld {
             env: self.env.clone(),
             flags: self.flags.clone(),
             sets: self.sets.clone(),
-            only_rules: self.only_rules.clone(),
             skip_rules: Vec::new(),
         };
         self.result = Some(gateway.load(&request));

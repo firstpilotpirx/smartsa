@@ -389,25 +389,6 @@ fn a_rule_file_with_no_id_fails() {
 }
 
 #[test]
-fn an_unknown_rule_id_lists_the_known_ids() {
-    let request = LoadRequest {
-        only_rules: vec!["X99".into()],
-        ..LoadRequest::default()
-    };
-    let error = loader(defaults_and_file(), decoder_ok())
-        .load(&request)
-        .unwrap_err();
-    assert_eq!(
-        error,
-        ConfigError::UnknownRuleId {
-            id: "X99".into(),
-            origin: Origin::Flag("--rule".into()),
-            known: vec!["N01".into(), "D01".into()],
-        }
-    );
-}
-
-#[test]
 fn an_unknown_skip_rule_id_fails_too() {
     let request = LoadRequest {
         skip_rules: vec!["N01".into(), "Z00".into()],

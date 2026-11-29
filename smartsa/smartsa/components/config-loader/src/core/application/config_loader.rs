@@ -233,9 +233,9 @@ fn rules_key() -> KeyPath {
     KeyPath::root().key("settings").key("rules")
 }
 
-/// The available rules the entries of `settings.rules` select (or of
-/// `--rule`, which replaces them for the run), minus those `--skip-rule`
-/// selects, in available order.
+/// The available rules the entries of `settings.rules` select (`--rule` sets
+/// that key in the flags layer), minus those `--skip-rule` selects, in
+/// available order.
 ///
 /// # Errors
 ///
@@ -247,18 +247,10 @@ fn turned_on(
     rules_origin: Origin,
     request: &LoadRequest,
 ) -> Result<Vec<Available>, ConfigError> {
-    let (on, on_origin) = if request.only_rules.is_empty() {
-        (rules, rules_origin)
-    } else {
-        (
-            request.only_rules.as_slice(),
-            Origin::Flag("--rule".to_owned()),
-        )
-    };
     let ids: Vec<String> = available.iter().map(|a| a.rule.id.clone()).collect();
-    let chosen = rule_match::turned_on(&ids, on, &request.skip_rules).map_err(|no_match| {
+    let chosen = rule_match::turned_on(&ids, rules, &request.skip_rules).map_err(|no_match| {
         let (id, origin) = match no_match {
-            NoMatch::On(id) => (id, on_origin),
+            NoMatch::On(id) => (id, rules_origin),
             NoMatch::Skip(id) => (id, Origin::Flag("--skip-rule".to_owned())),
         };
         ConfigError::UnknownRuleId {

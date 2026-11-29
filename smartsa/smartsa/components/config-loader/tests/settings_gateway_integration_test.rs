@@ -58,7 +58,6 @@ fn settings_request() -> SettingsRequest {
             value: "5".into(),
         }],
         sets: vec!["settings.lines.max=80".into()],
-        only_rules: vec!["N01".into()],
         skip_rules: vec!["D01".into()],
     }
 }
@@ -77,7 +76,6 @@ fn the_request_reaches_the_use_case_field_by_field() {
                 && r.flags[0].key == "settings.llm_retries"
                 && r.flags[0].value == "5"
                 && r.sets == ["settings.lines.max=80"]
-                && r.only_rules == ["N01"]
                 && r.skip_rules == ["D01"]
         })
         .times(1)

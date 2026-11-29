@@ -42,6 +42,20 @@ pub fn write_warning(out: &mut dyn Write, text: &str, color: bool) -> io::Result
     out.flush()
 }
 
+/// Writes `note: <text>`; with colour, `note:` is yellow.
+///
+/// # Errors
+///
+/// When the stream cannot be written.
+pub fn write_note(out: &mut dyn Write, text: &str, color: bool) -> io::Result<()> {
+    if color {
+        writeln!(out, "{} {text}", "note:".yellow())?;
+    } else {
+        writeln!(out, "note: {text}")?;
+    }
+    out.flush()
+}
+
 /// The text with every option word (`--x`) in bold.
 fn bold_flags(text: &str) -> String {
     text.split(' ')

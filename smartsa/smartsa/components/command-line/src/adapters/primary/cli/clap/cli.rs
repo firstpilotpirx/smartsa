@@ -65,7 +65,7 @@ pub struct Cli {
     /// Settings file; else `SMARTSA_CONFIG`, else `./smartsa.yaml`
     #[arg(short = 'c', long, value_name = "PATH", help_heading = SETTINGS)]
     config: Option<String>,
-    /// Set any key, e.g. rules.N01.enabled=false (repeat)
+    /// Set any key, e.g. settings.parallel=4 (repeat)
     #[arg(long = "set", value_name = "KEY=VALUE", help_heading = SETTINGS)]
     sets: Vec<String>,
     /// LLM model name
@@ -108,10 +108,13 @@ pub struct Cli {
     #[arg(long, value_name = "PATH", help_heading = SETTINGS)]
     cache_dir: Option<String>,
 
-    /// Run only this rule (repeat)
+    /// Read rule files from this folder or file (repeat)
+    #[arg(long = "rule-path", value_name = "PATH", help_heading = RULES)]
+    rule_paths: Vec<String>,
+    /// Run only the rules of this id or prefix (repeat)
     #[arg(long = "rule", value_name = "ID", help_heading = RULES)]
     rules: Vec<String>,
-    /// Turn this rule off for this run (repeat)
+    /// Turn off the rules of this id or prefix for this run (repeat)
     #[arg(long = "skip-rule", value_name = "ID", help_heading = RULES)]
     skip_rules: Vec<String>,
 
@@ -150,7 +153,6 @@ impl Cli {
             config: self.config.clone(),
             settings: self.settings(),
             sets: self.sets.clone(),
-            rules: self.rules.clone(),
             skip_rules: self.skip_rules.clone(),
             print_config: self.print_config,
             dry_run: self.dry_run,
@@ -204,10 +206,6 @@ impl Cli {
         let text = |value: &Option<String>| value.as_deref().map(quoted);
         let number = |value: Option<u32>| value.map(|n| n.to_string());
         let switch = |on: bool, value: &str| on.then(|| value.to_owned());
-        let excludes = (!self.exclude.is_empty()).then(|| {
-            let items: Vec<String> = self.exclude.iter().map(|glob| quoted(glob)).collect();
-            format!("[{}]", items.join(", "))
-        });
         let named = [
             ("--base", "settings.base", text(&self.base)),
             ("--model", "settings.model", text(&self.model)),
@@ -216,7 +214,7 @@ impl Cli {
                 "settings.temperature",
                 self.temperature.clone(),
             ),
-            ("--exclude", "settings.exclude_paths", excludes),
+            ("--exclude", "settings.exclude_paths", list(&self.exclude)),
             (
                 "--only-changed-lines",
                 "settings.only_changed_lines",
@@ -257,6 +255,12 @@ impl Cli {
                 switch(self.no_cache, "false"),
             ),
             ("--cache-dir", "settings.cache_dir", text(&self.cache_dir)),
+            (
+                "--rule-path",
+                "settings.rule_paths",
+                list(&self.rule_paths),
+            ),
+            ("--rule", "settings.rules", list(&self.rules)),
         ];
         named
             .into_iter()
@@ -274,6 +278,14 @@ impl Cli {
 /// A string as a double-quoted YAML scalar, so it stays a string.
 fn quoted(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// A repeated option as a YAML list of quoted strings; `None` when not given.
+fn list(values: &[String]) -> Option<String> {
+    (!values.is_empty()).then(|| {
+        let items: Vec<String> = values.iter().map(|value| quoted(value)).collect();
+        format!("[{}]", items.join(", "))
+    })
 }
 
 /// Accepts a decimal number and keeps its text.

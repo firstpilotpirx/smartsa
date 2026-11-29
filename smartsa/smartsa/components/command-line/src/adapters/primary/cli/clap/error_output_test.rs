@@ -33,6 +33,22 @@ fn coloured_output_holds_colour_codes_and_the_same_text() {
     );
 }
 
+#[test]
+fn a_plain_note_is_one_note_line() {
+    let mut out = Vec::new();
+    super::write_note(&mut out, "no rule is on", false).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "note: no rule is on\n");
+}
+
+#[test]
+fn a_coloured_note_holds_colour_codes_and_the_same_text() {
+    let mut out = Vec::new();
+    super::write_note(&mut out, "no rule is on", true).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    assert!(text.contains("\u{1b}["), "{text:?}");
+    assert_eq!(strip_codes(&text), "note: no rule is on\n");
+}
+
 /// The text with every `ESC [ … m` sequence removed.
 fn strip_codes(text: &str) -> String {
     let mut plain = String::new();

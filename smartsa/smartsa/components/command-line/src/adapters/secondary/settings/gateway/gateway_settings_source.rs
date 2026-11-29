@@ -42,7 +42,6 @@ fn to_request(command: &RunCommand) -> SettingsRequest {
             })
             .collect(),
         sets: command.sets.clone(),
-        only_rules: command.rules.clone(),
         skip_rules: command.skip_rules.clone(),
     }
 }

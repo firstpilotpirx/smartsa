@@ -52,7 +52,10 @@ impl CheckRun for RunCheck {
             Err(failure) => return failed(failure),
         };
         if !command.dry_run && !command.print_config {
-            return self.check(command, view.as_ref()).unwrap_or_else(failed);
+            return self
+                .check(command, view.as_ref())
+                .map(|outcome| with_no_rule_note(outcome, view.as_ref()))
+                .unwrap_or_else(failed);
         }
         let listing = if command.dry_run {
             match self.select(command, view.as_ref()) {
@@ -66,7 +69,7 @@ impl CheckRun for RunCheck {
         } else {
             None
         };
-        RunOutcome {
+        let outcome = RunOutcome {
             stdout: if command.print_config {
                 print_view(command, view.as_ref())
             } else {
@@ -74,8 +77,25 @@ impl CheckRun for RunCheck {
             },
             listing,
             ..RunOutcome::default()
+        };
+        if command.dry_run {
+            with_no_rule_note(outcome, view.as_ref())
+        } else {
+            outcome
         }
     }
+}
+
+/// The note of a check run or a dry run that no rule is on for.
+const NO_RULE_NOTE: &str =
+    "no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]";
+
+/// `outcome` with the no-rule note when the settings turn on no rule.
+fn with_no_rule_note(mut outcome: RunOutcome, view: &dyn SettingsView) -> RunOutcome {
+    if view.rules().is_empty() {
+        outcome.notes.push(NO_RULE_NOTE.to_owned());
+    }
+    outcome
 }
 
 impl RunCheck {
@@ -100,8 +120,6 @@ impl RunCheck {
         let choice = RuleChoice {
             rules: rules.clone(),
             lines: view.lines(),
-            only_rules: command.rules.clone(),
-            skip_rules: command.skip_rules.clone(),
         };
         let pairs = self.ports.selection.select(&choice, &pieces)?;
         Ok(Selected {

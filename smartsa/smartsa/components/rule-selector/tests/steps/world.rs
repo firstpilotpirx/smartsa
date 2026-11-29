@@ -23,8 +23,6 @@ fn language(word: &str) -> (&'static str, &'static str) {
 pub struct SelectWorld {
     pieces: Vec<PieceSpec>,
     rules: Vec<RuleSpec>,
-    only: Vec<String>,
-    skip: Vec<String>,
     result: Option<Result<Vec<PairView>, SelectError>>,
 }
 
@@ -52,13 +50,12 @@ impl SelectWorld {
         });
     }
 
-    /// An enabled method rule of one open language set for `word`; `edit`
+    /// A turned-on method rule of one open language set for `word`; `edit`
     /// changes it before it is added.
     pub fn add_rule(&mut self, id: &str, word: &str, edit: impl FnOnce(&mut RuleSpec)) {
         let mut rule = RuleSpec {
             id: id.to_owned(),
             name: format!("Rule {id}"),
-            enabled: true,
             scope: "method".to_owned(),
             lines: None,
             votes: 1,
@@ -71,21 +68,11 @@ impl SelectWorld {
         self.rules.push(rule);
     }
 
-    pub fn only(&mut self, id: &str) {
-        self.only.push(id.to_owned());
-    }
-
-    pub fn skip(&mut self, id: &str) {
-        self.skip.push(id.to_owned());
-    }
-
     /// Compiles the rules through the gateway and selects the pairs.
     pub fn run(&mut self) {
         let request = SelectRequest {
             rules: self.rules.clone(),
             lines: SHARED,
-            only_rules: self.only.clone(),
-            skip_rules: self.skip.clone(),
         };
         self.result =
             Some(RuleSelectorConfig::gateway(&request).map(|gateway| gateway.select(&self.pieces)));

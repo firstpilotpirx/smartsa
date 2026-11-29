@@ -145,11 +145,11 @@ In the every-file mode every line of every file that git does not ignore, tracke
 - **AND** the output lists no pair with the diff rule
 
 ### Requirement: A rule fits a piece only when every filter passes
-A rule SHALL be paired with a piece only when the rule is enabled; its scope equals the piece's scope; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
+A rule SHALL be paired with a piece only when the rule is turned on for the run; its scope equals the piece's scope; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
 
 #### Scenario: A disabled rule is not paired
 - **GIVEN** a git repository whose last commit changes a Go method
-- **AND** a method rule for Go that is turned off
+- **AND** an available method rule for Go that the settings do not turn on
 - **WHEN** the user asks for a dry run of the last commit
 - **THEN** the output lists no pair with that rule
 
@@ -184,17 +184,23 @@ A rule SHALL be paired with a piece only when the rule is enabled; its scope equ
 - **THEN** the output pairs the rule with the method that calls fetch only
 
 ### Requirement: Rules chosen for the run
-When the user names rules to run, only those rules SHALL be paired; a rule the user turns off for the run SHALL not be paired.
+When the user names rules to run, by id or by prefix, only the available rules they match SHALL be paired, in place of the rules the settings turn on; a rule the user turns off for the run, by id or by prefix, SHALL not be paired.
 
 #### Scenario: Only the named rule runs
-- **GIVEN** a git repository whose last commit changes a Go method that two method rules fit
+- **GIVEN** a git repository whose last commit changes a Go method that two turned-on method rules fit
 - **WHEN** the user asks for a dry run of the last commit with only the first rule
 - **THEN** the output pairs the method with the first rule only
 
 #### Scenario: A skipped rule does not run
-- **GIVEN** a git repository whose last commit changes a Go method that two method rules fit
+- **GIVEN** a git repository whose last commit changes a Go method that two turned-on method rules fit
 - **WHEN** the user asks for a dry run of the last commit and turns the first rule off
 - **THEN** the output pairs the method with the second rule only
+
+#### Scenario: A named prefix runs its group
+- **GIVEN** a git repository whose last commit changes a Go method that the method rules P01, P02 and Q01 fit
+- **AND** settings that turn on only the rule Q01
+- **WHEN** the user asks for a dry run of the last commit with only the prefix P
+- **THEN** the output pairs the method with P01 and P02 only
 
 ### Requirement: Dry run output
 A dry run SHALL write to the standard output a header line with the mode, then the pairs grouped under each file path in path order, one line per pair with the piece's line range, scope, name, the rule id and the rule name, then a summary line with the number of pairs, model calls, pieces and files. Each pair SHALL count as many model calls as its rule's votes. A dry run SHALL ask no model and exit with code 0.

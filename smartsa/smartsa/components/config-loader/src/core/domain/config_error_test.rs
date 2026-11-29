@@ -124,13 +124,16 @@ fn language_in_two_sets_names_the_rule_and_the_language() {
 }
 
 #[test]
-fn duplicate_rule_id_names_the_id() {
-    let error = ConfigError::DuplicateRuleId {
-        id: "N01".into(),
-        origin: file(),
-    };
-    assert_eq!(error.text(), "smartsa.yaml: two rules have the id N01");
-    assert_eq!(error.hint(), "give each rule its own id");
+fn old_rules_form_says_rules_live_in_rule_files() {
+    let error = ConfigError::OldRulesForm { origin: file() };
+    assert_eq!(
+        error.text(),
+        "smartsa.yaml: rules: rule bodies no longer live in the settings file"
+    );
+    assert_eq!(
+        error.hint(),
+        "move each rule to its own file under a folder in settings.rule_paths; turn rules on with settings.rules"
+    );
 }
 
 #[test]
@@ -155,10 +158,25 @@ fn api_key_in_file_says_to_use_the_environment_variable() {
 fn unknown_rule_id_lists_the_known_ids() {
     let error = ConfigError::UnknownRuleId {
         id: "X99".into(),
+        origin: Origin::Flag("--rule".into()),
         known: strings(&["N01", "D01"]),
     };
-    assert_eq!(error.text(), "unknown rule X99");
-    assert_eq!(error.hint(), "use one of: N01, D01");
+    assert_eq!(error.text(), "unknown rule or prefix X99 (from --rule)");
+    assert_eq!(error.hint(), "use one of: D01, N01");
+}
+
+#[test]
+fn unknown_rule_id_from_a_layer_names_it() {
+    let error = ConfigError::UnknownRuleId {
+        id: "X".into(),
+        origin: file(),
+        known: strings(&["N01"]),
+    };
+    assert!(
+        error
+            .text()
+            .ends_with(&format!("prefix X (from {})", file()))
+    );
 }
 
 #[test]
@@ -173,4 +191,61 @@ fn bad_rule_names_the_key_and_why() {
         "smartsa.yaml: rules.N01.votes: votes must be 1 or more"
     );
     assert!(error.hint().contains("rules.N01.votes"), "{}", error.hint());
+}
+
+#[test]
+fn rule_id_clash_names_the_id_and_both_files() {
+    let error = ConfigError::RuleIdClash {
+        id: "N01".into(),
+        first: Origin::BuiltInRule("N01.yaml".into()),
+        second: Origin::RuleFile(".smartsa/rules/N01.yaml".into()),
+    };
+    assert_eq!(
+        error.text(),
+        "two rule files have the id N01: built-in N01.yaml and .smartsa/rules/N01.yaml"
+    );
+    assert_eq!(
+        error.hint(),
+        "give your rule an id with letters no built-in group uses (N, D, L, C, U, S, T)"
+    );
+}
+
+#[test]
+fn rule_id_mismatch_names_the_file_and_both_ids() {
+    let error = ConfigError::RuleIdMismatch {
+        file: Origin::RuleFile(".smartsa/rules/team/P01.yaml".into()),
+        id: "P02".into(),
+        stem: "P01".into(),
+    };
+    assert_eq!(
+        error.text(),
+        ".smartsa/rules/team/P01.yaml: id P02 does not match the file name P01"
+    );
+    assert_eq!(error.hint(), "name the file P02.yaml or set id: P01");
+}
+
+#[test]
+fn bad_rule_id_names_the_file_and_the_id_form() {
+    let error = ConfigError::BadRuleId {
+        file: Origin::RuleFile("rules/p1.yaml".into()),
+        id: "p1".into(),
+    };
+    assert_eq!(
+        error.text(),
+        "rules/p1.yaml: id p1 is not capital letters and two or more digits"
+    );
+    assert!(error.hint().contains("P01"), "{}", error.hint());
+}
+
+#[test]
+fn rule_path_not_found_names_the_path_and_its_layer() {
+    let error = ConfigError::RulePathNotFound {
+        path: "rules/missing".into(),
+        origin: file(),
+    };
+    assert_eq!(
+        error.text(),
+        "rule path rules/missing does not exist (from smartsa.yaml)"
+    );
+    assert_eq!(error.hint(), "create the folder or fix settings.rule_paths");
 }

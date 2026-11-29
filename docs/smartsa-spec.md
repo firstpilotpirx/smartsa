@@ -6,7 +6,8 @@ Project name: **Smart Static Analyzer**; short name and command: `smartsa`. The 
 
 Related files:
 
-- [smartsa.example.yaml](smartsa.example.yaml) — an example config with 10 rules in the agreed format.
+- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 10 start rules.
+- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 10 built-in start rules, one rule file each, and the built-in prompt template.
 - [rule-catalog.md](rule-catalog.md) — the catalog of candidate rules (short statements, not ready prompts).
 
 ## 1. Goal
@@ -19,17 +20,24 @@ A small local model (about 7–14B parameters) does the check.
 
 1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request.
 2. **Everything in English**: the prompt template, the rule texts, the examples, the model's answers.
-3. **One YAML config** of three parts: `settings`, `prompt_template`, `rules`.
+3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`. Each rule lives in its own rule file. The 10 start rules and the prompt template are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
 4. **Every rule has the same set of fields.** An unused field is `null`.
 5. **Regular expressions on the name and on the text of the piece decide whether a rule applies.** The rule format has no AST queries.
 6. **Language differences go into `language_sets`**: the meaning of a rule is written once; the regexes, paths and examples are given per set of languages. Within one rule, a language belongs to one set only.
 7. **No external reference.** Glossary, invariants and project conventions are written straight into the rule text.
 8. **No `confidence` field.** A rule's reliability is not stored in its description.
-9. **Start with the 10 rules** of [smartsa.example.yaml](smartsa.example.yaml); the rest are added later.
+9. **Start with the 10 built-in rules** (N01, D01, L01, L05, C01, C06, U02, S01, S03, T02); the rest are added later.
 
 ## 3. Config format
 
-The reference for the format is [smartsa.example.yaml](smartsa.example.yaml). The fields are described below.
+Two kinds of files:
+
+- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
+- **A rule file** holds one rule (§ 3.3). Its name is the rule id plus `.yaml` or `.yml`. The built-in rule files are in [config-loader/rules](../smartsa/smartsa/components/config-loader/rules/).
+
+The available rules are the built-in ones and the rule files under every path of `settings.rule_paths`. A path is a folder or a file; a relative path is taken from the folder of the run; a folder is read with its subfolders, and only `*.yaml` and `*.yml` files are read. A missing path fails the run. Two rule files with one id fail the run.
+
+No rule is on by default. Each entry of `settings.rules` is a full id, which turns on that rule, or a prefix, which turns on every available rule whose id starts with it: `rules: [N, S01, P]`. An entry that matches no rule fails the run. `--rule` replaces the list for one run, `--rule-path` replaces `settings.rule_paths`, and `--skip-rule` turns matching rules off for one run. A run with no rule on exits 0 with a note.
 
 ### 3.1. settings
 
@@ -40,10 +48,12 @@ The reference for the format is [smartsa.example.yaml](smartsa.example.yaml). Th
 | `exclude_paths` | Glob patterns of files that are never checked |
 | `lines` | Shared size limit of a piece: `{min, max}` lines |
 | `only_changed_lines` | `true` — report a finding only if its quote falls on changed lines |
+| `rule_paths` | Folders or files of rule files, besides the built-in rules; default `[]` |
+| `rules` | Rule ids or prefixes to turn on; default `[]` |
 
 ### 3.2. prompt_template
 
-The prompt text shared by all rules. The linter replaces only the known placeholders and leaves other curly braces (the JSON sample) as they are.
+The prompt text shared by all rules. It is built into the binary; a top-level `prompt_template` in `smartsa.yaml` replaces it. The linter replaces only the known placeholders and leaves other curly braces (the JSON sample) as they are.
 
 | Placeholder | Source |
 | --- | --- |
@@ -59,11 +69,12 @@ The linter turns the examples into text itself: the example code, and under it a
 
 ### 3.3. Rule
 
+One rule file holds one rule with every field below; an unused field is `null`. A missing or unknown field fails the run. A rule is on only when `settings.rules` turns it on.
+
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `id` | string | Identifier, for example `N01` |
+| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S and T; a team picks other letters |
 | `name` | string | Short name; goes into the prompt and the finding |
-| `enabled` | bool | Whether the rule is on |
 | `severity` | `error`, `warning`, `hint` | How important a finding is |
 | `scope` | `method`, `class`, `file`, `diff` | Which piece of code the model gets |
 | `lines` | `{min, max}` or `null` | Own size limit; `null` — the shared one from `settings` |
@@ -93,7 +104,7 @@ The linter turns the examples into text itself: the example code, and under it a
 1. Get the diff (a PR or uncommitted changes).
 2. Drop the files in `exclude_paths`; detect each file's language.
 3. Use the diff to find the changed methods and classes and cut them out whole. The model gets a whole method, not pieces of the diff.
-4. For each piece, pick the rules: `enabled`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not.
+4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not.
 5. For each "piece + rule" pair, build the prompt from the template and call the model. If `votes` is above 1, call it that many times and take the majority.
 6. Parse the JSON answer. Invalid JSON counts as no finding.
 7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines.
@@ -144,7 +155,7 @@ These items came up as ideas. Each needs a decision before or during the impleme
 
 ## 9. State now
 
-- The config format is agreed; the example with 10 rules is in [smartsa.example.yaml](smartsa.example.yaml).
+- The config format is agreed; the 10 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
 - The example is checked for form only: the YAML parses, the fields are uniform, the regexes compile, the example quotes are in their code.
 - No rule has run on a model yet. Rule texts and the `not_violation` bounds will need tuning after the first runs.
 

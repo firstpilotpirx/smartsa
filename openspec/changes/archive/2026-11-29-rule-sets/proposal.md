@@ -11,7 +11,7 @@ Owner's decision, 2026-11-29: the owner approved this scheme at the change start
 - One rule, one file: the file holds today's rule fields without `enabled`; its `id` must equal the file name without the extension.
 - Rule ids: one or more capital letters (the group) and two or more digits (`N01`, `P01`, `TEAM12`). A team picks letters no built-in group uses; the built-in groups are N, D, L, C, U, S and T.
 - No rule is on by default. `settings.rules` (a list, default empty; env `SMARTSA_RULES`) turns rules on one by one by id or by prefix: `rules: [N, S01, P]` turns on every rule whose id starts with `N`, the rule `S01` and every rule whose id starts with `P`.
-- `--rule <ID|PREFIX>` (repeat) replaces `settings.rules` for one run; `--skip-rule <ID|PREFIX>` (repeat) turns matching rules off for one run.
+- `--rule <ID>` (repeat; an id or a prefix) replaces `settings.rules` for one run; `--skip-rule <ID>` (repeat; an id or a prefix) turns matching rules off for one run.
 - Checks, each exit 2 with an error and a hint: an id or prefix in `rules`, `--rule` or `--skip-rule` that matches no available rule; one id in two rule files (built-in and external, or two external ones), naming both files; a rule file whose id and file name differ, or whose fields are missing, unknown or bad; a rule path that does not exist; the old form, a list of rule bodies under the top-level `rules` key, with a hint that rules now go into rule files and are turned on by `settings.rules`.
 - A run with no rule turned on exits 0 and adds one note on the error stream that names `settings.rules`; the check run still writes its report with no findings and the dry run its header and summary.
 - The prompt template is built in; a top-level `prompt_template` in `smartsa.yaml` replaces it.
@@ -44,7 +44,7 @@ Interface: CLI.
 
 Every open point of the filed proposal, settled at explore with no gate picked:
 
-- Flags: `--rule-path <PATH>`, `--rule <ID|PREFIX>`, `--skip-rule <ID|PREFIX>`, each repeatable, no short form.
+- Flags: `--rule-path <PATH>`, `--rule <ID>`, `--skip-rule <ID>` (each takes an id or a prefix), each repeatable, no short form.
 - Keys: `settings.rule_paths` and `settings.rules`, lists of strings, default empty; env `SMARTSA_RULE_PATHS` and `SMARTSA_RULES` read as YAML.
 - Rule file: one YAML file per rule, today's rule fields without `enabled`, named `<id>.yaml` or `<id>.yml`.
 - Ids: capital letters + digits; a prefix selects every id that starts with it; teams pick letters no built-in group uses.
@@ -58,4 +58,4 @@ Every open point of the filed proposal, settled at explore with no gate picked:
 ## Release
 
 SemVer: MINOR — new behavior; the 0.x line allows moving rules out of `smartsa.yaml`.
-Target version: 0.5.0.
+Target version: 0.8.0 (main moved to 0.7.0 while this change ran).

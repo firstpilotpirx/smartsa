@@ -2,45 +2,50 @@ title: "Built-in and user rules"
 template: board
 parent: "smartsa-cli.page.yaml"
 review: true
-sub: "v1: every rule lives in the project's smartsa.yaml (A); built-in and layered rules come later"
+sub: "Since 2026-11-29 (rule-sets): settings and rules in different files; built-in rules plus rule paths; settings.rules turns rules on by id or prefix"
 blocks:
   - kind: box
     title: "Three ways to do it"
+    text: "the owner's decision of 2026-11-29 replaces option A (2026-11-28): the chosen scheme is the usual linter one, as in Ruff and Semgrep: say where to find rules, then which rules to turn on."
     blocks:
       - kind: table
-        columns: ["Point", "A · Only the project's file (v1, chosen)", "B · Built-in catalog + the project's file (later)", "C · B + a personal file and shared team files (later)"]
+        columns: ["Point", "A · Only the project's file (v1, replaced)", "Rule sets · built-in rules + rule paths (chosen, 2026-11-29)", "C · plus a personal file and shared team files (later)"]
         rows:
-          - ["Where the rules live", "all in smartsa.yaml of the project; a project starts from a copy of docs/smartsa.example.yaml and adds its own rules", "the catalog is built into the binary; smartsa.yaml only changes it and adds rules", "as B, plus ~/.config/smartsa/smartsa.yaml and extends: [path] to a shared file"]
-          - ["A new smartsa version improves a rule", "the project does not get it: its copy stays old", "every project gets it at once", "as B"]
-          - ["Size of smartsa.yaml", "large: every rule with its examples", "small: only changes and own rules", "small"]
-          - ["Merging", "none", "one step: by rule id", "three steps, harder to tell where a value came from"]
-          - ["Cost", "lowest", "low: the same layers as the settings", "more code and more cases to test"]
+          - ["Where the rules live", "all in smartsa.yaml of the project, copied from docs/smartsa.example.yaml", "one rule per rule file: 10 built into the binary, more under the folders settings.rule_paths names", "as rule sets, plus ~/.config/smartsa/ and rule files from a URL"]
+          - ["A new smartsa version improves a rule", "the project does not get it: its copy stays old", "every project gets it at once", "as rule sets"]
+          - ["Size of smartsa.yaml", "large: every rule with its examples", "small: settings only", "small"]
+          - ["Which rules run", "every rule with enabled: true", "only the rules settings.rules turns on, by id or prefix", "as rule sets"]
+          - ["Cost", "lowest", "low: one list key and one folder walk", "more code and more cases to test"]
   - kind: box
-    title: "B in detail (later, not in v1)"
-    text: "the built-in catalog is the Default layer of the settings we already accepted. The project's smartsa.yaml sits above it, then the environment, then the flags."
+    title: "Rule sets in detail"
+    text: "the settings layers stay as they are (default < smartsa.yaml < environment < flag); rules no longer take part in them. The config loader reads the rule files, checks them and keeps the rules settings.rules turns on."
     blocks:
       - kind: notation
         notation: pipeline
         source: |
-          title: Rule layers, lowest to highest
-          caption: "a rule is matched by its id in every layer."
+          title: How the turned-on rules are found
+          caption: "a list from a higher settings layer replaces the lower one whole."
           steps:
-            - {name: "1 · Built-in", text: "catalog and prompt template in the binary", kind: lowest}
-            - {name: "2 · smartsa.yaml", text: "changes rules by id, adds own rules", kind: file}
-            - {name: "3 · Environment", text: "SMARTSA_RULES__<ID>__<FIELD>", kind: env}
-            - {name: "4 · Flag", text: "--rule, --skip-rule, --set", kind: highest}
+            - {name: "1 · Built-in", text: "10 start rule files and the prompt template in the binary", kind: lowest}
+            - {name: "2 · Rule paths", text: "settings.rule_paths or --rule-path: folders (with subfolders) or files", kind: file}
+            - {name: "3 · Turn on", text: "settings.rules or --rule: ids or prefixes", kind: env}
+            - {name: "4 · Turn off", text: "--skip-rule: ids or prefixes, for one run", kind: highest}
       - kind: table
-        columns: ["The project wants to", "It writes in smartsa.yaml"]
+        columns: ["The project wants to", "It writes"]
         rows:
-          - ["Turn a built-in rule off", "rules: [{id: L05, enabled: false}]"]
-          - ["Change a field of a built-in rule", "rules: [{id: C06, severity: warning, votes: 3}] — only the fields it changes"]
-          - ["Add its own rule", "rules: [{id: P01, name: ..., prompt: ..., language_sets: ...}] — every field, an id no built-in rule has"]
-          - ["Use only its own rules", "builtin_rules: false"]
-          - ["Change the prompt template", "prompt_template: | ..."]
-          - ["See the final list", "smartsa --print-config: each rule and field with its layer"]
+          - ["Turn on built-in rules", "settings.rules: [N, S01] — a prefix turns on its group"]
+          - ["Add its own rule", ".smartsa/rules/P01.yaml with every field and id: P01; settings.rule_paths: [.smartsa/rules]; P in settings.rules"]
+          - ["Turn a rule off for one run", "smartsa --skip-rule L05"]
+          - ["Change a field of a built-in rule", "not now: copy the file under a new id"]
+          - ["Change the prompt template", "prompt_template: | ... at the top of smartsa.yaml"]
+          - ["See the final list", "smartsa --print-config: each turned-on rule's fields with their file"]
       - kind: table
         columns: ["Case", "What happens"]
         rows:
-          - ["An id in smartsa.yaml that is not built in and has missing fields", "error, exit 2: a new rule needs every field"]
-          - ["A built-in rule's language_sets is given in smartsa.yaml", "replaces that list as a whole, not merged item by item"]
-          - ["The project's id prefix", "any letter not used by the catalog groups; P for project is the example"]
+          - ["An entry of settings.rules, --rule or --skip-rule that matches no rule", "error, exit 2, with the available ids"]
+          - ["Two rule files with one id, built-in or not", "error, exit 2, naming both files"]
+          - ["A rule file whose id differs from its file name, or with a missing, unknown or bad field", "error, exit 2, naming the file"]
+          - ["A rule path that does not exist", "error, exit 2, naming the path and its layer"]
+          - ["Rule bodies under rules in smartsa.yaml, the old form", "error, exit 2, with a hint to move them to rule files"]
+          - ["No rule is on", "the run goes on with no pair, writes a note on stderr, exits 0"]
+          - ["The project's id prefix", "any capital letters not used by the built-in groups N, D, L, C, U, S, T; P for project is the example"]

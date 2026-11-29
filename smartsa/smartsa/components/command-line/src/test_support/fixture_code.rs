@@ -23,7 +23,7 @@ use crate::core::domain::scope::Scope;
 /// ```
 ///
 /// The changed files are the pieces' paths; the selection pairs each piece
-/// with every enabled rule of its scope that the only and skip lists keep.
+/// with every turned-on rule of its scope.
 #[derive(Debug, Clone, Default)]
 pub struct FixtureCode {
     pieces: Vec<Piece>,
@@ -132,10 +132,6 @@ impl CodeCutting for FixtureCode {
 
 impl RuleSelection for FixtureCode {
     fn select(&self, choice: &RuleChoice, pieces: &[Piece]) -> Result<Vec<Pair>, RunFailure> {
-        let runs = |id: &String| {
-            (choice.only_rules.is_empty() || choice.only_rules.contains(id))
-                && !choice.skip_rules.contains(id)
-        };
         Ok(pieces
             .iter()
             .enumerate()
@@ -143,9 +139,7 @@ impl RuleSelection for FixtureCode {
                 choice
                     .rules
                     .iter()
-                    .filter(move |rule| {
-                        rule.enabled && rule.scope == piece.scope.as_str() && runs(&rule.id)
-                    })
+                    .filter(move |rule| rule.scope == piece.scope.as_str())
                     .map(move |rule| Pair {
                         piece: index,
                         rule_id: rule.id.clone(),

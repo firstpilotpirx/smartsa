@@ -10,7 +10,6 @@ fn rule(id: &str, votes: u32, set: LanguageSetSpec) -> RuleSpec {
     RuleSpec {
         id: id.into(),
         name: format!("Rule {id}"),
-        enabled: true,
         scope: "method".into(),
         lines: None,
         votes,
@@ -41,8 +40,6 @@ fn request(rules: Vec<RuleSpec>) -> SelectRequest {
     SelectRequest {
         rules,
         lines: LineLimitSpec { min: 1, max: 100 },
-        only_rules: Vec::new(),
-        skip_rules: Vec::new(),
     }
 }
 

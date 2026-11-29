@@ -1,0 +1,89 @@
+# 7. Values in different units are added or compared.
+id: U02
+name: Mixed units of measurement
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    Use the names of variables, methods and constants to work out the unit
+    of each value. Is there an expression where values in different units
+    are added, subtracted, compared or assigned without a conversion?
+  violation_if:
+    - seconds are mixed with milliseconds, minutes or other time units
+    - bytes are mixed with kilobytes or megabytes
+    - a value in one unit is passed to a parameter named in another unit
+  not_violation:
+    - there is an explicit conversion before the operation
+    - the units cannot be determined from the names
+    - a type that carries its own unit is used, for example Duration
+language_sets:
+  - languages: [java, typescript, python]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          boolean isExpired(long createdAtMillis, long ttlSeconds) {
+            long deadline = createdAtMillis + ttlSeconds;
+            return System.currentTimeMillis() > deadline;
+          }
+        quote: 'long deadline = createdAtMillis + ttlSeconds;'
+        reason: Seconds are added to milliseconds without a conversion.
+      - verdict: ok
+        code: |
+          boolean isExpired(long createdAtMillis, long ttlSeconds) {
+            long deadline = createdAtMillis + ttlSeconds * 1000;
+            return System.currentTimeMillis() > deadline;
+          }
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '(?i:millis|seconds|secs|minutes|hours|timeout|delay|ttl|bytes)|[a-z](Ms|Kb|Mb)\b|time\.(Millisecond|Second|Minute|Hour)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          func IsExpired(createdAtMillis, ttlSeconds int64) bool {
+              deadline := createdAtMillis + ttlSeconds
+              return time.Now().UnixMilli() > deadline
+          }
+        quote: 'deadline := createdAtMillis + ttlSeconds'
+        reason: Seconds are added to milliseconds without a conversion.
+      - verdict: ok
+        code: |
+          func IsExpired(createdAtMillis, ttlSeconds int64) bool {
+              deadline := createdAtMillis + ttlSeconds*1000
+              return time.Now().UnixMilli() > deadline
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)(millis|seconds|secs|minutes|hours|_ms\b|timeout|delay|ttl|bytes|_kb\b|_mb\b)'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          fn is_expired(created_at_ms: u64, ttl_secs: u64, now_ms: u64) -> bool {
+              let deadline_ms = created_at_ms + ttl_secs;
+              now_ms > deadline_ms
+          }
+        quote: 'let deadline_ms = created_at_ms + ttl_secs;'
+        reason: Seconds are added to milliseconds without a conversion.
+      - verdict: ok
+        code: |
+          fn is_expired(created_at_ms: u64, ttl_secs: u64, now_ms: u64) -> bool {
+              let deadline_ms = created_at_ms + ttl_secs * 1000;
+              now_ms > deadline_ms
+          }
+        quote: null
+        reason: null

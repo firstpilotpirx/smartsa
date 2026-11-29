@@ -6,7 +6,6 @@ use super::line_limit_spec::LineLimitSpec;
 pub struct RuleSpec {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     /// `method`, `class`, `file` or `diff`.
     pub scope: String,
     /// `None` takes the shared limit of the request.

@@ -121,7 +121,7 @@ The slice level of config-loader fakes the rule files with an in-memory `RuleFil
 
 ## Migration Plan
 
-A project moves each rule body of its old `smartsa.yaml` into `<rule path>/<ID>.yaml` (dropping `enabled`), keeps the start rules it used as ids in `settings.rules`, and adds `settings.rule_paths`. The old-form error says so. Version 0.5.0.
+A project moves each rule body of its old `smartsa.yaml` into `<rule path>/<ID>.yaml` (dropping `enabled`), keeps the start rules it used as ids in `settings.rules`, and adds `settings.rule_paths`. The old-form error says so. Version 0.8.0.
 
 ## Open Questions
 

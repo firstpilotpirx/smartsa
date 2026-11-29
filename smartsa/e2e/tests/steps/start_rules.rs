@@ -219,6 +219,25 @@ fn example_settings(world: &mut E2eWorld) {
     git(world, &["commit", "-q", "-m", "add the samples"]);
 }
 
+#[given(expr = "a settings file that turns on only the rule {word} and names no rule path")]
+fn example_with_one_rule(world: &mut E2eWorld, id: String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let text = fs::read_to_string(root.join(EXAMPLE_SETTINGS)).expect("read the example file");
+    let start_rules = RULES.map(|(rule, _)| rule).join(", ");
+    let all_on = format!("  rules: [{start_rules}]\n");
+    assert!(text.contains(&all_on), "the example turns on no {all_on:?}");
+    assert!(
+        text.contains("  rule_paths: []\n"),
+        "the example names a rule path"
+    );
+    world.write_file(
+        SETTINGS,
+        &text.replacen(&all_on, &format!("  rules: [{id}]\n"), 1),
+    );
+    git(world, &["add", "-A"]);
+    git(world, &["commit", "-q", "-m", "add the samples"]);
+}
+
 #[given(
     "a stub model server that reports a violation only for each planted piece with its own rule"
 )]
@@ -272,6 +291,34 @@ fn nothing_else(world: &mut E2eWorld) {
         expected.len(),
         "one finding per planted violation:\n{all}"
     );
+}
+
+#[then(expr = "the model server was asked only with the rule {word}")]
+fn asked_only_with(world: &mut E2eWorld, id: String) {
+    let all = report(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    assert!(
+        !chats.is_empty(),
+        "the model server was never asked:\n{all}"
+    );
+    let wanted = format!("RULE: {}", rule_name(&id));
+    for request in &chats {
+        assert!(
+            request.body.contains(&wanted),
+            "a request without {wanted:?}:\n{}\n{all}",
+            request.body
+        );
+        for (other, name) in RULES.iter().filter(|(rule, _)| *rule != id) {
+            assert!(
+                !request.body.contains(&format!("RULE: {name}")),
+                "a request with the rule {other}:\n{all}"
+            );
+        }
+    }
 }
 
 #[then(

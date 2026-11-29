@@ -1,6 +1,6 @@
 @start_rules @e2e
 Feature: Start rules
-  The ten start rules of the example settings file and what each one reports
+  The ten start rules built into smartsa, turned on by the example settings file, and what each one reports
   on Java, Go, Rust, Python and TypeScript code. The model is a stub
   OpenAI-compatible server on a local port: no real model is called.
 
@@ -39,3 +39,12 @@ Feature: Start rules
         | rust       |
         | python     |
         | typescript |
+
+  Rule: The start rules are built in
+
+    Scenario: A start rule runs with no rule path
+      Given a git repository holding the sample code of go, with one planted violation and one near miss for each start rule
+      And a settings file that turns on only the rule N01 and names no rule path
+      And a stub model server
+      When smartsa checks every file
+      Then the model server was asked only with the rule N01

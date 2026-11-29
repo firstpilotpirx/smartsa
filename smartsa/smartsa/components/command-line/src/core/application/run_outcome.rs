@@ -14,5 +14,7 @@ pub struct RunOutcome {
     pub report: String,
     /// Texts without the `warning:` prefix, for the error stream.
     pub warnings: Vec<String>,
+    /// Texts without the `note:` prefix, for the error stream.
+    pub notes: Vec<String>,
     pub failure: Option<RunFailure>,
 }

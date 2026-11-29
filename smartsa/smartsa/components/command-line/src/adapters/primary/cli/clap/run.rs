@@ -9,7 +9,7 @@ use super::cli::Cli;
 use super::cli_io::CliIo;
 use super::color_policy::use_color;
 use super::dry_run_output::dry_run_text;
-use super::error_output::{write_error, write_warning};
+use super::error_output::{write_error, write_note, write_warning};
 use crate::core::application::check_run::CheckRun;
 use crate::core::application::run_command::RunCommand;
 use crate::core::application::run_failure::RunFailure;
@@ -38,9 +38,15 @@ pub fn run(args: Vec<OsString>, io: &mut CliIo, use_case: &dyn CheckRun) -> Exit
             }
             let outcome = use_case.run(&command);
             let warned = outcome
-                .warnings
+                .notes
                 .iter()
-                .try_for_each(|text| write_warning(io.stderr.as_mut(), text, color));
+                .try_for_each(|text| write_note(io.stderr.as_mut(), text, color))
+                .and_then(|()| {
+                    outcome
+                        .warnings
+                        .iter()
+                        .try_for_each(|text| write_warning(io.stderr.as_mut(), text, color))
+                });
             let written = if let Some(failure) = &outcome.failure {
                 warned.and_then(|()| write_error(io.stderr.as_mut(), failure, color))
             } else {

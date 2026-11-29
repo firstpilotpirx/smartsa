@@ -36,15 +36,19 @@ blocks:
           - ["settings.color", "auto", "SMARTSA_COLOR (and NO_COLOR)", "--color, --no-color", "new"]
           - ["settings.cache", "true", "SMARTSA_CACHE", "--no-cache", "new"]
           - ["settings.cache_dir", ".smartsa/cache", "SMARTSA_CACHE_DIR", "--cache-dir", "new"]
-          - ["rules.<id>.<field>, e.g. rules.N01.enabled", "from the file", "SMARTSA_RULES__N01__ENABLED", "--set rules.N01.enabled=false", "new"]
+          - ["settings.rule_paths", "[]", "SMARTSA_RULE_PATHS", "--rule-path (repeat)", "new (rule-sets)"]
+          - ["settings.rules", "[] (no rule on)", "SMARTSA_RULES", "--rule (repeat)", "new (rule-sets)"]
+          - ["prompt_template", "built into smartsa", "—", "—", "new (rule-sets)"]
+          - ["a rule's fields", "only in its rule file", "—", "—", "new (rule-sets)"]
           - ["the config file path itself", "./smartsa.yaml", "SMARTSA_CONFIG", "-c, --config", "new"]
       - kind: table
         columns: ["Naming rule", "Example"]
         rows:
-          - ["Environment: SMARTSA_, then the key in upper case; __ goes one level down; settings. is left out", "SMARTSA_LLM_URL, SMARTSA_RULES__N01__SEVERITY=warning"]
+          - ["Environment: SMARTSA_, then the key in upper case; __ goes one level down; settings. is left out", "SMARTSA_LLM_URL, SMARTSA_RULES='[N01, S]'"]
           - ["Flag: a named flag for every settings key", "--llm-url http://gpu-box:8000/v1"]
-          - ["Flag: --set for any key, rules too; repeat it; a list is written in YAML", "--set 'settings.exclude_paths=[\"**/gen/**\"]'"]
-          - ["A rule in --set and in the environment is found by its id, not by its place in the list", "rules.C06.votes=3"]
+          - ["Flag: --set for any settings key; repeat it; a list is written in YAML", "--set 'settings.exclude_paths=[\"**/gen/**\"]'"]
+          - ["A list from a higher layer replaces the lower one whole", "--rule N01 replaces settings.rules for the run"]
+          - ["A rule field is set only in its rule file, never from the environment or --set", "SMARTSA_RULES__N01__SEVERITY=x → error: unknown setting"]
           - ["An unknown key in any layer is an error, exit 2", "SMARTSA_MODLE=x → error: unknown setting MODLE"]
   - kind: box
     title: "LLM connection"
@@ -81,8 +85,9 @@ blocks:
       - kind: table
         columns: ["Other flag", "Does"]
         rows:
-          - ["--rule <id> (repeat)", "runs only these rules"]
-          - ["--skip-rule <id> (repeat)", "turns these rules off for this run"]
+          - ["--rule-path <path> (repeat)", "reads rule files from this folder or file; replaces settings.rule_paths for this run"]
+          - ["--rule <id or prefix> (repeat)", "runs only the rules of this id or prefix; replaces settings.rules for this run"]
+          - ["--skip-rule <id or prefix> (repeat)", "turns the rules of this id or prefix off for this run"]
           - ["--print-config", "prints the merged settings with the layer of each value, then exits 0"]
           - ["--dry-run", "lists the piece + rule pairs and the number of model calls, asks nothing"]
           - ["-q, --quiet", "prints only the summary line"]
@@ -100,7 +105,16 @@ blocks:
           - ["stdout", "the merged settings, or the list of pairs", "--print-config, --dry-run"]
           - ["stderr", "the progress bar", "only when stderr is a terminal"]
           - ["stderr", "warnings, e.g. 3 pairs unchecked after retries", "when it happens"]
+          - ["stderr", "note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]", "a check run or dry run with no rule on; exit 0"]
           - ["stderr", "error: <what> · hint: <what to do>", "on exit 2"]
+      - kind: table
+        columns: ["Rule error (exit 2)", "Example"]
+        rows:
+          - ["an id or prefix that matches no available rule", "error: unknown rule or prefix X99 (from --rule)"]
+          - ["one id in two rule files", "error: two rule files have the id N01: built-in N01.yaml and .smartsa/rules/N01.yaml"]
+          - ["a rule file whose id differs from its file name", "error: .smartsa/rules/team/P01.yaml: id P02 does not match the file name P01"]
+          - ["a rule path that does not exist", "error: rule path rules/missing does not exist (from smartsa.yaml)"]
+          - ["rule bodies in smartsa.yaml, the old form", "error: smartsa.yaml: rules: rule bodies no longer live in the settings file"]
       - kind: table
         columns: ["The summary line also counts", "Why"]
         rows:

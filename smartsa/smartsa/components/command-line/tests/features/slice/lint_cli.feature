@@ -55,10 +55,16 @@ Feature: The smartsa command line
       And the error output has an error line naming the bad value and a hint line listing the allowed values
 
     Scenario: An unknown rule id fails
-      Given a project whose settings file holds the rules N01 and D01
+      Given a project with a valid settings file
       When the user asks to run only the rule X99
       Then the run fails with exit code 2
-      And the error output names the rule X99 and lists the known rule ids
+      And the error output names the rule X99 and lists the available rule ids
+
+    Scenario: An unknown skipped rule fails
+      Given a project with a valid settings file
+      When the user turns off the prefix X for the run
+      Then the run fails with exit code 2
+      And the error output names X and lists the available rule ids
 
   Rule: Colour only on a terminal
 

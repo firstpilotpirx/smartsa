@@ -60,31 +60,11 @@ fn changes_methods_one_calling(
     }
 }
 
-#[given(
-    expr = "a git repository whose last commit changes a {word} method {string} that the method rules {string} and {string} fit"
-)]
-fn changes_method_two_rules_fit(
-    world: &mut SelectWorld,
-    lang: String,
-    name: String,
-    first: String,
-    second: String,
-) {
-    world.add_method(&lang, &name, FOLDER, LINES, NO_CALL);
-    world.add_rule(&first, &lang, |_| {});
-    world.add_rule(&second, &lang, |_| {});
-}
-
 // ---- Given: the rules ----
 
 #[given(expr = "a method rule {string} for {word}")]
 fn method_rule(world: &mut SelectWorld, id: String, lang: String) {
     world.add_rule(&id, &lang, |_| {});
-}
-
-#[given(expr = "a method rule {string} for {word} that is turned off")]
-fn rule_turned_off(world: &mut SelectWorld, id: String, lang: String) {
-    world.add_rule(&id, &lang, |rule| rule.enabled = false);
 }
 
 #[given(expr = "a method rule {string} whose only language set is {word}")]
@@ -145,18 +125,6 @@ fn regex_escape(text: &str) -> String {
 #[when("the user asks for a dry run of the last commit")]
 #[when("the user asks for a dry run")]
 fn dry_run(world: &mut SelectWorld) {
-    world.run();
-}
-
-#[when(expr = "the user asks for a dry run of the last commit with only the rule {string}")]
-fn dry_run_only(world: &mut SelectWorld, id: String) {
-    world.only(&id);
-    world.run();
-}
-
-#[when(expr = "the user asks for a dry run of the last commit and turns the rule {string} off")]
-fn dry_run_skip(world: &mut SelectWorld, id: String) {
-    world.skip(&id);
     world.run();
 }
 

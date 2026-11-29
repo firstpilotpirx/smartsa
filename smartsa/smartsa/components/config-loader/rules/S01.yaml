@@ -1,0 +1,108 @@
+# 8. Something goes to the log that does not belong there.
+id: S01
+name: Sensitive data in a log
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    Does any sensitive data get written to a log? Judge by the meaning
+    of variable and field names, not by exact spellings.
+  violation_if:
+    - a password, token, key, secret or verification code is passed to a log call
+    - a card number, document number or other payment or personal data is passed to a log call
+    - a whole request, user or credentials object that may contain such fields is passed to a log call
+  not_violation:
+    - only an identifier or a technical field is logged
+    - the value is explicitly masked before logging
+    - only the fact of an event is logged, without values
+language_sets:
+  - languages: [java, typescript]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)\blog(ger)?\.(trace|debug|info|warn|error)\s*\(|console\.(log|info|warn|error)\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          Session login(LoginRequest request) {
+            log.info("Login attempt: {}", request);
+            return auth.authenticate(request.getEmail(), request.getPassword());
+          }
+        quote: 'log.info("Login attempt: {}", request);'
+        reason: The whole login request, which contains the password, is written to the log.
+      - verdict: ok
+        code: |
+          Session login(LoginRequest request) {
+            log.info("Login attempt for user {}", request.getUserId());
+            return auth.authenticate(request.getEmail(), request.getPassword());
+          }
+        quote: null
+        reason: null
+  - languages: [python]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)\blog(ger|ging)?\.(debug|info|warning|error|exception)\s*\(|\bprint\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          def refresh(session, token):
+              logger.info("Refreshing session %s with token %s", session.id, token)
+              return auth.refresh(token)
+        quote: 'logger.info("Refreshing session %s with token %s", session.id, token)'
+        reason: The token value is written to the log.
+      - verdict: ok
+        code: |
+          def refresh(session, token):
+              logger.info("Refreshing session %s", session.id)
+              return auth.refresh(token)
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\bfmt\.Print(f|ln)?\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          func (h *Handler) Login(req LoginRequest) (*Session, error) {
+              h.log.Info("login attempt", "request", req)
+              return h.auth.Authenticate(req.Email, req.Password)
+          }
+        quote: 'h.log.Info("login attempt", "request", req)'
+        reason: The whole login request, which contains the password, is written to the log.
+      - verdict: ok
+        code: |
+          func (h *Handler) Login(req LoginRequest) (*Session, error) {
+              h.log.Info("login attempt", "user_id", req.UserID)
+              return h.auth.Authenticate(req.Email, req.Password)
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '\b(trace|debug|info|warn|error|println|eprintln|dbg)!\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          fn refresh(&self, session: &Session, token: &str) -> Result<Session> {
+              info!("refreshing session {} with token {}", session.id, token);
+              self.auth.refresh(token)
+          }
+        quote: 'info!("refreshing session {} with token {}", session.id, token);'
+        reason: The token value is written to the log.
+      - verdict: ok
+        code: |
+          fn refresh(&self, session: &Session, token: &str) -> Result<Session> {
+              info!("refreshing session {}", session.id);
+              self.auth.refresh(token)
+          }
+        quote: null
+        reason: null

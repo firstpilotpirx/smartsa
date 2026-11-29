@@ -16,7 +16,7 @@ pub fn entries_at(key: &KeyPath, text: &str, origin: &Origin) -> Result<Vec<Entr
         message: format!("{key}: {message}"),
     })?;
     Ok(value
-        .flatten_at(key, origin)?
+        .flatten_at(key)
         .into_iter()
         .map(|(key, value)| Entry {
             key,

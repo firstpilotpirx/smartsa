@@ -14,7 +14,7 @@ Mode (one at most; none = the branch against settings.base):
 
 Settings:
   -c, --config <PATH>       Settings file [default: ./smartsa.yaml] [env: SMARTSA_CONFIG]
-      --set <KEY=VALUE>     Set any key, e.g. rules.N01.enabled=false (repeat)
+      --set <KEY=VALUE>     Set any key, e.g. settings.parallel=4 (repeat)
       --model <NAME>        LLM model name
       --temperature <T>     LLM temperature
       --exclude <GLOB>      Skip files matching the glob (repeat)
@@ -30,8 +30,9 @@ Settings:
       --cache-dir <PATH>    Folder of the result cache
 
 Rules:
-      --rule <ID>           Run only this rule (repeat)
-      --skip-rule <ID>      Turn this rule off for this run (repeat)
+      --rule-path <PATH>    Read rule files from this folder or file (repeat)
+      --rule <ID>           Run only the rules of this id or prefix (repeat)
+      --skip-rule <ID>      Turn off the rules of this id or prefix for this run (repeat)
 
 Output:
       --print-config        Print the merged settings with the layer of each value

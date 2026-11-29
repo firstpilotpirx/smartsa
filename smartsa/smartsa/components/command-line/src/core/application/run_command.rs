@@ -19,7 +19,7 @@ pub struct RunCommand {
     pub settings: Vec<NamedSetting>,
     /// Each generic set option, `<path>=<value>`, in order.
     pub sets: Vec<String>,
-    pub rules: Vec<String>,
+    /// The `--skip-rule` ids and prefixes; `--rule` is a named setting.
     pub skip_rules: Vec<String>,
     pub print_config: bool,
     pub dry_run: bool,

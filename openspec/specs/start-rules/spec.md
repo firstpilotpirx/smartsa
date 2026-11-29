@@ -6,7 +6,7 @@ The ten start rules of the example settings file (N01, D01, L01, L05, C01, C06, 
 ## Requirements
 
 ### Requirement: Planted violations are reported in each language
-With the example settings file, a run over code in any of the five languages SHALL report every planted violation of a start rule with its rule id, file, line and quote, and SHALL report nothing for a near miss: a piece that looks like a violation of the rule but is not one.
+With the example settings file, which turns on the ten built-in start rules, a run over code in any of the five languages SHALL report every planted violation of a start rule with its rule id, file, line and quote, and SHALL report nothing for a near miss: a piece that looks like a violation of the rule but is not one.
 
 #### Scenario: Each language's samples are reported
 - **GIVEN** a git repository holding the sample code of one of the five languages, with one planted violation and one near miss for each of the ten start rules
@@ -18,7 +18,7 @@ With the example settings file, a run over code in any of the five languages SHA
 - **AND** the run exits with code 1
 
 ### Requirement: Each rule reaches its pieces
-With the example settings file, each start rule's language set SHALL select, in each of the five languages, both the planted piece and the near miss of that rule, so the model is asked about each of them with that rule and the code language of that piece.
+With the example settings file, each built-in start rule's language set SHALL select, in each of the five languages, both the planted piece and the near miss of that rule, so the model is asked about each of them with that rule and the code language of that piece.
 
 #### Scenario: Each language's samples reach the model with their rules
 - **GIVEN** a git repository holding the sample code of one of the five languages, with one planted violation and one near miss for each of the ten start rules
@@ -26,3 +26,13 @@ With the example settings file, each start rule's language set SHALL select, in 
 - **AND** a stub model server
 - **WHEN** smartsa checks every file
 - **THEN** the model server was asked about each planted piece and each near miss with its rule and its language
+
+### Requirement: The start rules are built in
+The ten start rules (N01, D01, L01, L05, C01, C06, U02, S01, S03, T02) SHALL be built into the binary, one rule file each, so a project uses them with no rule path and gets their newer texts with each new smartsa version.
+
+#### Scenario: A start rule runs with no rule path
+- **GIVEN** a git repository holding the Go sample code of the start rules
+- **AND** a settings file that turns on only the rule N01 and names no rule path
+- **AND** a stub model server
+- **WHEN** smartsa checks every file
+- **THEN** the model server was asked only with the rule N01

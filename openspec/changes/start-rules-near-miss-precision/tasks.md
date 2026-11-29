@@ -25,11 +25,11 @@ Needs: 1
 Files: `smartsa/smartsa/components/rule-checker/src/core/application/prompt_builder.rs`, `prompt_builder_test.rs`, `smartsa/smartsa/components/config-loader/rules/prompt_template.txt`, the config-loader test of the built-in template, tests that hold a sample answer, `docs/smartsa-spec.md`
 Needs: 2
 
-- [ ] 3.1 Red: in `prompt_builder_test.rs`, the violation example's sample answer is `{"reason": …, "violation": true, "line": …, "quote": …}` (reason first); the allowed example's stays `{"violation": false}`; run it, it fails
-- [ ] 3.2 Green: `sample_answer` writes the reason first; update every other test that holds the old order of a sample answer
-- [ ] 3.3 Red: a config-loader unit test reads the built-in template and finds the answer line `{"reason": "...", "violation": true|false, "line": number, "quote": "..."}` and a requirement that the reason is written first; run it, it fails
-- [ ] 3.4 Green: `prompt_template.txt` shows that answer line, its `reason` requirement says "write it first: one or two short sentences checking the code against the rule; then set violation from it", and its no-violation line stays `{"violation": false}`
-- [ ] 3.5 `docs/smartsa-spec.md` § 4: the answer format shows `{"reason": "...", "violation": true, "line": 42, "quote": "..."}`
+- [x] 3.1 Red: in `prompt_builder_test.rs`, the violation example's sample answer is `{"reason": …, "violation": true, "line": …, "quote": …}` (reason first); the allowed example's stays `{"violation": false}`; run it, it fails
+- [x] 3.2 Green: `sample_answer` writes the reason first; update every other test that holds the old order of a sample answer
+- [x] 3.3 Red: a config-loader unit test reads the built-in template and finds the answer line `{"reason": "...", "violation": true|false, "line": number, "quote": "..."}` and a requirement that the reason is written first; run it, it fails
+- [x] 3.4 Green: `prompt_template.txt` shows that answer line, its `reason` requirement says "write it first: one or two short sentences checking the code against the rule; then set violation from it", and its no-violation line stays `{"violation": false}`
+- [x] 3.5 `docs/smartsa-spec.md` § 4: the answer format shows `{"reason": "...", "violation": true, "line": 42, "quote": "..."}`
 - [ ] 3.6 Commit the group
 
 ## 4. Reasoning model settings

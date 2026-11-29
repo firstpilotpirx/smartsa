@@ -164,7 +164,8 @@ fn example(example: &Example) -> String {
     )
 }
 
-/// The answer the model should give for `example`, in the answer format.
+/// The answer the model should give for `example`, in the answer format: a
+/// violation's reason comes before its verdict.
 #[must_use]
 pub fn sample_answer(example: &Example) -> String {
     match example.verdict {
@@ -173,10 +174,10 @@ pub fn sample_answer(example: &Example) -> String {
             let quote = example.quote.as_deref().unwrap_or_default();
             let reason = example.reason.as_deref().unwrap_or_default();
             format!(
-                "{{\"violation\": true, \"line\": {}, \"quote\": {}, \"reason\": {}}}",
+                "{{\"reason\": {}, \"violation\": true, \"line\": {}, \"quote\": {}}}",
+                json_string(reason),
                 quote_line(&example.code, quote),
-                json_string(quote),
-                json_string(reason)
+                json_string(quote)
             )
         }
     }

@@ -75,7 +75,7 @@ The prompt text shared by all rules. It is built into the binary; a top-level `p
 
 A fact the piece does not have is filled with an empty text.
 
-The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
+The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `reason` (first) and `quote`; for `verdict: ok` it is `{"violation": false}`.
 
 ### 3.3. Rule
 
@@ -123,8 +123,10 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 The model's answer format:
 
 ```json
-{"violation": true, "line": 42, "quote": "...", "reason": "..."}
+{"reason": "...", "violation": true, "line": 42, "quote": "..."}
 ```
+
+The reason comes first: the model checks the code against the rule, then sets `violation` from that check.
 
 `line` is the file line number shown before the code line; a line outside the piece counts as no line. A line-number prefix the model copies into the quote is stripped before the quote check.
 

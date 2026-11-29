@@ -102,15 +102,8 @@ fn files_in(world: &CliWorld, dir: &str) -> Vec<PathBuf> {
     files
 }
 
-/// The one stats file, named `YYYY-MM.jsonl`, and its text.
-fn month_file(world: &CliWorld) -> (String, String) {
-    let files = stats_files(world);
-    let [path] = files.as_slice() else {
-        panic!(
-            "want one stats file in {STATS_DIR}, found {files:?}; stderr: {}",
-            world.stderr
-        );
-    };
+/// Asserts the file is the month's file, `YYYY-MM.jsonl`, and returns its name.
+fn assert_month_name(path: &std::path::Path) -> String {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -126,6 +119,19 @@ fn month_file(world: &CliWorld) -> (String, String) {
             }
         });
     assert!(month_name, "{name:?} is not YYYY-MM.jsonl");
+    name
+}
+
+/// The one stats file, named `YYYY-MM.jsonl`, and its text.
+fn month_file(world: &CliWorld) -> (String, String) {
+    let files = stats_files(world);
+    let [path] = files.as_slice() else {
+        panic!(
+            "want one stats file in {STATS_DIR}, found {files:?}; stderr: {}",
+            world.stderr
+        );
+    };
+    let name = assert_month_name(path);
     let text = std::fs::read_to_string(path).expect("the stats file");
     (name, text)
 }
@@ -207,12 +213,7 @@ fn record_under(world: &mut CliWorld, dir: String) {
             world.stderr
         );
     };
-    assert_eq!(
-        path.extension().and_then(|ext| ext.to_str()),
-        Some("jsonl"),
-        "{}",
-        path.display()
-    );
+    assert_month_name(path);
     let text = std::fs::read_to_string(path).expect("the stats file");
     let all: Vec<Value> = text
         .lines()

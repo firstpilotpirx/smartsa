@@ -47,15 +47,15 @@ fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
     Ok(SerdeDecoder::new().decode(&Value::unflatten(&tree.flatten())))
 }
 
-fn decode_rule(text: &str) -> Result<Rule, DecodeError> {
-    let tree = parse_yaml(text).expect("the rule fixture reads as YAML");
-    let key = KeyPath::parse("rules.P01").expect("a key path");
-    SerdeDecoder::new().decode_rule(&key, &tree)
+fn decode_rule(text: &str) -> Result<Result<Rule, DecodeError>, String> {
+    let tree = parse_yaml(text)?;
+    let key = KeyPath::parse("rules.P01").ok_or("a key path")?;
+    Ok(SerdeDecoder::new().decode_rule(&key, &tree))
 }
 
 #[test]
 fn a_rule_file_decodes() {
-    let rule = decode_rule(RULE_P01).unwrap();
+    let rule = decode_rule(RULE_P01).unwrap().unwrap();
     assert_eq!(rule.id, "P01");
     assert_eq!(rule.language_sets[0].languages, ["java", "typescript"]);
 }
@@ -63,14 +63,14 @@ fn a_rule_file_decodes() {
 #[test]
 fn a_bad_rule_value_is_placed_under_the_rule_key() {
     let text = RULE_P01.replacen("severity: error", "severity: fatal", 1);
-    let error = decode_rule(&text).unwrap_err();
+    let error = decode_rule(&text).unwrap().unwrap_err();
     assert_eq!(error.key().to_string(), "rules.P01.severity");
 }
 
 #[test]
 fn a_missing_rule_field_is_placed_under_the_rule_key() {
     let text = RULE_P01.replacen("severity: error\n", "", 1);
-    let error = decode_rule(&text).unwrap_err();
+    let error = decode_rule(&text).unwrap().unwrap_err();
     assert!(matches!(error, DecodeError::Missing { .. }), "{error:?}");
     assert_eq!(error.key().to_string(), "rules.P01.severity");
 }
@@ -78,7 +78,7 @@ fn a_missing_rule_field_is_placed_under_the_rule_key() {
 #[test]
 fn an_enabled_field_is_unknown() {
     let text = RULE_P01.replacen("severity: error\n", "severity: error\nenabled: true\n", 1);
-    let error = decode_rule(&text).unwrap_err();
+    let error = decode_rule(&text).unwrap().unwrap_err();
     assert!(matches!(error, DecodeError::Unknown { .. }), "{error:?}");
     assert_eq!(error.key().to_string(), "rules.P01.enabled");
 }
@@ -89,7 +89,7 @@ fn the_valid_fixture_decodes() {
     assert_eq!(config.settings.model, "fake-model:1b");
     assert_eq!(config.settings.fail_on, FailOn::Error);
     assert_eq!(config.settings.lines.max, 120);
-    assert!(config.rules.is_empty());
+    assert_eq!(config.rules.len(), 0);
 }
 
 #[test]

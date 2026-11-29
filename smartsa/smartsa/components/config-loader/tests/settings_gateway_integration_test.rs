@@ -180,5 +180,5 @@ fn the_rule_views_carry_what_the_checker_reads() {
     assert!(rules.iter().all(|rule| rule.quote_required));
     assert!(rules.iter().all(|rule| !rule.prompt.question.is_empty()));
     let first_set: &LanguageSetView = &rules[0].language_sets[0];
-    assert!(!first_set.examples.is_empty());
+    assert_ne!(first_set.examples.len(), 0);
 }

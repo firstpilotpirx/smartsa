@@ -2,7 +2,6 @@ use std::path::Path;
 
 use super::ConfigLoaderConfig;
 use crate::adapters::secondary::yaml_file::yaml_serde::text_source::TextSource;
-use crate::core::application::load_config::LoadConfig;
 use crate::core::application::load_request::LoadRequest;
 
 /// The start rules in the order of the start-rules spec.
@@ -25,10 +24,10 @@ fn rule_ids_for(rules: &[&str]) -> Vec<String> {
         rules.join(", ")
     );
     let loader = ConfigLoaderConfig::loader(Box::new(OneFile(text)));
-    let loaded = loader
+    let result = loader
         .load(&LoadRequest::default())
         .unwrap_or_else(|error| panic!("load failed: {}", error.text()));
-    loaded.config.rule_ids()
+    result.config.rule_ids()
 }
 
 #[test]

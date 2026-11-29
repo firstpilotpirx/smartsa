@@ -54,8 +54,7 @@ impl CheckRun for RunCheck {
         if !command.dry_run && !command.print_config {
             return self
                 .check(command, view.as_ref())
-                .map(|outcome| with_no_rule_note(outcome, view.as_ref()))
-                .unwrap_or_else(failed);
+                .map_or_else(failed, |outcome| with_no_rule_note(outcome, view.as_ref()));
         }
         let listing = if command.dry_run {
             match self.select(command, view.as_ref()) {

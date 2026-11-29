@@ -54,7 +54,10 @@ impl RuleFiles for MemoryRuleFiles {
                 });
             }
             for (path, text) in found {
-                if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
+                let extension = std::path::Path::new(path).extension();
+                if !extension.is_some_and(|e| {
+                    e.eq_ignore_ascii_case("yaml") || e.eq_ignore_ascii_case("yml")
+                }) {
                     continue;
                 }
                 let origin = Origin::RuleFile(path.clone());

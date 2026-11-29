@@ -7,7 +7,7 @@ sub: "the code elements of the Rule checker component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Rule checker component: one gateway that checks a list of piece + rule pairs. Core builds each prompt, looks every key up in the result cache, asks the model votes times per missing pair (calls run parallel at a time), takes the majority of the readable answers and checks the quote and the changed lines again on every answer, cached ones too. The gateway owns a tokio runtime; core uses async ports through generics and knows no HTTP, SQL or serde."
+    text: "The Rule checker component: one gateway that checks a list of piece + rule pairs. Core builds each prompt, looks every key up in the result cache, asks the model votes times per missing pair (calls run parallel at a time), takes the majority of the readable answers and checks the quote and the changed lines again on every answer, cached ones too. A piece with code before the change (a change or class change piece) is built from the change template. PieceInput.line_numbers (and before_line_numbers) give the file line of each text line of a short form; a line not in that map counts as no line. verify keeps a finding on an unchanged line when the rule's report_unchanged_lines is true. The gateway owns a tokio runtime; core uses async ports through generics and knows no HTTP, SQL or serde."
     blocks:
       - kind: notation
         notation: class

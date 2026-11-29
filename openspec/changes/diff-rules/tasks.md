@@ -74,7 +74,7 @@ Files: `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4, 5, 6, 7
 
 - [x] 8.1 Bump `[workspace.package] version` to 0.12.0; `kit version-check diff-rules` passes
-- [ ] 8.2 Commit the group (`kit ship`)
+- [x] 8.2 Commit the group (`kit ship`)
 
 ## Manual checks
 

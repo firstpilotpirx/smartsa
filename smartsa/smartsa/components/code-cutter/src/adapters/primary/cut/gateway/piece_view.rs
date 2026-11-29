@@ -3,8 +3,9 @@
 pub struct PieceView {
     /// Repository-relative, with `/`.
     pub path: String,
-    /// The settings file's language id: `java`, `go`, `rust`, `python` or
-    /// `typescript`.
+    /// The settings file's language id: a code id (`java`, `go`, `rust`,
+    /// `python`, `typescript`) or a config id (`toml`, `yaml`, `json`, `xml`,
+    /// `gradle`, `gomod`, `dockerfile`, `sql`).
     pub language: String,
     /// `diff`, `method`, `class` or `file`.
     pub scope: String,

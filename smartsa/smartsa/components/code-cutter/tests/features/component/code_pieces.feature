@@ -10,6 +10,45 @@ Feature: Code pieces
       When the user asks for a dry run of the last commit
       Then the output lists only pieces of the Go file
 
+    Scenario: A file with no known extension or name is dropped
+      Given a git repository whose last commit changes a Markdown file and a YAML file
+      When the user asks for a dry run of the last commit
+      Then the output lists the file piece of the YAML file
+      And the output lists pieces of 1 file
+
+  Rule: Config languages
+
+    Scenario: A config file is read by its extension
+      Given a git repository whose last commit changes a TOML file, a YAML file, a JSON file, an XML file, a Gradle Kotlin script and a SQL file
+      When the user asks for a dry run of the last commit
+      Then the output lists these file pieces with their config language:
+        | file                 | language |
+        | Cargo.toml           | toml     |
+        | deploy/app.yaml      | yaml     |
+        | package.json         | json     |
+        | pom.xml              | xml      |
+        | app/build.gradle.kts | gradle   |
+        | db/V1__init.sql      | sql      |
+
+    Scenario: A config file is read by its name
+      Given a git repository whose last commit changes a Dockerfile, a Dockerfile named for its worker stage, a Containerfile and a Go module file
+      When the user asks for a dry run of the last commit
+      Then the output lists these file pieces with their config language:
+        | file              | language   |
+        | Dockerfile        | dockerfile |
+        | Dockerfile.worker | dockerfile |
+        | Containerfile     | dockerfile |
+        | go.mod            | gomod      |
+
+  Rule: A config file gives file and diff pieces
+
+    Scenario: A changed config file gives a file piece and a diff piece
+      Given a git repository whose last commit changes lines 3 to 4 of a YAML file
+      When the user asks for a dry run of the last commit
+      Then the output lists the file piece "app.yaml" from line 1 to line 6
+      And the output lists a diff piece "app.yaml" of lines 3 to 4
+      And the output lists no method piece and no class piece
+
   Rule: Pieces at four scopes
 
     Scenario: A changed method is cut whole in each language

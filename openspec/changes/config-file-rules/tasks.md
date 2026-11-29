@@ -3,17 +3,17 @@
 Files: `smartsa/smartsa/components/code-cutter/` (`src/core/domain/language.rs`, `language_test.rs`, `src/adapters/secondary/parser/tree_sitter/tree_sitter_parser.rs` and its tests, `tests/features/component/code_pieces.feature`, `tests/steps/`)
 Needs: none
 
-- [ ] 1.1 Red: unit tests in `language_test.rs` for every config extension (`.toml`, `.yaml`, `.yml`, `.json`, `.xml`, `.gradle`, `.gradle.kts`, `.sql`, `.dockerfile`), every name rule (`Dockerfile`, `Dockerfile.worker`, `Containerfile`, `go.mod`), the ids and `is_config()`; a parser test that a config language yields no units
-- [ ] 1.2 Green: add the eight config variants to `Language` with `id()` and `is_config()`; `from_path` checks `.gradle.kts`, then the extension, then the name; `grammar` returns `None` for a config language and `units` returns no units
-- [ ] 1.3 Red: component test for "A config file is read by its extension"
-- [ ] 1.4 Green: make "A config file is read by its extension" pass
-- [ ] 1.5 Red: component test for "A config file is read by its name"
-- [ ] 1.6 Green: make "A config file is read by its name" pass
-- [ ] 1.7 Red: component test for "A file with no known extension or name is dropped"
-- [ ] 1.8 Green: make "A file with no known extension or name is dropped" pass
-- [ ] 1.9 Red: component test for "A changed config file gives a file piece and a diff piece"
-- [ ] 1.10 Green: make "A changed config file gives a file piece and a diff piece" pass
-- [ ] 1.11 Update the language-id doc comments in code-cutter, rule-selector and command-line that list only the five code ids
+- [x] 1.1 Red: unit tests in `language_test.rs` for every config extension (`.toml`, `.yaml`, `.yml`, `.json`, `.xml`, `.gradle`, `.gradle.kts`, `.sql`, `.dockerfile`), every name rule (`Dockerfile`, `Dockerfile.worker`, `Containerfile`, `go.mod`), the ids and `is_config()`; a parser test that a config language yields no units
+- [x] 1.2 Green: add the eight config variants to `Language` with `id()` and `is_config()`; `from_path` checks `.gradle.kts`, then the extension, then the name; `grammar` returns `None` for a config language and `units` returns no units
+- [x] 1.3 Red: component test for "A config file is read by its extension"
+- [x] 1.4 Green: make "A config file is read by its extension" pass
+- [x] 1.5 Red: component test for "A config file is read by its name"
+- [x] 1.6 Green: make "A config file is read by its name" pass
+- [x] 1.7 Red: component test for "A file with no known extension or name is dropped"
+- [x] 1.8 Green: make "A file with no known extension or name is dropped" pass
+- [x] 1.9 Red: component test for "A changed config file gives a file piece and a diff piece"
+- [x] 1.10 Green: make "A changed config file gives a file piece and a diff piece" pass
+- [x] 1.11 Update the language-id doc comments in code-cutter, rule-selector and command-line that list only the five code ids
 - [ ] 1.12 Commit the group
 
 ## 2. Rule pairing of config pieces (rule-selector)

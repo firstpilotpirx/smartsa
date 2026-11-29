@@ -3,7 +3,8 @@
 pub struct PieceSpec {
     /// Repository-relative, with `/`.
     pub path: String,
-    /// A config language id: `go`, `java`, `python`, `rust`, `typescript`.
+    /// A settings language id: `go`, `java`, `python`, `rust`, `typescript`,
+    /// `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql`.
     pub language: String,
     /// `method`, `class`, `file` or `diff`.
     pub scope: String,

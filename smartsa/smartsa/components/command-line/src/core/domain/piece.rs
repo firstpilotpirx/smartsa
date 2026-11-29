@@ -4,7 +4,8 @@ use super::scope::Scope;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Piece {
     pub path: String,
-    /// The settings language id: `java`, `go`, `rust`, `python`, `typescript`.
+    /// The settings language id: `java`, `go`, `rust`, `python`, `typescript`,
+    /// `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql`.
     pub language: String,
     pub scope: Scope,
     pub name: String,

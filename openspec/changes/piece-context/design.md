@@ -32,7 +32,7 @@ The cutter (`components/code-cutter`) finds method and class units with tree-sit
 | Number prefix in a quote | before the quote check, each quote line loses a leading `[> ]* <digits> | ` (spaces around allowed), written by hand in core | small models copy the prefix | a regex crate in core |
 | Report place | the first finding line ends with `  in <place>` (dim) when the place is not empty | keeps line:column and severity aligned; tools that read the first columns keep working | a fourth line; the place before the rule id |
 | Example settings file | `docs/smartsa.example.yaml` gets a block of facts above `{code}` (file, package, class, function, signature, scope and lines, changed lines) and tells the model to give the file line shown before the code line and to quote without the prefix | the user's main template | facts below the code |
-| Cache | no change: the key hashes the prompt, which changes | old entries age out in 30 days | a cache version bump |
+| Cache | no change: the key hashes the prompt, which changes; since the prompt marks changed lines, a new diff that changes other lines of a piece asks again, so "A cached answer is checked again" now keeps the diff and changes only the changed-lines setting | old entries age out in 30 days | a cache version bump |
 | Real-model check | at verify, when LM Studio answers, run the start-rules samples with this build and with v0.4.1 and note the found/missed counts in the PR; no gate | the project lists no manual run area | a user manual run |
 | Version | MINOR, 0.11.0 (0.6.0 was passed by main at 0.7.0; 0.8.0–0.10.0 are held) (other in-flight changes hold the other numbers); bump in the last group | proposal | |
 
@@ -62,7 +62,8 @@ The cutter (`components/code-cutter`) finds method and class units with tree-sit
 | Quote and changed-line check | A copied number prefix is stripped | unit |
 | Quote and changed-line check | A finding on an unchanged line is dropped | unit (kept) |
 | Quote and changed-line check | A quote is not checked when the rule does not require one | unit (kept) |
-| Findings grouped by file | Findings in two files, Positions are aligned | unit (kept) |
+| Findings grouped by file | Findings in two files | component (kept) |
+| Findings grouped by file | Positions are aligned | unit (kept) |
 | Findings grouped by file | A finding shows its place | unit (`layout`) |
 | Findings grouped by file | A file finding shows its package only | unit (`layout`) |
 

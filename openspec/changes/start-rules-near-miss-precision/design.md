@@ -7,7 +7,7 @@ The manual run of `five-language-e2e` (real model `qwen2.5-coder-14b-instruct-ml
 - L01 `withdrawUnits` and peers: `if (units > shelf.units()) throw "units must not exceed the units on the shelf"`. The message states a negative requirement ("must not exceed"); the guard fires exactly when it is broken. The rule's only `ok` example is a positive requirement ("must be positive"), so the model has no anchor for "must not".
 - C01 `refillShelf` and peers: `moveUnits(reserve, target, units)` against `moveUnits(Shelf source, Shelf target, int units)`. The argument `reserve` is not named like `source`, but means the source; `target` matches. The rule's `ok` example and `not_violation` items do not cover an argument whose name differs from the parameter but fits its meaning.
 
-The rules live only in `docs/smartsa.example.yaml`; the E2E start-rules scenarios and the config-loader tests read that file, so its shape must stay valid. The stub model in the E2E tests answers by rule id and piece name, not by prompt text, so prompt text changes do not affect it.
+The rules live only in `docs/smartsa.example.yaml`; the E2E start-rules scenarios and the config-loader tests read that file, so its shape must stay valid. The stub model in the E2E tests answers when the prompt body contains both the rule id and a sample piece's name, so a new example must never contain a name or code from the E2E sample sets: it would make the stub report a near miss, and the manual run would measure a memorised answer.
 
 ## Goals / Non-Goals
 
@@ -35,7 +35,7 @@ No delta spec. The existing E2E scenarios of `start-rules` (both requirements) k
 
 ### Peers
 
-`piece-context` also edits `docs/smartsa.example.yaml`, but only the `prompt_template`; this change edits only the L01 and C01 rule entries. No dependency: the one merged second resolves any text conflict.
+`piece-context` also edits `docs/smartsa.example.yaml`, but only the `prompt_template`; this change edits only the L01 and C01 rule entries. `rule-sets` splits the example file into a settings example and rule files. No dependency on either: the one merged second resolves the text conflict and keeps the new L01 and C01 entries.
 
 ## Risks / Trade-offs
 

@@ -9,6 +9,7 @@ In v1 every rule lives in the project's `smartsa.yaml`: a project starts from a 
   - `noisy`: reliability-B rules, reported as warnings;
   - language sets such as `java-spring` and `react`.
 - A setting picks which built-in sets are on, for example `rule_sets: [core, java-spring]`.
+- By default no rule is on: with no `rule_sets` and no rule files, the run has no rules. The user turns sets and rules on in the config.
 - Any built-in rule, or a whole built-in set, can be switched off.
 - Rules are split from app settings: `smartsa.yaml` holds settings only; rules live in separate rule files.
 - Several rule files can be passed: the project's own rules and shared team files. They are named by a settings key and by a repeatable command-line flag.
@@ -41,10 +42,10 @@ Interface: CLI.
 ## Open points
 
 - When a newer smartsa version adds a built-in rule to a set that is on, does it turn on by itself? Proposed: yes, and `--print-config` shows it.
+- What a run with no rules does: exit 0 with a note that no rule is on, or fail. Proposed: exit 0 and a note on stderr that names `rule_sets`.
 - How sets are defined: a `sets:` tag list in each rule, a separate list per set, or the catalog group letters (N, D, L, S…). Proposed: a tag list in each rule, plus catalog groups as automatic sets (`group:S`).
 - Names of the settings key and the flag for rule files. Proposed: `rule_files` and `--rules <path>`.
 - The id prefix of project rules. Proposed: `P` (`P01`), checked at load.
-- Does a project with no `rule_sets` key get `core` by default? Proposed: yes.
 - Is the old form, with rules inside `smartsa.yaml`, still read? Proposed: no; PoC, so the break is allowed, with a clear error that says where rules go now.
 
 ## Release

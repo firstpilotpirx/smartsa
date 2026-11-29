@@ -73,7 +73,6 @@ fn rule_filter(rule: &RuleView) -> RuleFilter {
     RuleFilter {
         id: rule.id.clone(),
         name: rule.name.clone(),
-        enabled: rule.enabled,
         severity: rule.severity.clone(),
         scope: rule.scope.clone(),
         lines: rule.lines.map(limit),

@@ -28,7 +28,6 @@ pub fn rule(id: &str) -> Rule {
     Rule {
         id: id.to_owned(),
         name: format!("Rule {id}"),
-        enabled: true,
         severity: Severity::Error,
         scope: Scope::Method,
         lines: None,
@@ -49,6 +48,8 @@ pub fn settings() -> Settings {
         model: "fake-model:1b".into(),
         temperature: "0".into(),
         exclude_paths: Vec::new(),
+        rule_paths: Vec::new(),
+        rules: vec!["N01".into(), "D01".into()],
         lines: LineLimit { min: 3, max: 120 },
         only_changed_lines: false,
         llm_url: "http://localhost:11434/v1".into(),

@@ -105,7 +105,6 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
             rule: RuleFilter {
                 id: "N01".to_owned(),
                 name: "Query method with a side effect".to_owned(),
-                enabled: true,
                 severity: "error".to_owned(),
                 scope: "method".to_owned(),
                 votes: 1,

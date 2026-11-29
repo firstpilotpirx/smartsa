@@ -1,0 +1,107 @@
+# 4. The message was copied from another method and names the wrong entity.
+id: L05
+name: Message names the wrong entity or operation
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    Does the text of each log message or exception name the same entity
+    and the same operation that the method actually works with?
+  violation_if:
+    - the message talks about one entity, but the method works with another
+    - the message talks about one operation, but the method performs another
+    - the message mentions the name of a different method
+  not_violation:
+    - the message names a related entity that really takes part in the method
+    - the message is generic and names no entity
+language_sets:
+  - languages: [java, typescript, python]
+    paths: null
+    name_regex: null
+    body_regex: '(?i)\blog(ger|ging)?\.\w+\s*\(|\b(throw|raise)\b'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          User loadUser(Long id) {
+            try {
+              return userClient.fetch(id);
+            } catch (IOException e) {
+              log.error("Failed to load order {}", id, e);
+              throw new LoadException(e);
+            }
+          }
+        quote: 'log.error("Failed to load order {}", id, e);'
+        reason: The method loads a user, but the message talks about an order.
+      - verdict: ok
+        code: |
+          User loadUser(Long id) {
+            try {
+              return userClient.fetch(id);
+            } catch (IOException e) {
+              log.error("Failed to load user {}", id, e);
+              throw new LoadException(e);
+            }
+          }
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\b(errors\.New|fmt\.Errorf|panic)\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          func (s *Service) LoadUser(id int64) (*User, error) {
+              u, err := s.client.Fetch(id)
+              if err != nil {
+                  s.log.Error("failed to load order", "id", id, "err", err)
+                  return nil, fmt.Errorf("load user %d: %w", id, err)
+              }
+              return u, nil
+          }
+        quote: 's.log.Error("failed to load order", "id", id, "err", err)'
+        reason: The method loads a user, but the message talks about an order.
+      - verdict: ok
+        code: |
+          func (s *Service) LoadUser(id int64) (*User, error) {
+              u, err := s.client.Fetch(id)
+              if err != nil {
+                  s.log.Error("failed to load user", "id", id, "err", err)
+                  return nil, fmt.Errorf("load user %d: %w", id, err)
+              }
+              return u, nil
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '\b(trace|debug|info|warn|error|println|eprintln|bail|anyhow|panic)!\s*\(|\bErr\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          fn load_user(&self, id: u64) -> Result<User> {
+              self.client.fetch(id).map_err(|e| {
+                  error!("failed to load order {id}: {e}");
+                  anyhow!("load user {id}: {e}")
+              })
+          }
+        quote: 'error!("failed to load order {id}: {e}");'
+        reason: The method loads a user, but the message talks about an order.
+      - verdict: ok
+        code: |
+          fn load_user(&self, id: u64) -> Result<User> {
+              self.client.fetch(id).map_err(|e| {
+                  error!("failed to load user {id}: {e}");
+                  anyhow!("load user {id}: {e}")
+              })
+          }
+        quote: null
+        reason: null

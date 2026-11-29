@@ -32,12 +32,7 @@ impl SelectGateway {
             .map(compile_rule)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            rules: SelectRules::new(
-                rules,
-                limit(request.lines),
-                request.only_rules.clone(),
-                request.skip_rules.clone(),
-            ),
+            rules: SelectRules::new(rules, limit(request.lines)),
         })
     }
 
@@ -87,7 +82,6 @@ fn compile_rule(spec: &RuleSpec) -> Result<CompiledRule, PatternError> {
     Ok(CompiledRule {
         id: spec.id.clone(),
         name: spec.name.clone(),
-        enabled: spec.enabled,
         scope: spec.scope.clone(),
         lines: spec.lines.map(limit),
         votes: spec.votes,

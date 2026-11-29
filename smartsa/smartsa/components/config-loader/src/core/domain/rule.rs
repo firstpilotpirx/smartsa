@@ -13,7 +13,6 @@ use super::severity::Severity;
 pub struct Rule {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     pub severity: Severity,
     pub scope: Scope,
     pub lines: Option<LineLimit>,

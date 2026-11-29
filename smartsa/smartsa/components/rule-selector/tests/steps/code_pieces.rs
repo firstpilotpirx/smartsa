@@ -9,6 +9,7 @@ use super::world::SelectWorld;
 const FOLDER: &str = "src";
 const LINES: u32 = 5;
 const NO_CALL: &str = "print";
+const FILE_SCOPE: &str = "file";
 
 // ---- Given: the changed code ----
 
@@ -60,31 +61,35 @@ fn changes_methods_one_calling(
     }
 }
 
-#[given(
-    expr = "a git repository whose last commit changes a {word} method {string} that the method rules {string} and {string} fit"
-)]
-fn changes_method_two_rules_fit(
-    world: &mut SelectWorld,
-    lang: String,
-    name: String,
-    first: String,
-    second: String,
-) {
-    world.add_method(&lang, &name, FOLDER, LINES, NO_CALL);
-    world.add_rule(&first, &lang, |_| {});
-    world.add_rule(&second, &lang, |_| {});
+#[given(expr = "a git repository whose last commit changes a {word} file {string}")]
+fn changes_file(world: &mut SelectWorld, lang: String, name: String) {
+    world.add_file(&lang, &name, LINES);
+}
+
+#[given(expr = "a git repository whose last commit changes a {word} file {string} of {int} lines")]
+fn changes_file_of(world: &mut SelectWorld, lang: String, name: String, lines: u32) {
+    world.add_file(&lang, &name, lines);
 }
 
 // ---- Given: the rules ----
 
+#[given(expr = "a file rule {string} for {word}")]
+#[given(expr = "a file rule {string} whose only language set is {word}")]
+fn file_rule(world: &mut SelectWorld, id: String, lang: String) {
+    world.add_rule(&id, &lang, |rule| FILE_SCOPE.clone_into(&mut rule.scope));
+}
+
+#[given(expr = "a file rule {string} for {word} with a size limit of {int} to {int} lines")]
+fn file_rule_with_limit(world: &mut SelectWorld, id: String, lang: String, min: u32, max: u32) {
+    world.add_rule(&id, &lang, |rule| {
+        FILE_SCOPE.clone_into(&mut rule.scope);
+        rule.lines = Some(LineLimitSpec { min, max });
+    });
+}
+
 #[given(expr = "a method rule {string} for {word}")]
 fn method_rule(world: &mut SelectWorld, id: String, lang: String) {
     world.add_rule(&id, &lang, |_| {});
-}
-
-#[given(expr = "a method rule {string} for {word} that is turned off")]
-fn rule_turned_off(world: &mut SelectWorld, id: String, lang: String) {
-    world.add_rule(&id, &lang, |rule| rule.enabled = false);
 }
 
 #[given(expr = "a method rule {string} whose only language set is {word}")]
@@ -148,18 +153,6 @@ fn dry_run(world: &mut SelectWorld) {
     world.run();
 }
 
-#[when(expr = "the user asks for a dry run of the last commit with only the rule {string}")]
-fn dry_run_only(world: &mut SelectWorld, id: String) {
-    world.only(&id);
-    world.run();
-}
-
-#[when(expr = "the user asks for a dry run of the last commit and turns the rule {string} off")]
-fn dry_run_skip(world: &mut SelectWorld, id: String) {
-    world.skip(&id);
-    world.run();
-}
-
 // ---- Then ----
 
 #[then(expr = "the output lists no pair with the rule {string}")]
@@ -172,6 +165,7 @@ fn no_pair_with(world: &mut SelectWorld, id: String) {
 }
 
 #[then(expr = "the output pairs the method {string} with the rule {string}")]
+#[then(expr = "the output pairs the file {string} with the rule {string}")]
 fn pairs_method_with(world: &mut SelectWorld, name: String, id: String) {
     let pairs = world.pairs();
     assert!(

@@ -25,22 +25,44 @@ pub enum ConfigError {
         language: String,
         origin: Origin,
     },
-    /// Two rules with one id.
-    DuplicateRuleId { id: String, origin: Origin },
+    /// Rule bodies under the top-level `rules` key of the settings file, the
+    /// form of earlier versions.
+    OldRulesForm { origin: Origin },
     /// An API key written in the settings file; `var` is where it belongs.
     ApiKeyInFile {
         key: String,
         origin: Origin,
         var: String,
     },
-    /// A `--rule` or `--skip-rule` id no rule has.
-    UnknownRuleId { id: String, known: Vec<String> },
+    /// An entry of the rules setting, `--rule` or `--skip-rule` that selects
+    /// no available rule; `known` holds the available ids.
+    UnknownRuleId {
+        id: String,
+        origin: Origin,
+        known: Vec<String>,
+    },
     /// A rule or settings value the domain refuses (`what` says why).
     BadRule {
         key: String,
         origin: Origin,
         what: String,
     },
+    /// Two rule files hold one id.
+    RuleIdClash {
+        id: String,
+        first: Origin,
+        second: Origin,
+    },
+    /// A rule file whose id differs from its file name without the extension.
+    RuleIdMismatch {
+        file: Origin,
+        id: String,
+        stem: String,
+    },
+    /// A rule id that is not capital letters followed by two or more digits.
+    BadRuleId { file: Origin, id: String },
+    /// A rule path that does not exist, with the layer that named it.
+    RulePathNotFound { path: String, origin: Origin },
 }
 
 impl ConfigError {
@@ -60,12 +82,32 @@ impl ConfigError {
                 language,
                 origin,
             } => format!("{origin}: rules.{rule}: language {language} is in two language sets"),
-            Self::DuplicateRuleId { id, origin } => format!("{origin}: two rules have the id {id}"),
+            Self::OldRulesForm { origin } => {
+                format!("{origin}: rules: rule bodies no longer live in the settings file")
+            }
             Self::ApiKeyInFile { key, origin, .. } => {
                 format!("{origin}: {key}: an API key does not belong in the settings file")
             }
-            Self::UnknownRuleId { id, .. } => format!("unknown rule {id}"),
+            Self::UnknownRuleId { id, origin, .. } => {
+                let from = match origin {
+                    Origin::Flag(flag) => flag.clone(),
+                    other => other.to_string(),
+                };
+                format!("unknown rule or prefix {id} (from {from})")
+            }
             Self::BadRule { key, origin, what } => format!("{origin}: {key}: {what}"),
+            Self::RuleIdClash { id, first, second } => {
+                format!("two rule files have the id {id}: {first} and {second}")
+            }
+            Self::RuleIdMismatch { file, id, stem } => {
+                format!("{file}: id {id} does not match the file name {stem}")
+            }
+            Self::BadRuleId { file, id } => {
+                format!("{file}: id {id} is not capital letters and two or more digits")
+            }
+            Self::RulePathNotFound { path, origin } => {
+                format!("rule path {path} does not exist (from {origin})")
+            }
         }
     }
 
@@ -91,12 +133,30 @@ impl ConfigError {
             Self::LanguageInTwoSets { rule, language, .. } => {
                 format!("list {language} in only one language set of rule {rule}")
             }
-            Self::DuplicateRuleId { .. } => "give each rule its own id".to_owned(),
+            Self::OldRulesForm { .. } => "move each rule to its own file under a folder in settings.rule_paths; turn rules on with settings.rules".to_owned(),
             Self::ApiKeyInFile { var, .. } => {
                 format!("put the key in the environment variable {var} (llm_api_key_env)")
             }
-            Self::UnknownRuleId { known, .. } => format!("use one of: {}", known.join(", ")),
+            Self::UnknownRuleId { known, .. } => {
+                let mut sorted = known.clone();
+                sorted.sort();
+                format!("use one of: {}", sorted.join(", "))
+            }
             Self::BadRule { key, .. } => format!("fix the value of {key}"),
+            Self::RuleIdClash { .. } => {
+                "give your rule an id with letters no built-in group uses (N, D, L, C, U, S, T)"
+                    .to_owned()
+            }
+            Self::RuleIdMismatch { id, stem, .. } => {
+                format!("name the file {id}.yaml or set id: {stem}")
+            }
+            Self::BadRuleId { .. } => {
+                "use capital letters and two or more digits, such as P01, and name the file after it"
+                    .to_owned()
+            }
+            Self::RulePathNotFound { .. } => {
+                "create the folder or fix settings.rule_paths".to_owned()
+            }
         }
     }
 }

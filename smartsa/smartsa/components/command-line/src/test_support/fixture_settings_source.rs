@@ -18,10 +18,10 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// hint: use one of: error, warning, hint
 /// ```
 ///
-/// A `rule` line is one enabled rule: id, scope, votes, name; its id joins
+/// A `rule` line is one turned-on rule: id, scope, votes, name; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
-/// unknown id in the rule options fails as the real loader does; else the
-/// view prints the mode line and the base.
+/// unknown id or prefix in the rule options fails as the real loader does;
+/// else the view prints the mode line and the base.
 #[derive(Debug, Clone, Default)]
 pub struct FixtureSettingsSource {
     base: String,
@@ -83,17 +83,41 @@ impl FixtureSettingsSource {
         source
     }
 
+    /// The first `--rule` or `--skip-rule` entry that is neither a known id
+    /// nor a prefix of one fails, naming its origin, as the real loader does.
     fn unknown_rule(&self, command: &RunCommand) -> Option<RunFailure> {
-        let unknown = command
-            .rules
+        let unknown = |entries: &[String], origin: &str| {
+            entries
+                .iter()
+                .find(|entry| !self.rules.iter().any(|id| id.starts_with(entry.as_str())))
+                .map(|entry| (entry.clone(), origin.to_owned()))
+        };
+        let named: Vec<String> = command
+            .settings
             .iter()
-            .chain(&command.skip_rules)
-            .find(|id| !self.rules.contains(id))?;
+            .filter(|setting| setting.key == "settings.rules")
+            .flat_map(|setting| list_items(&setting.value))
+            .collect();
+        let (entry, origin) =
+            unknown(&named, "--rule").or_else(|| unknown(&command.skip_rules, "--skip-rule"))?;
+        let mut known = self.rules.clone();
+        known.sort();
+        known.dedup();
         Some(RunFailure {
-            text: format!("unknown rule {unknown}"),
-            hint: format!("use one of: {}", self.rules.join(", ")),
+            text: format!("unknown rule or prefix {entry} (from {origin})"),
+            hint: format!("use one of: {}", known.join(", ")),
         })
     }
+}
+
+/// The items of a named setting's YAML list of quoted strings, `["N01", "D"]`.
+fn list_items(value: &str) -> Vec<String> {
+    value
+        .trim_matches(|c| c == '[' || c == ']')
+        .split(',')
+        .map(|item| item.trim().trim_matches('"').to_owned())
+        .filter(|item| !item.is_empty())
+        .collect()
 }
 
 /// `N01 | method | 1 | Query method with a side effect`.
@@ -105,7 +129,6 @@ fn rule_filter(value: &str) -> Option<RuleFilter> {
     Some(RuleFilter {
         id: (*id).to_owned(),
         name: (*name).to_owned(),
-        enabled: true,
         severity: "error".to_owned(),
         scope: (*scope).to_owned(),
         votes: votes.parse().ok()?,

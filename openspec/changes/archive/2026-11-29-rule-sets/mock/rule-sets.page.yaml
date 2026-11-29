@@ -104,7 +104,7 @@ blocks:
         code: |
           $ smartsa --last-commit
           note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]
-          SmartSA 0.5.0 · HEAD~1..HEAD · 1 file · 1 piece · 0 rules · qwen2.5-coder:14b
+          SmartSA 0.8.0 · HEAD~1..HEAD · 1 file · 1 piece · 0 rules · qwen2.5-coder:14b
           ✓ no findings in 1 piece
           exit 0
   - kind: box

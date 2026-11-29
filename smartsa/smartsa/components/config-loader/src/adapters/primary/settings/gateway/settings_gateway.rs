@@ -45,7 +45,6 @@ fn to_load_request(request: &SettingsRequest) -> LoadRequest {
             })
             .collect(),
         sets: request.sets.clone(),
-        only_rules: request.only_rules.clone(),
         skip_rules: request.skip_rules.clone(),
     }
 }

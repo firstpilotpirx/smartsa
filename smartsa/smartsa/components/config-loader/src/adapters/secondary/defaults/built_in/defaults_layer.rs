@@ -7,7 +7,7 @@ use crate::core::domain::origin::Origin;
 use crate::core::domain::value::Value;
 
 /// The built-in default of every settings key but `model`, in the example
-/// file's key order.
+/// file's key order, then the built-in prompt template.
 #[derive(Debug, Default)]
 pub struct DefaultsLayer;
 
@@ -17,26 +17,29 @@ impl DefaultsLayer {
         Self
     }
 
-    /// The top-level settings keys: `model` and every key with a default.
+    /// Whether `path` (dotted, below `settings`) is a settings key or a map
+    /// of settings keys: `lines` and `lines.max` are, `rules.N01` is not.
     #[must_use]
-    pub fn settings_keys() -> Vec<&'static str> {
-        let mut keys = vec![MODEL];
-        for (key, _) in &DEFAULTS {
-            let top = key.split('.').next().unwrap_or(key);
-            if !keys.contains(&top) {
-                keys.push(top);
-            }
-        }
-        keys
+    pub fn is_settings_path(path: &str) -> bool {
+        path == MODEL
+            || DEFAULTS.iter().any(|(key, _)| {
+                *key == path
+                    || key
+                        .strip_prefix(path)
+                        .is_some_and(|rest| rest.starts_with('.'))
+            })
     }
 }
 
 const MODEL: &str = "model";
+const PROMPT_TEMPLATE: &str = "prompt_template";
+/// The prompt template built into the binary.
+const BUILT_IN_TEMPLATE: &str = include_str!("../../../../../rules/prompt_template.txt");
 
 impl ConfigLayer for DefaultsLayer {
     fn entries(&self, _request: &LoadRequest, _below: &[Entry]) -> Result<Vec<Entry>, ConfigError> {
         let settings = KeyPath::root().key("settings");
-        Ok(DEFAULTS
+        let mut entries: Vec<Entry> = DEFAULTS
             .iter()
             .map(|(key, value)| Entry {
                 key: key
@@ -45,7 +48,13 @@ impl ConfigLayer for DefaultsLayer {
                 value: value.to_value(),
                 origin: Origin::Default,
             })
-            .collect())
+            .collect();
+        entries.push(Entry {
+            key: KeyPath::root().key(PROMPT_TEMPLATE),
+            value: Value::Str(BUILT_IN_TEMPLATE.to_owned()),
+            origin: Origin::Default,
+        });
+        Ok(entries)
     }
 }
 
@@ -69,7 +78,7 @@ impl DefaultValue {
 }
 
 /// The defaults of `docs/architecture/cli-io.page.yaml`, in the example order.
-const DEFAULTS: [(&str, DefaultValue); 15] = [
+const DEFAULTS: [(&str, DefaultValue); 17] = [
     ("temperature", DefaultValue::Number("0")),
     ("exclude_paths", DefaultValue::EmptyList),
     ("lines.min", DefaultValue::Number("3")),
@@ -85,4 +94,6 @@ const DEFAULTS: [(&str, DefaultValue); 15] = [
     ("color", DefaultValue::Text("auto")),
     ("cache", DefaultValue::Flag(true)),
     ("cache_dir", DefaultValue::Text(".smartsa/cache")),
+    ("rule_paths", DefaultValue::EmptyList),
+    ("rules", DefaultValue::EmptyList),
 ];

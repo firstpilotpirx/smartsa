@@ -1,0 +1,138 @@
+# 9. A resource is changed by an id from the request and nobody checks whose it is.
+#    The rule is noisy, so it is a warning with three runs.
+id: S03
+name: Missing resource ownership check
+severity: warning
+scope: method
+lines: null
+votes: 3
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    The method changes or deletes a resource by an identifier that comes
+    from the client. Does this method check that the resource belongs to
+    the current user, or that the user has the right to do this?
+    If there is no check, quote the line that changes the resource.
+  violation_if:
+    - the resource is found by id and immediately changed or deleted
+    - the current user does not take part in the method at all
+    - the check comes after the change
+  not_violation:
+    - the method has a permission-check annotation or decorator
+    - the resource id is taken from the current user's data, not from the request
+    - the current user's identifier is part of the storage query
+    - a method whose name clearly means an access check is called
+language_sets:
+  - languages: [java, typescript]
+    paths: ["**/*Controller.*", "**/*Resource.*", "**/*Handler.*"]
+    name_regex: '^(update|delete|remove|cancel|change|edit|set)[A-Z]'
+    body_regex: null
+    skip_if_regex: '@PreAuthorize|@Secured|@RolesAllowed|@UseGuards'
+    examples:
+      - verdict: violation
+        code: |
+          @DeleteMapping("/documents/{id}")
+          void deleteDocument(@PathVariable Long id) {
+            Document doc = documents.findById(id).orElseThrow();
+            documents.delete(doc);
+          }
+        quote: 'documents.delete(doc);'
+        reason: The document is deleted by an id from the request without checking that it belongs to the current user.
+      - verdict: ok
+        code: |
+          @DeleteMapping("/documents/{id}")
+          void deleteDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
+            Document doc = documents.findByIdAndOwnerId(id, user.getId()).orElseThrow();
+            documents.delete(doc);
+          }
+        quote: null
+        reason: null
+  - languages: [python]
+    paths: ["**/views*.py", "**/routes*.py", "**/api/**/*.py"]
+    name_regex: '^(update|delete|remove|cancel|change|edit)_'
+    body_regex: null
+    skip_if_regex: '@permission_required|@requires_permission|Depends\(require_'
+    examples:
+      - verdict: violation
+        code: |
+          @router.delete("/documents/{doc_id}")
+          def delete_document(doc_id: int, db: Session = Depends(get_db)):
+              doc = db.get(Document, doc_id)
+              db.delete(doc)
+              db.commit()
+        quote: 'db.delete(doc)'
+        reason: The document is deleted by an id from the request without an ownership check.
+      - verdict: ok
+        code: |
+          @router.delete("/documents/{doc_id}")
+          def delete_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+              doc = db.query(Document).filter_by(id=doc_id, owner_id=user.id).one()
+              db.delete(doc)
+              db.commit()
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: ["**/handler*.go", "**/*_handler.go", "**/api/**/*.go"]
+    name_regex: '^(Update|Delete|Remove|Cancel|Change|Edit|Set|update|delete|remove|cancel|change|edit|set)[A-Z]'
+    body_regex: null
+    skip_if_regex: '\b(requirePermission|RequirePermission|authorize|Authorize|checkAccess|CheckAccess)\s*\('
+    examples:
+      - verdict: violation
+        code: |
+          func (h *Handler) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+              id := r.PathValue("id")
+              doc, err := h.docs.FindByID(r.Context(), id)
+              if err != nil {
+                  http.Error(w, "not found", http.StatusNotFound)
+                  return
+              }
+              h.docs.Delete(r.Context(), doc)
+          }
+        quote: 'h.docs.Delete(r.Context(), doc)'
+        reason: The document is deleted by an id from the request without checking that it belongs to the current user.
+      - verdict: ok
+        code: |
+          func (h *Handler) DeleteDocument(w http.ResponseWriter, r *http.Request) {
+              id := r.PathValue("id")
+              user := auth.CurrentUser(r.Context())
+              doc, err := h.docs.FindByIDAndOwner(r.Context(), id, user.ID)
+              if err != nil {
+                  http.Error(w, "not found", http.StatusNotFound)
+                  return
+              }
+              h.docs.Delete(r.Context(), doc)
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: ["**/handlers/**/*.rs", "**/routes/**/*.rs", "**/api/**/*.rs"]
+    name_regex: '^(update|delete|remove|cancel|change|edit|set)_'
+    body_regex: null
+    skip_if_regex: '\b(require_permission|authorize|check_access)\s*\('
+    examples:
+      - verdict: violation
+        code: |
+          async fn delete_document(
+              State(db): State<Db>,
+              Path(id): Path<i64>,
+          ) -> Result<StatusCode, AppError> {
+              let doc = db.find_document(id).await?;
+              db.delete_document(doc.id).await?;
+              Ok(StatusCode::NO_CONTENT)
+          }
+        quote: 'db.delete_document(doc.id).await?;'
+        reason: The document is deleted by an id from the request without an ownership check.
+      - verdict: ok
+        code: |
+          async fn delete_document(
+              user: CurrentUser,
+              State(db): State<Db>,
+              Path(id): Path<i64>,
+          ) -> Result<StatusCode, AppError> {
+              let doc = db.find_document_of_owner(id, user.id).await?;
+              db.delete_document(doc.id).await?;
+              Ok(StatusCode::NO_CONTENT)
+          }
+        quote: null
+        reason: null

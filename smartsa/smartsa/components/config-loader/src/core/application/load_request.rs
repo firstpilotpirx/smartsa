@@ -17,8 +17,7 @@ pub struct LoadRequest {
     pub flags: Vec<FlagEntry>,
     /// Each `--set <path>=<value>` in order.
     pub sets: Vec<String>,
-    /// The `--rule` ids.
-    pub only_rules: Vec<String>,
-    /// The `--skip-rule` ids.
+    /// The `--skip-rule` ids and prefixes; `--rule` is a named flag of
+    /// `settings.rules`.
     pub skip_rules: Vec<String>,
 }

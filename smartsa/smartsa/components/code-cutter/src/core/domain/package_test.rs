@@ -57,3 +57,12 @@ fn java_and_go_take_their_package_from_the_text() {
     assert_eq!(package(Language::Java, "src/Order.java"), None);
     assert_eq!(package(Language::Go, "billing/order.go"), None);
 }
+
+#[test]
+fn a_config_file_has_no_package() {
+    assert_eq!(package(Language::Toml, "Cargo.toml").as_deref(), Some(""));
+    assert_eq!(
+        package(Language::Dockerfile, "deploy/Dockerfile").as_deref(),
+        Some("")
+    );
+}

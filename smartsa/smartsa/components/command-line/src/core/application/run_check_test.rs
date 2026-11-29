@@ -27,6 +27,11 @@ use crate::core::domain::scope::Scope;
 
 /// A view whose base is `base` from `origin`, printing the mode line it gets.
 fn view(base: &str, origin: &str) -> MockSettingsView {
+    view_with(base, origin, vec![rule("N01")])
+}
+
+/// As [`view`], with `rules` turned on.
+fn view_with(base: &str, origin: &str, rules: Vec<RuleFilter>) -> MockSettingsView {
     let mut view = MockSettingsView::new();
     let base = (base.to_owned(), origin.to_owned());
     view.expect_base().return_const(base);
@@ -36,7 +41,7 @@ fn view(base: &str, origin: &str) -> MockSettingsView {
         .returning(|| vec!["**/generated/**".to_owned()]);
     view.expect_lines()
         .return_const(LineLimit { min: 3, max: 120 });
-    view.expect_rules().returning(|| vec![rule("N01")]);
+    view.expect_rules().returning(move || rules.clone());
     view.expect_check_config().returning(|| CheckConfig {
         model: "qwen".into(),
         api_key_env: "SMARTSA_API_KEY".into(),
@@ -51,7 +56,6 @@ fn rule(id: &str) -> RuleFilter {
     RuleFilter {
         id: id.into(),
         name: format!("rule {id}"),
-        enabled: true,
         scope: "method".into(),
         votes: 1,
         ..RuleFilter::default()
@@ -455,7 +459,7 @@ fn an_unknown_rule_id_from_the_source_keeps_its_hint() {
     let mut source = MockSettingsSource::new();
     source
         .expect_load()
-        .withf(|command| command.rules == ["X99"])
+        .withf(|command| command.skip_rules == ["X99"])
         .returning(|_| {
             Err(RunFailure {
                 text: "unknown rule X99".into(),
@@ -464,7 +468,7 @@ fn an_unknown_rule_id_from_the_source_keeps_its_hint() {
         });
     let check = RunCheck::new(Arc::new(source), idle_ports());
     let command = RunCommand {
-        rules: vec!["X99".into()],
+        skip_rules: vec!["X99".into()],
         ..RunCommand::default()
     };
 
@@ -504,8 +508,6 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
         .withf(|choice, pieces| {
             choice.rules == [rule("N01")]
                 && choice.lines == LineLimit { min: 3, max: 120 }
-                && choice.only_rules == ["N01"]
-                && choice.skip_rules == ["D01"]
                 && pieces == [method_piece()]
         })
         .times(1)
@@ -526,8 +528,6 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
             mode: Mode::LastCommit,
             flag: "--last-commit".into(),
         }),
-        rules: vec!["N01".into()],
-        skip_rules: vec!["D01".into()],
         ..dry_run()
     };
 
@@ -661,4 +661,89 @@ fn a_rule_selection_error_fails_the_dry_run() {
             "rule N01: bad regex at rules.N01.language_sets[0].name_regex"
         ))
     );
+}
+
+const NO_RULE_NOTE: &str =
+    "no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]";
+
+/// A source whose view turns on no rule.
+fn source_with_no_rule() -> MockSettingsSource {
+    let mut source = MockSettingsSource::new();
+    source.expect_load().returning(|_| {
+        Ok(Box::new(view_with("main", "default", Vec::new())) as Box<dyn SettingsView>)
+    });
+    source
+}
+
+/// Changed code with one Go method and a selection that pairs nothing.
+fn no_pair_ports(reporting: Arc<FakeReporting>) -> RunPorts {
+    let mut changed = MockChangedCode::new();
+    changed
+        .expect_read()
+        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    let mut selection = MockRuleSelection::new();
+    selection.expect_select().returning(|_, _| Ok(Vec::new()));
+    RunPorts {
+        reporting,
+        ..ports(changed, cutting, selection)
+    }
+}
+
+#[test]
+fn a_check_run_with_no_rule_on_notes_it_and_reports_no_findings() {
+    let reporting = Arc::new(FakeReporting::default());
+    let check = RunCheck::new(
+        Arc::new(source_with_no_rule()),
+        no_pair_ports(reporting.clone()),
+    );
+
+    let outcome = check.run(&RunCommand::default());
+
+    assert_eq!(outcome.exit, ExitCode::Passed);
+    assert_eq!(outcome.failure, None);
+    assert_eq!(outcome.notes, [NO_RULE_NOTE]);
+    assert_eq!(outcome.report, "report of 0 findings\n");
+    assert_eq!(reporting.written().len(), 1);
+}
+
+#[test]
+fn a_dry_run_with_no_rule_on_notes_it_and_lists_no_pair() {
+    let check = RunCheck::new(
+        Arc::new(source_with_no_rule()),
+        no_pair_ports(Arc::new(FakeReporting::default())),
+    );
+
+    let outcome = check.run(&dry_run());
+
+    assert_eq!(outcome.exit, ExitCode::Passed);
+    assert_eq!(outcome.notes, [NO_RULE_NOTE]);
+    assert_eq!(outcome.listing.map(|listing| listing.counts.pairs), Some(0));
+}
+
+#[test]
+fn a_run_with_a_rule_on_writes_no_note() {
+    let check = RunCheck::new(
+        Arc::new(source_with("main", "default")),
+        no_pair_ports(Arc::new(FakeReporting::default())),
+    );
+
+    let outcome = check.run(&RunCommand::default());
+
+    assert_eq!(outcome.exit, ExitCode::Passed);
+    assert!(outcome.notes.is_empty(), "{:?}", outcome.notes);
+}
+
+#[test]
+fn printing_the_settings_with_no_rule_on_writes_no_note() {
+    let mut source = MockSettingsSource::new();
+    source.expect_load().returning(|_| {
+        Ok(Box::new(view_with("main", "default", Vec::new())) as Box<dyn SettingsView>)
+    });
+    let check = RunCheck::new(Arc::new(source), idle_ports());
+
+    let outcome = check.run(&print_config());
+
+    assert!(outcome.notes.is_empty(), "{:?}", outcome.notes);
 }

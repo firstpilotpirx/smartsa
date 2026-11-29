@@ -19,7 +19,7 @@ const DEFAULT_KEY_VAR: &str = "SMARTSA_LLM_API_KEY";
 
 /// The project's settings file: `-c` > `SMARTSA_CONFIG` > `./smartsa.yaml`.
 ///
-/// Refuses an API key anywhere in the file and two rules with one id.
+/// Refuses an API key anywhere in the file.
 pub struct YamlFileLayer {
     source: Box<dyn TextSource>,
 }
@@ -51,7 +51,7 @@ impl ConfigLayer for YamlFileLayer {
                 path: named.map_or_else(|| format!("./{DEFAULT_FILE}"), str::to_owned),
             })?;
         let tree = parse_yaml(&text).map_err(parse_error)?;
-        let leaves = tree.flatten(&origin)?;
+        let leaves = tree.flatten();
         if let Some((key, _)) = leaves.iter().find(|(key, _)| holds_api_key(key)) {
             return Err(ConfigError::ApiKeyInFile {
                 key: key.to_string(),

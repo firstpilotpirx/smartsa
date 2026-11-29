@@ -7,7 +7,6 @@ use super::piece::Piece;
 pub struct CompiledRule {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     /// `method`, `class`, `file` or `diff`.
     pub scope: String,
     /// `None` takes the shared limit.
@@ -17,11 +16,11 @@ pub struct CompiledRule {
 }
 
 impl CompiledRule {
-    /// Whether the rule is enabled, has the piece's scope and has a language
-    /// set that holds the piece's language.
+    /// Whether the rule has the piece's scope and has a language set that
+    /// holds the piece's language.
     #[must_use]
     pub fn applies(&self, piece: &Piece) -> bool {
-        self.enabled && self.scope == piece.scope && self.set_for(&piece.language).is_some()
+        self.scope == piece.scope && self.set_for(&piece.language).is_some()
     }
 
     /// Whether every filter passes: [`Self::applies`], the size limit (the

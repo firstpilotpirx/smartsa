@@ -1,0 +1,103 @@
+# 3. The error text describes the opposite of the condition.
+id: L01
+name: Error message contradicts the condition
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    Does the text of the error message match the condition
+    under which it is raised?
+  violation_if:
+    - the text states a requirement, but the condition fires exactly when that requirement is met
+    - the text names a different variable than the one checked in the condition
+    - the text names a different limit than the one in the condition
+  not_violation:
+    - the message is generic and does not contradict the condition
+    - the message states a requirement and the condition checks that it is broken
+language_sets:
+  - languages: [java, typescript, python]
+    paths: null
+    name_regex: null
+    body_regex: '\b(throw|raise)\b'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          void setCount(int count) {
+            if (count > 0) {
+              throw new IllegalArgumentException("count must be positive");
+            }
+            this.count = count;
+          }
+        quote: 'throw new IllegalArgumentException("count must be positive");'
+        reason: The exception is thrown exactly when count is positive.
+      - verdict: ok
+        code: |
+          void setCount(int count) {
+            if (count <= 0) {
+              throw new IllegalArgumentException("count must be positive");
+            }
+            this.count = count;
+          }
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '\b(errors\.New|fmt\.Errorf|panic)\s*\('
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          func (c *Counter) SetCount(count int) error {
+              if count > 0 {
+                  return errors.New("count must be positive")
+              }
+              c.count = count
+              return nil
+          }
+        quote: 'return errors.New("count must be positive")'
+        reason: The error is returned exactly when count is positive.
+      - verdict: ok
+        code: |
+          func (c *Counter) SetCount(count int) error {
+              if count <= 0 {
+                  return errors.New("count must be positive")
+              }
+              c.count = count
+              return nil
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '\bErr\s*\(|\b(bail|anyhow|panic)!'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          fn set_count(&mut self, count: i32) -> Result<()> {
+              if count > 0 {
+                  bail!("count must be positive");
+              }
+              self.count = count;
+              Ok(())
+          }
+        quote: 'bail!("count must be positive");'
+        reason: The error is returned exactly when count is positive.
+      - verdict: ok
+        code: |
+          fn set_count(&mut self, count: i32) -> Result<()> {
+              if count <= 0 {
+                  bail!("count must be positive");
+              }
+              self.count = count;
+              Ok(())
+          }
+        quote: null
+        reason: null

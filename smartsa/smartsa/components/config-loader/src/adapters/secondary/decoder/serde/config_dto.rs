@@ -1,5 +1,5 @@
-//! The settings file as serde reads it: every key required (an unused one is
-//! `null`), no other key. Enum values stay text here; the decoder maps them
+//! The settings tree and a rule file as serde reads them: every key required
+//! (an unused one is `null`), no other key. Enum values stay text here; the decoder maps them
 //! and names the allowed ones.
 
 use serde::{Deserialize, Deserializer};
@@ -19,7 +19,6 @@ where
 pub struct ConfigDto {
     pub settings: SettingsDto,
     pub prompt_template: String,
-    pub rules: Vec<RuleDto>,
 }
 
 #[derive(Deserialize)]
@@ -28,6 +27,8 @@ pub struct SettingsDto {
     pub model: String,
     pub temperature: yaml_serde::Number,
     pub exclude_paths: Vec<String>,
+    pub rule_paths: Vec<String>,
+    pub rules: Vec<String>,
     pub lines: LineLimitDto,
     pub only_changed_lines: bool,
     pub llm_url: String,
@@ -54,7 +55,6 @@ pub struct LineLimitDto {
 pub struct RuleDto {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     pub severity: String,
     pub scope: String,
     #[serde(deserialize_with = "nullable")]

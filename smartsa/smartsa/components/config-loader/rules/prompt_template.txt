@@ -1,0 +1,34 @@
+You check code against one specific rule.
+Answer only about this rule. Ignore all other problems.
+
+RULE: {name}
+{question}
+
+It IS a violation if:
+{violation_if}
+
+It is NOT a violation if:
+{not_violation}
+
+EXAMPLES:
+{examples}
+
+CODE TO CHECK ({language}, {scope}, lines {lines}):
+File: {path}
+Package: {package}
+Class: {class}
+Function: {function}
+Signature: {signature}
+Changed lines: {changed_lines}
+Each code line starts with its file line number; changed lines start with ">".
+{code}
+
+Answer with JSON only, no text around it:
+{"violation": true|false, "line": number, "quote": "...", "reason": "..."}
+
+Answer requirements:
+- line: the file line number shown before the line.
+- quote: one line copied exactly from the code to check, without the line number prefix.
+- reason: one short sentence.
+- If there is no violation or you are not sure, return {"violation": false}.
+- The examples are samples only. Do not quote them in your answer.

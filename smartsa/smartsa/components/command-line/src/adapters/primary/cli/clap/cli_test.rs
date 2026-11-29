@@ -186,16 +186,37 @@ fn a_quote_in_a_string_value_is_escaped() {
 }
 
 #[test]
-fn set_rule_and_switch_options_are_kept() {
+fn rule_options_set_the_rules_and_the_rule_paths() {
+    let run = command(&[
+        "--rule-path",
+        ".smartsa/rules",
+        "--rule-path",
+        "team",
+        "--rule",
+        "N",
+        "--rule",
+        "P01",
+    ]);
+    assert_eq!(
+        run.settings,
+        [
+            setting(
+                "--rule-path",
+                "settings.rule_paths",
+                "[\".smartsa/rules\", \"team\"]"
+            ),
+            setting("--rule", "settings.rules", "[\"N\", \"P01\"]"),
+        ]
+    );
+}
+
+#[test]
+fn set_skip_rule_and_switch_options_are_kept() {
     let run = command(&[
         "-c",
         "other.yaml",
         "--set",
         "settings.lines.max=80",
-        "--set",
-        "rules.N01.enabled=false",
-        "--rule",
-        "N01",
         "--skip-rule",
         "D01",
         "--print-config",
@@ -206,11 +227,7 @@ fn set_rule_and_switch_options_are_kept() {
         "text",
     ]);
     assert_eq!(run.config.as_deref(), Some("other.yaml"));
-    assert_eq!(
-        run.sets,
-        ["settings.lines.max=80", "rules.N01.enabled=false"]
-    );
-    assert_eq!(run.rules, ["N01"]);
+    assert_eq!(run.sets, ["settings.lines.max=80"]);
     assert_eq!(run.skip_rules, ["D01"]);
     assert!(run.print_config && run.dry_run && run.quiet && run.verbose);
     assert_eq!(run.settings, []);

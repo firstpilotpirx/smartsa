@@ -1,12 +1,20 @@
 use super::language::Language;
 
 /// The package of a file read from its path alone: the Rust module path, the
-/// Python module or the TypeScript path; `None` for a language whose package
-/// the file's text declares (Java, Go).
+/// Python module or the TypeScript path, empty for a config language; `None`
+/// for a language whose package the file's text declares (Java, Go).
 #[must_use]
 pub fn package_from_path(language: Language, path: &str) -> Option<String> {
     match language {
         Language::Java | Language::Go => None,
+        Language::Toml
+        | Language::Yaml
+        | Language::Json
+        | Language::Xml
+        | Language::Gradle
+        | Language::GoMod
+        | Language::Dockerfile
+        | Language::Sql => Some(String::new()),
         Language::Rust => Some(rust_module(path)),
         Language::Python => Some(python_module(path)),
         Language::TypeScript | Language::Tsx => Some(

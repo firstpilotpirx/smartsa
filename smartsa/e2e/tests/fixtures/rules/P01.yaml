@@ -1,0 +1,22 @@
+# An invented rule of the tests.
+id: P01
+name: Retry without a limit
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: Does the method retry a call in a loop with no limit?
+  violation_if:
+    - the loop has no counter and no deadline
+  not_violation:
+    - the loop stops after a fixed number of tries
+language_sets:
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    examples: []

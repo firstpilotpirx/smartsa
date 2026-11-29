@@ -17,9 +17,17 @@ use config_loader::ConfigLoaderConfig;
 use tempfile::TempDir;
 
 const VALID: &str = include_str!("fixtures/valid.smartsa.yaml");
+const RULE_P01: &str = include_str!("fixtures/rules/P01.yaml");
+const RULE_Q01: &str = include_str!("fixtures/rules/Q01.yaml");
 
+/// A temp project with the invented rule files under `rules/` and, given a
+/// text, a `smartsa.yaml`.
 fn project(text: Option<&str>) -> Result<TempDir, std::io::Error> {
     let dir = tempfile::tempdir()?;
+    let rules = dir.path().join("rules");
+    std::fs::create_dir(&rules)?;
+    std::fs::write(rules.join("P01.yaml"), RULE_P01)?;
+    std::fs::write(rules.join("Q01.yaml"), RULE_Q01)?;
     if let Some(text) = text {
         std::fs::write(dir.path().join("smartsa.yaml"), text)?;
     }
@@ -132,12 +140,17 @@ fn another_settings_file_is_named_by_the_config_option() {
 fn an_unknown_rule_id_is_a_failure_listing_the_known_ids() {
     let dir = project(Some(VALID)).unwrap();
     let command = RunCommand {
-        rules: vec!["X99".into()],
+        settings: vec![NamedSetting {
+            flag: "--rule".into(),
+            key: "settings.rules".into(),
+            value: "[\"X99\"]".into(),
+        }],
         ..command_in(dir.path())
     };
     let failure = failure(source().load(&command));
-    assert!(failure.text.contains("X99"), "{}", failure.text);
-    assert!(failure.hint.contains("N01, D01"), "{}", failure.hint);
+    assert_eq!(failure.text, "unknown rule or prefix X99 (from --rule)");
+    assert!(failure.hint.contains("P01"), "{}", failure.hint);
+    assert!(failure.hint.contains("Q01"), "{}", failure.hint);
 }
 
 #[test]
@@ -148,13 +161,12 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
     assert_eq!(view.lines(), LineLimit { min: 3, max: 120 });
     let rules = view.rules();
     let ids: Vec<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
-    assert_eq!(ids, ["N01", "D01"]);
+    assert_eq!(ids, ["P01", "Q01"]);
     assert_eq!(
         rules[0],
         RuleFilter {
-            id: "N01".into(),
+            id: "P01".into(),
             name: "Query method with a side effect".into(),
-            enabled: true,
             severity: "error".into(),
             scope: "method".into(),
             lines: None,

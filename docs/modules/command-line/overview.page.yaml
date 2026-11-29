@@ -7,7 +7,7 @@ sub: "the code elements of the Command line component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code."
+    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code. --rule and --rule-path are named settings (settings.rules, settings.rule_paths); --skip-rule goes to the Config loader. A check run or dry run with no rule on writes a note line to the error stream and exits 0."
     blocks:
       - kind: notation
         notation: class
@@ -15,11 +15,11 @@ blocks:
           title: L4 Code — Command line
           caption: "The main types, traits and functions of Command line, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: cli, at: [0, 0], name: "Cli", stereotype: "struct · clap::Parser", fields: ["+ mode: Mode", "+ config: Option<PathBuf>", "+ overrides: Vec<(KeyPath · String)>", "+ rule: Vec<String>", "+ skip_rule: Vec<String>", "+ print_config: bool", "+ dry_run: bool", "+ quiet: bool", "+ verbose: bool"]}
+            - {id: cli, at: [0, 0], name: "Cli", stereotype: "struct · clap::Parser", fields: ["+ mode: Mode", "+ config: Option<PathBuf>", "+ overrides: Vec<(KeyPath · String)>", "+ rule_paths: Vec<String>", "+ rules: Vec<String>", "+ skip_rules: Vec<String>", "+ print_config: bool", "+ dry_run: bool", "+ quiet: bool", "+ verbose: bool"]}
             - {id: run, at: [0, 1], name: "run", stereotype: "fn", methods: ["+ run(cli: Cli): ExitCode"]}
             - {id: mode, at: [1, 0], name: "Mode", stereotype: "enum", fields: ["Base { base }", "Range { from · to }", "Uncommitted", "Staged", "Unstaged", "LastCommit", "DiffFile { path }", "Stdin", "All"]}
             - {id: exit, at: [1, 2], name: "ExitCode", stereotype: "enum", fields: ["Passed = 0", "Findings = 1", "Failed = 2"]}
-            - {id: uc, at: [0, 2], name: "RunCheck", stereotype: "struct · use case", fields: ["- settings: Arc<dyn SettingsSource>"], methods: ["+ run(command: RunCommand): RunOutcome"]}
+            - {id: uc, at: [0, 2], name: "RunCheck", stereotype: "struct · use case", fields: ["- settings: Arc<dyn SettingsSource>"], methods: ["+ run(command: RunCommand): RunOutcome (with notes)"]}
             - {id: src, at: [0, 3], name: "SettingsSource", stereotype: "trait · port", methods: ["+ load(command: RunCommand): Result<SettingsView, RunFailure>"]}
             - {id: gws, at: [1, 3], name: "GatewaySettingsSource", stereotype: "struct · secondary gateway", fields: ["- gateway: config_loader::SettingsGateway"]}
           rels:

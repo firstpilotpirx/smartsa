@@ -24,11 +24,11 @@ blocks:
             - {id: diff, at: [1, 1], name: Diff reader, tech: Component, text: "changed files and lines for the chosen mode", href: ../modules/diff-reader/overview.page.yaml}
             - {id: cut, at: [1, 2], name: Code cutter, tech: Component, text: "finds the language, cuts whole methods", href: ../modules/code-cutter/overview.page.yaml}
             - {id: sel, at: [1, 3], name: Rule selector, tech: Component, text: "picks rules per piece: scope, language, paths, size, regexes", href: ../modules/rule-selector/overview.page.yaml}
-            - {id: cfg, at: [2, 0], name: Config loader, tech: Component, text: "reads and checks smartsa.yaml", href: ../modules/config-loader/overview.page.yaml}
+            - {id: cfg, at: [2, 0], name: Config loader, tech: Component, text: "reads smartsa.yaml and the rule files, turns rules on", href: ../modules/config-loader/overview.page.yaml}
             - {id: rep, at: [2, 1], name: Report writer, tech: Component, text: "one interface; v1 writes coloured text", href: ../modules/report-writer/overview.page.yaml}
             - {id: chk, at: [2, 3], name: Rule checker, tech: Component, text: "builds the prompt, asks the LLM, votes, checks the quote", href: ../modules/rule-checker/overview.page.yaml}
             - {id: llm, at: [2, 4], type: external, name: LLM server, text: "local or cloud"}
-            - {id: git, at: [3, 1], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml"}
+            - {id: git, at: [3, 1], type: external, name: Git repository, text: "branches, commits, files, smartsa.yaml, rule files"}
             - {id: cache, at: [3, 3], type: cylinder, name: Result cache, tech: "Container · SQLite", text: "verdicts by hash of piece + rule + model", href: result-cache.page.yaml}
           links:
             - {from: dev, to: cmd, text: runs, tech: CLI}
@@ -39,7 +39,7 @@ blocks:
             - {from: cut, to: sel, text: pieces}
             - {from: cmd, to: chk, text: "piece + rule pairs, LLM and cache settings"}
             - {from: cmd, to: rep, text: "findings, counts, progress"}
-            - {from: cfg, to: git, text: reads smartsa.yaml, tech: file}
+            - {from: cfg, to: git, text: "reads smartsa.yaml and the rule paths", tech: file}
             - {from: diff, to: git, text: "reads the diff and file text", tech: "git, files"}
             - {from: chk, to: llm, text: one question per pair, tech: "HTTP, OpenAI-compatible API"}
             - {from: chk, to: cache, text: "reads, writes verdicts", tech: file}
@@ -47,9 +47,9 @@ blocks:
         columns: ["Component", "Does", "Spec step"]
         rows:
           - ["Command line", "parses the mode (branch, refs, uncommitted, staged, unstaged, last commit, file or stdin, all code) and the flags; runs the steps; sets the exit code 0, 1 or 2", "—"]
-          - ["Config loader", "reads smartsa.yaml and checks its fields", "—"]
+          - ["Config loader", "reads smartsa.yaml and checks its fields; reads the built-in rule files and those under settings.rule_paths; keeps the rules settings.rules turns on by id or prefix", "—"]
           - ["Diff reader", "gets the changed files and lines for the chosen mode and the text of the checked revision; drops exclude_paths", "1, 2"]
           - ["Code cutter", "finds each file's language; cuts the changed methods out whole", "2, 3"]
-          - ["Rule selector", "picks the rules for each piece: enabled, scope, language set, paths, lines, name and body regexes, skip regex", "4"]
+          - ["Rule selector", "pairs each turned-on rule with the pieces it fits: scope, language set, paths, lines, name and body regexes, skip regex", "4"]
           - ["Rule checker", "builds the prompt from the template; asks the LLM as many times as votes says and takes the majority; parses the JSON; drops a finding whose quote is not in the piece or not on changed lines; uses the result cache", "5, 6, 7"]
           - ["Report writer", "one interface for every format; v1 writes the coloured text report", "8"]

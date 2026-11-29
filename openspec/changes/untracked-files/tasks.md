@@ -37,5 +37,5 @@ Needs: 2
 Files: `smartsa/smartsa/Cargo.toml`, `CLAUDE.md`
 Needs: 1, 2, 3
 
-- [ ] 4.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.7.0 and the version line of `CLAUDE.md` § Release to 0.7.0
+- [x] 4.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.7.0 and the version line of `CLAUDE.md` § Release to 0.7.0
 - [ ] 4.2 Commit the group

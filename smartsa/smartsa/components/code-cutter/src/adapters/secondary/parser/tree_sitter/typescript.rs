@@ -1,7 +1,8 @@
 use tree_sitter::{Language as TsLanguage, Node};
 
 use super::grammar::{
-    Grammar, body_header, field_text, named_unit, no_package, no_receiver, text, wrapped,
+    Grammar, body_header, field_body, field_text, named_unit, no_package, no_receiver, text,
+    wrapped,
 };
 use crate::core::domain::code_unit::UnitKind;
 
@@ -96,9 +97,11 @@ fn grammar_of(language: TsLanguage) -> Grammar {
         unit,
         anchor,
         package: no_package,
+        package_kind: None,
         header,
         skipped_kinds: &["decorator"],
         receiver: no_receiver,
+        members: field_body,
     }
 }
 

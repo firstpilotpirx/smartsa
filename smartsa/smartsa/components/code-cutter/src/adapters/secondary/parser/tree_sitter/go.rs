@@ -38,6 +38,25 @@ fn unit(node: Node<'_>, source: &[u8]) -> Option<(UnitKind, String)> {
     field_text(spec, "name", source).map(|name| (UnitKind::Class, name))
 }
 
+/// The field list of a struct type, or the interface type itself, of a type
+/// declaration.
+fn members(node: Node<'_>) -> Option<Node<'_>> {
+    let mut cursor = node.walk();
+    let spec = node
+        .named_children(&mut cursor)
+        .find(|child| matches!(child.kind(), "type_spec" | "type_alias"))?;
+    let kind = spec.child_by_field_name("type")?;
+    match kind.kind() {
+        "interface_type" => Some(kind),
+        "struct_type" => {
+            let mut cursor = kind.walk();
+            kind.named_children(&mut cursor)
+                .find(|child| child.kind() == "field_declaration_list")
+        }
+        _ => None,
+    }
+}
+
 /// Go: comments above a declaration.
 #[must_use]
 pub fn grammar() -> Grammar {
@@ -47,9 +66,11 @@ pub fn grammar() -> Grammar {
         unit,
         anchor: itself,
         package,
+        package_kind: Some("package_clause"),
         header: body_header,
         skipped_kinds: &[],
         receiver,
+        members,
     }
 }
 

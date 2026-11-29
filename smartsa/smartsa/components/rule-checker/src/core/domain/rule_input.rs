@@ -10,6 +10,9 @@ pub struct RuleInput {
     pub severity: Severity,
     pub votes: u32,
     pub quote_required: bool,
+    /// A finding on a line the diff did not change is kept even when only
+    /// changed lines are reported.
+    pub report_unchanged_lines: bool,
     pub question: String,
     pub violation_if: Vec<String>,
     pub not_violation: Vec<String>,

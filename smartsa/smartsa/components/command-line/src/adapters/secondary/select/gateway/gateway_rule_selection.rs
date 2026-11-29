@@ -98,6 +98,10 @@ fn piece_spec(piece: &Piece) -> PieceSpec {
         first_line: piece.first_line,
         last_line: piece.last_line,
         has_message: piece.has_message(),
+        short_lines: piece
+            .short
+            .as_ref()
+            .map(|short| u32::try_from(short.lines.len()).unwrap_or(u32::MAX)),
     }
 }
 
@@ -108,5 +112,6 @@ fn pair(view: PairView) -> Pair {
         rule_name: view.rule_name,
         votes: view.votes,
         pairing: None,
+        short: view.short,
     }
 }

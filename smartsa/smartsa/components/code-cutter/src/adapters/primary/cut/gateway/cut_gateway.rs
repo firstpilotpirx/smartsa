@@ -1,4 +1,4 @@
-use super::piece_view::{BeforeCodeView, PieceView};
+use super::piece_view::{BeforeCodeView, PieceView, ShortFormView};
 use super::source_file::SourceFile;
 use crate::core::application::cut_pieces::CutPieces;
 use crate::core::domain::changed_file::ChangedFile;
@@ -25,6 +25,24 @@ impl CutGateway {
     pub fn cut(&self, files: &[SourceFile]) -> Vec<PieceView> {
         let changed: Vec<ChangedFile> = files.iter().map(changed_file).collect();
         self.cut.cut(&changed).into_iter().map(piece_view).collect()
+    }
+
+    /// The package piece of `folder` (with or without a trailing `/`) from
+    /// `files`, the code files of one language directly in it as the working
+    /// tree holds them; `None` when no file is code.
+    #[must_use]
+    pub fn package_piece(&self, folder: &str, files: &[SourceFile]) -> Option<PieceView> {
+        let changed: Vec<ChangedFile> = files.iter().map(changed_file).collect();
+        self.cut.package_piece(folder, &changed).map(piece_view)
+    }
+
+    /// The id of the code language of `path` by its extension (the settings
+    /// file's id); `None` for a config language or an unknown extension.
+    #[must_use]
+    pub fn code_language(&self, path: &str) -> Option<String> {
+        Language::from_path(path)
+            .filter(|found| !found.is_config())
+            .map(|found| found.id().to_owned())
     }
 
     /// The candidate pair files of the test file `path` of `language` (the
@@ -89,6 +107,10 @@ fn piece_view(piece: Piece) -> PieceView {
             first_line: before.first_line,
         }),
         message: piece.message,
+        short: piece.short.map(|short| ShortFormView {
+            lines: short.lines,
+            before: short.before,
+        }),
     }
 }
 

@@ -1,6 +1,8 @@
 use tree_sitter::Node;
 
-use super::grammar::{Grammar, body_header, named_unit, no_package, no_receiver, wrapped};
+use super::grammar::{
+    Grammar, body_header, field_body, named_unit, no_package, no_receiver, wrapped,
+};
 use crate::core::domain::code_unit::UnitKind;
 
 fn unit(node: Node<'_>, source: &[u8]) -> Option<(UnitKind, String)> {
@@ -26,9 +28,11 @@ pub fn grammar() -> Grammar {
         unit,
         anchor,
         package: no_package,
+        package_kind: None,
         header: body_header,
         skipped_kinds: &["decorator"],
         receiver: no_receiver,
+        members: field_body,
     }
 }
 

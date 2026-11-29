@@ -156,8 +156,46 @@ fn a_pair_carries_the_rule_name_and_votes() {
             rule_id: "R02".into(),
             rule_name: "rule R02".into(),
             votes: 3,
+            short: false,
         }
     );
+}
+
+/// A class piece of 300 lines at line 1 whose short form has `short` lines.
+fn large_class(short: u32) -> crate::core::domain::piece::Piece {
+    crate::core::domain::piece::Piece {
+        scope: "class".into(),
+        first_line: 1,
+        last_line: 300,
+        short_lines: Some(short),
+        ..method_piece("a.java", "java", "Order", "class Order {}")
+    }
+}
+
+fn class_rule(max: u32) -> CompiledRule {
+    CompiledRule {
+        scope: "class".into(),
+        lines: Some(LineLimit { min: 1, max }),
+        ..method_rule("C01", &["java"])
+    }
+}
+
+#[test]
+fn a_large_class_is_paired_in_its_short_form() {
+    let select = SelectRules::new(vec![class_rule(200)], SHARED);
+    let pairs = select.select(&[large_class(13)]);
+    assert_eq!(pairs.len(), 1, "{pairs:?}");
+    assert!(pairs[0].short);
+}
+
+#[test]
+fn explain_asks_the_short_form_as_select_pairs_it() {
+    let select = SelectRules::new(vec![class_rule(200)], SHARED);
+    let decisions = select.explain(&[large_class(13)]);
+    assert_eq!(decisions.len(), 1, "{decisions:?}");
+    assert_eq!(decisions[0].result, DetectorResult::Asked);
+    let decisions = SelectRules::new(vec![class_rule(20)], SHARED).explain(&[large_class(41)]);
+    assert_eq!(decisions[0].result, DetectorResult::Size);
 }
 
 #[test]

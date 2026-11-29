@@ -9,9 +9,17 @@ fn parse_reads_each_allowed_text_back() {
 }
 
 #[test]
-fn allowed_lists_method_class_file_diff_and_change() {
+fn allowed_lists_every_scope() {
     assert_eq!(
         Scope::allowed(),
-        ["method", "class", "file", "diff", "change"]
+        [
+            "method",
+            "class",
+            "file",
+            "diff",
+            "change",
+            "class_change",
+            "package"
+        ]
     );
 }

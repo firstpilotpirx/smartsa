@@ -1,7 +1,7 @@
 use tree_sitter::Node;
 
 use super::grammar::{
-    Grammar, body_header, field_text, itself, named_unit, no_package, no_receiver,
+    Grammar, body_header, field_body, field_text, itself, named_unit, no_package, no_receiver,
 };
 use crate::core::domain::code_unit::UnitKind;
 
@@ -24,9 +24,11 @@ pub fn grammar() -> Grammar {
         unit,
         anchor: itself,
         package: no_package,
+        package_kind: None,
         header: body_header,
         skipped_kinds: &["attribute_item", "inner_attribute_item"],
         receiver: no_receiver,
+        members: field_body,
     }
 }
 

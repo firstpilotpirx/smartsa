@@ -31,6 +31,7 @@ fn piece(name: &str, first_line: u32, last_line: u32) -> Piece {
         facts: PieceFacts::default(),
         before: None,
         message: None,
+        short: None,
     }
 }
 
@@ -151,6 +152,7 @@ fn pair(piece: usize, rule: &str, pairing: Option<Pairing>) -> Pair {
         rule_name: String::new(),
         votes: 1,
         pairing,
+        short: false,
     }
 }
 

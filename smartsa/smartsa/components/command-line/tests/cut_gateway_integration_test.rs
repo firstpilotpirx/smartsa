@@ -22,6 +22,7 @@ fn file(changed_lines: Vec<u32>, whole_file: bool) -> ChangedFile {
         whole_file,
         before_text: None,
         message: None,
+        old_path: None,
     }
 }
 

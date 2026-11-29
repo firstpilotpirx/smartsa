@@ -47,7 +47,7 @@ No rule is on by default. Each entry of `settings.rules` is a full id, which tur
 | `temperature` | Temperature, 0 by default |
 | `exclude_paths` | Glob patterns of files that are never checked |
 | `lines` | Shared size limit of a piece: `{min, max}` lines |
-| `only_changed_lines` | `true` — report a finding only if its quote falls on changed lines |
+| `only_changed_lines` | `true` — report a finding only if its quote falls on changed lines; a rule with `report_unchanged_lines: true` keeps its findings on unchanged lines too |
 | `stats` | `true` (default) — a check run appends one JSON Lines record per fitting piece and rule to `<stats_dir>/YYYY-MM.jsonl`; `--no-stats` turns it off |
 | `stats_dir` | Folder of the stats files; default `.smartsa/stats`, relative to the folder of the run |
 | `rule_paths` | Folders or files of rule files, besides the built-in rules; default `[]` |
@@ -65,24 +65,24 @@ The prompt text shared by all rules. It is built into the binary; a top-level `p
 | `{not_violation}` | the list `prompt.not_violation`, one line per item |
 | `{examples}` | the examples of the language set that holds the file's language |
 | `{language}` | the language of the checked file |
-| `{code}` | the checked piece of code, each line prefixed with its file line number and ` \| `; a changed line starts with `>` (`  42 \| `, `> 43 \| `) |
-| `{path}` | the file path of the piece |
-| `{package}` | the package or module of the piece (Java package, Go package, Rust module path, Python module, TypeScript file path) |
+| `{code}` | the checked piece of code, each line prefixed with its file line number and ` \| `; a changed line starts with `>` (`  42 \| `, `> 43 \| `). A short form keeps each line's own file line number; a package piece numbers its lines from 1 |
+| `{path}` | the file path of the piece; for a package piece, its folder with a trailing `/` |
+| `{package}` | the package or module of the piece (Java package, Go package, Rust module path, Python module, TypeScript file path); for a package piece, its folder's package |
 | `{class}` | the chain of types holding the piece, joined by `::` for Rust and `.` for the rest |
 | `{function}` | the method or function name |
 | `{signature}` | the declaration without its body, annotations or decorators |
-| `{scope}` | the scope of the piece: `diff`, `method`, `change`, `class` or `file` |
+| `{scope}` | the scope of the piece: `diff`, `method`, `change`, `class`, `class_change`, `file` or `package` |
 | `{lines}` | the piece's lines as `first-last` |
 | `{changed_lines}` | the changed lines as runs, such as `42-44, 50` |
 
 A fact the piece does not have is filled with an empty text.
 
-A change piece (`scope: change`) is built from `change_prompt_template` instead. It is built into the binary too; a top-level `change_prompt_template` in `smartsa.yaml` replaces it. It takes the placeholders above, where `{code}` is the same as `{after}`, and three more:
+A change piece (`scope: change`) and a class change piece (`scope: class_change`) are built from `change_prompt_template` instead. It is built into the binary too; a top-level `change_prompt_template` in `smartsa.yaml` replaces it. It takes the placeholders above, where `{code}` is the same as `{after}`, and three more:
 
 | Placeholder | Source |
 | --- | --- |
-| `{before}` | the method before the change, written like `{code}`, with the old file's line numbers |
-| `{after}` | the method after the change, the checked piece |
+| `{before}` | the method or class before the change, written like `{code}`, with the old file's line numbers |
+| `{after}` | the method or class after the change, the checked piece |
 | `{message}` | the full messages of the commits that touch the file, oldest first, joined by a blank line |
 
 A two-file rule uses the pair prompt template instead. It is also built in; a top-level `pair_prompt_template` replaces it. It takes every placeholder above for the test, and `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}` for the tested method. The answer may hold `"piece": 1` (the quote is from the test) or `2` (from the tested method); a missing value is 1.
@@ -98,12 +98,13 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 | `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S, T, K and X; a team picks other letters |
 | `name` | string | Short name; goes into the prompt and the finding |
 | `severity` | `error`, `warning`, `hint` | How important a finding is |
-| `scope` | `method`, `class`, `file`, `diff`, `change` | Which piece of code the model gets; `change` is a changed method with its text before the change and the commit messages |
+| `scope` | `method`, `class`, `file`, `diff`, `change`, `class_change`, `package` | Which piece of code the model gets; `change` is a changed method with its text before the change and the commit messages; `class_change` is the same for a changed outermost class; `package` is one piece per folder and code language with a changed, added, deleted or renamed file: per file, its name, then the declaration line of each outermost class and function |
 | `lines` | `{min, max}` or `null` | Own size limit; `null` — the shared one from `settings` |
 | `votes` | number | How many times to run the rule; the result is the majority |
 | `quote_required` | bool | Whether the answer must hold a quote |
 | `callee_signatures` | bool | Whether to put the signatures of called methods before the code |
 | `needs_message` | bool | Whether the rule needs a commit message; with no message it does not run |
+| `report_unchanged_lines` | bool | `true` keeps a finding on an unchanged line, such as a name line, when `settings.only_changed_lines` is `true`; every built-in rule has `false` |
 | `pair` | `tested_code` or `null` | `tested_code` makes a two-file rule: the model gets a test and the method it tests. Needs `scope: method`; `null` — a one-piece rule |
 | `prompt.question` | text | The question to the model |
 | `prompt.violation_if` | list | Concrete signs of a violation |
@@ -116,7 +117,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 | --- | --- |
 | `languages` | Languages of the set, by id: the five code languages `java`, `go`, `rust`, `python`, `typescript`, and the eight config languages `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql` |
 | `paths` | Glob patterns of files; `null` — any file of these languages |
-| `name_regex` | The rule runs if the method or class name matches |
+| `name_regex` | The rule runs if the method, class or package name matches |
 | `body_regex` | The rule runs if the text of the piece has a match |
 | `skip_if_regex` | The rule does not run if the text of the piece has a match |
 | `pair_paths` | Only in a two-file rule: candidate pair files as patterns with `{dir}`, `{stem}` and `{ext}`; they replace the built-in file name conventions. `null` — the built-in ones |
@@ -129,10 +130,10 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 1. Get the diff (a PR or uncommitted changes).
 2. Drop the files in `exclude_paths`; detect each file's language by its extension, or by its name when no extension names one (`Dockerfile`, `Containerfile`, `go.mod`). A config file gives only file and diff pieces.
 3. Use the diff to find the changed methods and classes and cut them out whole. The model gets a whole method, not pieces of the diff.
-4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not, and a commit message exists when `needs_message: true`.
+4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds (a class or class change piece over it is paired in its short form — the declaration line and the first line of each direct member — when that form fits), `name_regex` and `body_regex` match, `skip_if_regex` does not, and a commit message exists when `needs_message: true`.
 5. For each "piece + rule" pair, build the prompt from the template and call the model. If `votes` is above 1, call it that many times and take the majority.
 6. Parse the JSON answer. Invalid JSON counts as no finding.
-7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines.
+7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines, unless the rule has `report_unchanged_lines: true`.
 8. Report the findings: file, line, `id`, `name`, `severity`, `reason`.
 9. After the report, a check run (not a dry run) appends its stats records (§ 3.1 `stats`); a write error is only a warning.
 
@@ -144,7 +145,7 @@ The model's answer format:
 
 The reason comes first: the model checks the code against the rule, then sets `violation` from that check.
 
-`line` is the file line number shown before the code line; a line outside the piece counts as no line. A line-number prefix the model copies into the quote is stripped before the quote check.
+`line` is the file line number shown before the code line; a line outside the piece counts as no line, and so does a line that is not one of a short form's lines. A line-number prefix the model copies into the quote is stripped before the quote check.
 
 ## 5. Proposed, not agreed
 

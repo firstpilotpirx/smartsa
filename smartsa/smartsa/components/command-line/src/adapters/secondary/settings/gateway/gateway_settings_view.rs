@@ -84,6 +84,7 @@ fn rule_filter(rule: &RuleView) -> RuleFilter {
         votes: rule.votes,
         quote_required: rule.quote_required,
         needs_message: rule.needs_message,
+        report_unchanged_lines: rule.report_unchanged_lines,
         pair: rule.pair.clone(),
         prompt: RulePrompt {
             question: rule.prompt.question.clone(),

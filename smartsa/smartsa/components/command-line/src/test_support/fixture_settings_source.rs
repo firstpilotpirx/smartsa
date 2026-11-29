@@ -18,6 +18,8 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// rule: T90 | method | 1 | Test checks nothing | tested_code
 /// rule: T91 | method | 1 | Test checks nothing | tested_code | {dir}/../impl/{stem}.{ext}
 /// name_regex: N01 | ^Get
+/// rule_lines: N03 | 1 | 200
+/// exclude: **/Generated.java
 /// stats_dir: build/stats
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
@@ -26,7 +28,8 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// A `rule` line is one turned-on rule: id, scope, votes, name and, for a
 /// two-file rule, its pair kind and maybe the pair path patterns of its one
 /// Go language set; a `name_regex` line gives a rule's Go language set
-/// that name regex; `stats_dir` is the stats folder (else `.smartsa/stats`),
+/// that name regex; a `rule_lines` line gives a rule its own size limit
+/// (min and max lines); `exclude` lines are the exclude globs; `stats_dir` is the stats folder (else `.smartsa/stats`),
 /// and `--no-stats` turns the stats off; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
 /// unknown id or prefix in the rule options fails as the real loader does;
@@ -37,6 +40,7 @@ pub struct FixtureSettingsSource {
     base_origin: String,
     rules: Vec<String>,
     filters: Vec<RuleFilter>,
+    exclude_paths: Vec<String>,
     stats_dir: Option<String>,
     failure: Option<RunFailure>,
 }
@@ -68,6 +72,7 @@ impl FixtureSettingsSource {
         let mut error = None;
         let mut hint = String::new();
         let mut name_regexes = Vec::new();
+        let mut rule_lines = Vec::new();
         for line in text.lines() {
             let Some((key, value)) = line.split_once(": ") else {
                 continue;
@@ -86,6 +91,8 @@ impl FixtureSettingsSource {
                     }
                 }
                 "name_regex" => name_regexes.push(value),
+                "rule_lines" => rule_lines.push(value),
+                "exclude" => source.exclude_paths.push(value),
                 "stats_dir" => source.stats_dir = Some(value),
                 "error" => error = Some(value),
                 "hint" => hint = value,
@@ -94,6 +101,9 @@ impl FixtureSettingsSource {
         }
         for value in name_regexes {
             source.add_name_regex(&value);
+        }
+        for value in rule_lines {
+            source.add_rule_lines(&value);
         }
         source.failure = error.map(|text| RunFailure { text, hint });
         source
@@ -119,6 +129,20 @@ impl FixtureSettingsSource {
         }
         for set in &mut filter.language_sets {
             set.name_regex = Some(regex.trim().to_owned());
+        }
+    }
+
+    /// `N03 | 1 | 200`: the rule gets its own size limit.
+    fn add_rule_lines(&mut self, value: &str) {
+        let parts: Vec<&str> = value.split(" | ").map(str::trim).collect();
+        let [id, min, max] = parts.as_slice() else {
+            return;
+        };
+        let (Ok(min), Ok(max)) = (min.parse(), max.parse()) else {
+            return;
+        };
+        if let Some(filter) = self.filters.iter_mut().find(|filter| filter.id == *id) {
+            filter.lines = Some(LineLimit { min, max });
         }
     }
 
@@ -226,6 +250,7 @@ impl SettingsSource for FixtureSettingsSource {
             base,
             base_origin,
             filters: self.filters.clone(),
+            exclude_paths: self.exclude_paths.clone(),
             stats,
             stats_dir: self
                 .stats_dir
@@ -239,6 +264,7 @@ struct FixtureView {
     base: String,
     base_origin: String,
     filters: Vec<RuleFilter>,
+    exclude_paths: Vec<String>,
     stats: bool,
     stats_dir: String,
 }
@@ -256,7 +282,7 @@ impl SettingsView for FixtureView {
     }
 
     fn exclude_paths(&self) -> Vec<String> {
-        Vec::new()
+        self.exclude_paths.clone()
     }
 
     fn lines(&self) -> LineLimit {

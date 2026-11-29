@@ -11,6 +11,9 @@ pub struct Pair {
     pub votes: u32,
     /// What pairing found for a two-file rule; `None` for a one-piece rule.
     pub pairing: Option<Pairing>,
+    /// The rule is paired with the piece's short form, the whole piece being
+    /// over the rule's size limit.
+    pub short: bool,
 }
 
 impl Pair {

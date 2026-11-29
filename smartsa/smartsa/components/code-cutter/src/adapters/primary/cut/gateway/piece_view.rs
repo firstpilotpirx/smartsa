@@ -7,7 +7,8 @@ pub struct PieceView {
     /// `python`, `typescript`) or a config id (`toml`, `yaml`, `json`, `xml`,
     /// `gradle`, `gomod`, `dockerfile`, `sql`).
     pub language: String,
-    /// `diff`, `method`, `change`, `class` or `file`.
+    /// `diff`, `method`, `change`, `class`, `class_change`, `file` or
+    /// `package`.
     pub scope: String,
     pub name: String,
     pub text: String,
@@ -33,6 +34,20 @@ pub struct PieceView {
     pub before: Option<BeforeCodeView>,
     /// The commit messages of the piece's file; only for a change piece.
     pub message: Option<String>,
+    /// The short form of a class or class change piece; `None` for any
+    /// other piece.
+    pub short: Option<ShortFormView>,
+}
+
+/// The short form of a class: its declaration line and the first line of
+/// each direct member, each with its file line number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortFormView {
+    /// `(file line, line text)` in file order.
+    pub lines: Vec<(u32, String)>,
+    /// The same for the class before the change; only for a class change
+    /// piece.
+    pub before: Option<Vec<(u32, String)>>,
 }
 
 /// A method's code before the change.

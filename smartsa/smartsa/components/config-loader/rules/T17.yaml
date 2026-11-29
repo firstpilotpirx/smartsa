@@ -9,6 +9,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: false
+report_unchanged_lines: false
 pair: tested_code
 prompt:
   question: >

@@ -56,6 +56,10 @@ pub struct LineLimitDto {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one independent rule file field"
+)]
 pub struct RuleDto {
     pub id: String,
     pub name: String,
@@ -67,6 +71,7 @@ pub struct RuleDto {
     pub quote_required: bool,
     pub callee_signatures: bool,
     pub needs_message: bool,
+    pub report_unchanged_lines: bool,
     #[serde(deserialize_with = "nullable")]
     pub pair: Option<String>,
     pub prompt: RulePromptDto,

@@ -51,7 +51,8 @@ pub struct RuleView {
     pub name: String,
     /// The severity as the settings file writes it: `error`, `warning`, `hint`.
     pub severity: String,
-    /// The scope as the settings file writes it: `method`, `class`, `file`, `diff`, `change`.
+    /// The scope as the settings file writes it: `method`, `class`, `file`, `diff`, `change`,
+    /// `class_change`, `package`.
     pub scope: String,
     /// The rule's own size limit; `None` uses the shared one.
     pub lines: Option<LineLimitView>,
@@ -59,6 +60,8 @@ pub struct RuleView {
     pub quote_required: bool,
     /// The rule is paired only with a piece that has a commit message.
     pub needs_message: bool,
+    /// A finding on an unchanged line is kept when only changed lines are reported.
+    pub report_unchanged_lines: bool,
     /// The pair kind as the rule file writes it (`tested_code`); `None` is a one-piece rule.
     pub pair: Option<String>,
     pub prompt: RulePromptView,
@@ -120,6 +123,7 @@ impl From<&Rule> for RuleView {
             votes: rule.votes,
             quote_required: rule.quote_required,
             needs_message: rule.needs_message,
+            report_unchanged_lines: rule.report_unchanged_lines,
             pair: rule.pair.map(|kind| kind.as_str().to_owned()),
             prompt: RulePromptView::from(&rule.prompt),
             language_sets: rule

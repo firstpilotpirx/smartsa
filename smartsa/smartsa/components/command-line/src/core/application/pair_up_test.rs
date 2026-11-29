@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::{PairSources, pair_up};
 use crate::core::application::code_cutting::MockCodeCutting;
-use crate::core::application::pair_files::MockPairFiles;
+use crate::core::application::working_tree::MockWorkingTree;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::mode::Mode;
@@ -25,6 +25,7 @@ fn piece(path: &str, name: &str) -> Piece {
         facts: PieceFacts::default(),
         before: None,
         message: None,
+        short: None,
     }
 }
 
@@ -49,6 +50,7 @@ fn pair(rule_id: &str) -> Pair {
         rule_name: String::new(),
         votes: 1,
         pairing: None,
+        short: false,
     }
 }
 
@@ -60,6 +62,7 @@ fn file(path: &str, changed: Vec<u32>) -> ChangedFile {
         whole_file: false,
         before_text: None,
         message: None,
+        old_path: None,
     }
 }
 
@@ -68,7 +71,7 @@ fn run(
     files: &[ChangedFile],
     rules: &[RuleFilter],
     cutting: &MockCodeCutting,
-    pair_files: &MockPairFiles,
+    pair_files: &MockWorkingTree,
 ) -> Vec<Pair> {
     let pieces = [piece("a/a_test.go", "TestA")];
     let sources = PairSources {
@@ -84,7 +87,7 @@ fn run(
 #[test]
 fn a_one_piece_rule_is_not_paired() {
     let cutting = MockCodeCutting::new();
-    let pair_files = MockPairFiles::new();
+    let pair_files = MockWorkingTree::new();
     let paired = run(
         vec![pair("N01")],
         &[],
@@ -105,7 +108,7 @@ fn a_changed_pair_file_comes_first_and_gives_the_tested_method() {
         .expect_tested_piece()
         .withf(|_, file| file.path == "a/a.go" && file.changed_lines == [2])
         .returning(|_, _| Some(piece("a/a.go", "A")));
-    let mut pair_files = MockPairFiles::new();
+    let mut pair_files = MockWorkingTree::new();
     pair_files.expect_read().never();
     let paired = run(
         vec![pair("T17")],
@@ -135,7 +138,7 @@ fn the_first_working_tree_candidate_that_exists_has_no_changed_lines() {
         .expect_tested_piece()
         .withf(|_, file| file.path == "a/a.go" && file.changed_lines.is_empty())
         .returning(|_, _| None);
-    let mut pair_files = MockPairFiles::new();
+    let mut pair_files = MockWorkingTree::new();
     pair_files
         .expect_read()
         .returning(|_, _, path| (path == "a/a.go").then(|| "package a\n".to_owned()));
@@ -159,7 +162,7 @@ fn no_candidate_file_is_no_pair_file_and_a_piece_is_paired_once() {
         .expect_pair_candidates()
         .times(1)
         .returning(|_, _, _| vec!["a/a.go".into()]);
-    let mut pair_files = MockPairFiles::new();
+    let mut pair_files = MockWorkingTree::new();
     pair_files.expect_read().times(1).returning(|_, _, _| None);
     let paired = run(
         vec![pair("T17"), pair("T18")],

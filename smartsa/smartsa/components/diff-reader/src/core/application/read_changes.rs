@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::diff_source::DiffSource;
 use super::text_source::TextSource;
-use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::changed_file::{ChangedFile, ChangedFiles};
 use crate::core::domain::diff_failure::DiffFailure;
 use crate::core::domain::diff_mode::DiffMode;
 use crate::core::domain::exclude_paths::ExcludePaths;
@@ -17,7 +17,8 @@ const MESSAGE_GAP: &str = "\n\n";
 
 /// Use case: the changed files of a mode, excluded, deleted and binary files
 /// dropped, each with the text of the checked version, the text before the
-/// change and the commit messages that change it.
+/// change, the commit messages that change it and its path before a rename;
+/// beside them the paths of the deleted files that are not excluded.
 pub struct ReadChanges {
     git: Box<dyn DiffSource>,
     patch: Box<dyn DiffSource>,
@@ -35,7 +36,7 @@ impl ReadChanges {
         Self { git, patch, text }
     }
 
-    /// The changed files by path.
+    /// The changed files by path and the deleted paths, sorted.
     ///
     /// # Errors
     ///
@@ -46,7 +47,7 @@ impl ReadChanges {
         cwd: &Path,
         mode: &DiffMode,
         exclude_paths: &[String],
-    ) -> Result<Vec<ChangedFile>, DiffFailure> {
+    ) -> Result<ChangedFiles, DiffFailure> {
         let exclude = ExcludePaths::compile(exclude_paths)?;
         let source = if mode.needs_git() {
             &self.git
@@ -55,8 +56,11 @@ impl ReadChanges {
         };
         let diff = source.diff(cwd, mode)?;
         let ready = !mode.needs_git();
+        let (candidates, mut deleted) = candidates(diff.content.clone());
+        deleted.retain(|path| !exclude.matches(path));
+        deleted.sort();
         let mut files = Vec::new();
-        for candidate in candidates(diff.content.clone()) {
+        for candidate in candidates {
             if exclude.matches(&candidate.path) {
                 continue;
             }
@@ -78,7 +82,7 @@ impl ReadChanges {
             files.push(candidate.into_file(text, before_text, message));
         }
         files.sort_by(|a, b| a.path.cmp(&b.path));
-        Ok(files)
+        Ok(ChangedFiles { files, deleted })
     }
 
     /// The text of a diff's file at the version the mode compares against,
@@ -169,6 +173,7 @@ impl Candidate {
             Lines::Untracked => (every_line(), false),
             Lines::WholeFile => (every_line(), true),
         };
+        let old_path = self.old_path.filter(|old| *old != self.path);
         ChangedFile {
             path: self.path,
             text,
@@ -176,6 +181,7 @@ impl Candidate {
             whole_file,
             before_text,
             message,
+            old_path,
         }
     }
 }
@@ -193,23 +199,33 @@ fn listed(paths: Vec<String>, lines: fn() -> Lines) -> impl Iterator<Item = Cand
         })
 }
 
-/// The files of a source's answer that may hold text: deleted and binary
-/// files of a diff are dropped.
-fn candidates(content: DiffContent) -> Vec<Candidate> {
+/// The files of a source's answer that may hold text, and the paths of the
+/// files a diff deletes; binary files of a diff are dropped.
+fn candidates(content: DiffContent) -> (Vec<Candidate>, Vec<String>) {
     match content {
-        DiffContent::Patch { text, untracked } => UnifiedDiff::parse(&text)
-            .files
-            .into_iter()
-            .filter(|file| file.status == FileStatus::Changed)
-            .map(|file| Candidate {
-                path: file.path,
-                lines: Lines::Diff(file.lines),
-                old_path: file.old_path,
-                hunks: file.hunks,
-            })
-            .chain(listed(untracked, || Lines::Untracked))
-            .collect(),
-        DiffContent::WholeFiles(paths) => listed(paths, || Lines::WholeFile).collect(),
+        DiffContent::Patch { text, untracked } => {
+            let files = UnifiedDiff::parse(&text).files;
+            let deleted = files
+                .iter()
+                .filter(|file| file.status == FileStatus::Deleted)
+                .map(|file| file.path.clone())
+                .collect();
+            let candidates = files
+                .into_iter()
+                .filter(|file| file.status == FileStatus::Changed)
+                .map(|file| Candidate {
+                    path: file.path,
+                    lines: Lines::Diff(file.lines),
+                    old_path: file.old_path,
+                    hunks: file.hunks,
+                })
+                .chain(listed(untracked, || Lines::Untracked))
+                .collect();
+            (candidates, deleted)
+        }
+        DiffContent::WholeFiles(paths) => {
+            (listed(paths, || Lines::WholeFile).collect(), Vec::new())
+        }
     }
 }
 

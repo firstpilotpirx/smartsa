@@ -84,11 +84,13 @@ impl Repo {
 }
 
 fn read_in(cwd: &Path, mode: DiffModeSpec) -> Result<Vec<ChangedFileView>, DiffError> {
-    DiffReaderConfig::gateway().read(&DiffRequest {
-        cwd: cwd.to_path_buf(),
-        mode,
-        exclude_paths: Vec::new(),
-    })
+    DiffReaderConfig::gateway()
+        .read(&DiffRequest {
+            cwd: cwd.to_path_buf(),
+            mode,
+            exclude_paths: Vec::new(),
+        })
+        .map(|changes| changes.files)
 }
 
 fn read(repo: &Repo, mode: DiffModeSpec) -> Vec<ChangedFileView> {

@@ -94,10 +94,11 @@ impl PromptBuilder {
 
     /// The prompt for `piece` checked against `rule`, in one pass over the
     /// template: a filled value is never searched for placeholders again.
-    /// A change piece is built from the change template.
+    /// A piece with code before the change (a change or class change piece)
+    /// is built from the change template.
     #[must_use]
     pub fn build(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
-        if piece.is_change {
+        if piece.before.is_some() {
             return self.build_change(piece, rule);
         }
         fill(&self.template, piece.text.len(), find_shared, |name| {
@@ -166,6 +167,9 @@ fn change_value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> Stri
 /// number, written as [`code`] writes the code after it.
 fn before(piece: &PieceInput) -> String {
     let text = piece.before.as_deref().unwrap_or_default();
+    if let Some(map) = &piece.before_line_numbers {
+        return mapped(text, map, |_| false);
+    }
     let first = piece.before_first_line.max(1);
     let last = first.saturating_add(count(text.lines().count()).saturating_sub(1));
     numbered(text, first, last, |_| false)
@@ -230,20 +234,41 @@ fn runs(lines: &[u32]) -> String {
         .join(", ")
 }
 
-/// The piece's code, each line with its change mark and file line number.
+/// The piece's code, each line with its change mark and file line number:
+/// from the line map when the piece has one, else counted from its first line.
 fn code(piece: &PieceInput) -> String {
+    let changed = |line| piece.changed_lines.contains(&line);
+    if let Some(map) = &piece.line_numbers {
+        return mapped(&piece.text, map, changed);
+    }
     let last = piece.last_line.max(piece.first_line);
-    numbered(&piece.text, piece.first_line, last, |line| {
-        piece.changed_lines.contains(&line)
-    })
+    numbered(&piece.text, piece.first_line, last, changed)
 }
 
 /// `text` with each line prefixed by a mark (`>` when `changed`, else a
 /// space), a space, its number right-aligned to the digits of `last` and ` | `.
 fn numbered(text: &str, first: u32, last: u32, changed: impl Fn(u32) -> bool) -> String {
-    let width = last.to_string().len();
+    prefixed(text, first.., last.to_string().len(), changed)
+}
+
+/// `text` numbered as [`numbered`] numbers it, each line taking its number
+/// from `map`, right-aligned to the widest one.
+fn mapped(text: &str, map: &[u32], changed: impl Fn(u32) -> bool) -> String {
+    let width = map
+        .iter()
+        .max()
+        .map_or(1, |widest| widest.to_string().len());
+    prefixed(text, map.iter().copied(), width, changed)
+}
+
+fn prefixed(
+    text: &str,
+    numbers: impl Iterator<Item = u32>,
+    width: usize,
+    changed: impl Fn(u32) -> bool,
+) -> String {
     text.lines()
-        .zip(first..)
+        .zip(numbers)
         .map(|(line, number)| {
             let mark = if changed(number) { '>' } else { ' ' };
             format!("{mark} {number:>width$} | {line}")

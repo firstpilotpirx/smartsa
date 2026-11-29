@@ -6,7 +6,7 @@ pub struct Piece {
     /// A settings language id: `go`, `java`, `python`, `rust`, `typescript`,
     /// `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql`.
     pub language: String,
-    /// `method`, `change`, `class`, `file` or `diff`.
+    /// `method`, `change`, `class`, `class_change`, `file`, `package` or `diff`.
     pub scope: String,
     pub name: String,
     pub text: String,
@@ -14,6 +14,9 @@ pub struct Piece {
     pub last_line: u32,
     /// Whether the mode gave the piece a commit message.
     pub has_message: bool,
+    /// The line count of the piece's short form; only a class or class
+    /// change piece has one.
+    pub short_lines: Option<u32>,
 }
 
 impl Piece {

@@ -1,6 +1,8 @@
 use tree_sitter::Node;
 
-use super::grammar::{Grammar, body_header, declared_name, itself, named_unit, no_receiver};
+use super::grammar::{
+    Grammar, body_header, declared_name, field_body, itself, named_unit, no_receiver,
+};
 use crate::core::domain::code_unit::UnitKind;
 
 /// The name of the file's package declaration.
@@ -39,9 +41,11 @@ pub fn grammar() -> Grammar {
         unit,
         anchor: itself,
         package,
+        package_kind: Some("package_declaration"),
         header: body_header,
         skipped_kinds: &["marker_annotation", "annotation"],
         receiver: no_receiver,
+        members: field_body,
     }
 }
 

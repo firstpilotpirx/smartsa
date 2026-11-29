@@ -17,6 +17,7 @@ fn piece(path: &str, scope: Scope, name: &str, lines: (u32, u32)) -> Piece {
         facts: PieceFacts::default(),
         before: None,
         message: None,
+        short: None,
     }
 }
 
@@ -27,6 +28,7 @@ fn pair(piece: usize, rule: &str, votes: u32) -> Pair {
         rule_name: format!("rule {rule}"),
         votes,
         pairing: None,
+        short: false,
     }
 }
 
@@ -125,6 +127,7 @@ fn the_pair_line_keeps_the_rule_name() {
             rule_id: "N01".into(),
             rule_name: "rule N01".into(),
             pairing: None,
+            short: false,
         }]
     );
 }
@@ -230,4 +233,41 @@ fn nothing_changed_counts_zero() {
     let listing = DryRunListing::new("uncommitted changes".into(), &[], &[]);
     assert_eq!(listing.files, []);
     assert_eq!(listing.counts, ListingCounts::default());
+}
+
+#[test]
+fn a_package_piece_is_listed_under_its_folder_path_before_its_files() {
+    let pieces = [
+        piece("src/billing/Invoice.java", Scope::Method, "total", (5, 9)),
+        piece("src/billing/", Scope::Package, "billing", (1, 3)),
+    ];
+    let listing = DryRunListing::new("x".into(), &pieces, &[pair(0, "M01", 1), pair(1, "N04", 1)]);
+    let paths: Vec<&str> = listing.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["src/billing/", "src/billing/Invoice.java"]);
+}
+
+#[test]
+fn a_folder_path_is_not_counted_as_a_file() {
+    let pieces = [
+        piece("src/billing/Invoice.java", Scope::Method, "total", (5, 9)),
+        piece("src/billing/", Scope::Package, "billing", (1, 3)),
+    ];
+    let listing = DryRunListing::new("x".into(), &pieces, &[pair(1, "N04", 1)]);
+    assert_eq!(listing.counts.pieces, 2);
+    assert_eq!(
+        listing.counts.files, 1,
+        "the folder of a package piece is no file"
+    );
+}
+
+#[test]
+fn a_short_form_pair_is_listed_as_short() {
+    let pieces = [piece("src/Ledger.java", Scope::Class, "Ledger", (1, 300))];
+    let short = Pair {
+        short: true,
+        ..pair(0, "N03", 1)
+    };
+    let listing = DryRunListing::new("x".into(), &pieces, &[short, pair(0, "C01", 1)]);
+    let flags: Vec<bool> = listing.files[0].pairs.iter().map(|p| p.short).collect();
+    assert_eq!(flags, [true, false]);
 }

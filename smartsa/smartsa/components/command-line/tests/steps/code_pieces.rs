@@ -47,8 +47,188 @@ fn one_go_method(world: &mut CliWorld) {
             "piece: {path} | go | diff | {name} | 15 | 15\n\
              piece: {path} | go | method | {name} | 12 | 30\n\
              piece: {path} | go | class | Invoice | 5 | 35\n\
-             piece: {path} | go | file | invoice.go | 1 | 40\n"
+             piece: {path} | go | file | invoice.go | 1 | 40\n\
+             folder: src/billing | billing | invoice.go\n"
         ),
+    );
+}
+
+/// The Java folder of the package, class change and short form scenarios.
+const JAVA_FOLDER: &str = "src/main/java/com/acme/billing";
+/// Its package name.
+const JAVA_PACKAGE: &str = "com.acme.billing";
+/// The rules of the Java scenarios: id and name.
+const PACKAGE_RULE: (&str, &str) = ("N04", "Package name says what it holds");
+const CLASS_CHANGE_RULE: (&str, &str) = ("C05", "Class change keeps its name true");
+const CHANGE_RULE: (&str, &str) = ("V01", "Change keeps the method's promise");
+const CLASS_RULE: (&str, &str) = ("N03", "Class name says what it does");
+
+#[given("a git repository whose settings exclude the files named Generated.java")]
+fn excludes_generated(world: &mut CliWorld) {
+    add_lines(world, "exclude: **/Generated.java\n");
+}
+
+#[given(
+    "a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java"
+)]
+fn invoice_and_generated(world: &mut CliWorld) {
+    add_lines(
+        world,
+        &format!(
+            "piece: {JAVA_FOLDER}/Invoice.java | java | method | total | 12 | 20\n\
+             folder: {JAVA_FOLDER} | {JAVA_PACKAGE} | Generated.java, Invoice.java\n"
+        ),
+    );
+}
+
+#[given("a git repository whose last commit changes one line inside a method of a Java class")]
+fn java_class_change(world: &mut CliWorld) {
+    let path = format!("{JAVA_FOLDER}/Invoice.java");
+    add_lines(
+        world,
+        &format!(
+            "piece: {path} | java | diff | total | 15 | 15\n\
+             piece: {path} | java | method | total | 12 | 20\n\
+             piece: {path} | java | change | total | 12 | 20\n\
+             piece: {path} | java | class | Invoice | 3 | 40\n\
+             piece: {path} | java | class_change | Invoice | 3 | 40\n\
+             piece: {path} | java | file | Invoice.java | 1 | 41\n\
+             folder: {JAVA_FOLDER} | {JAVA_PACKAGE} | Invoice.java\n"
+        ),
+    );
+}
+
+#[given(
+    "a git repository whose last commit changes a method of a Java class of 300 lines with 12 members"
+)]
+fn large_java_class(world: &mut CliWorld) {
+    let path = format!("{JAVA_FOLDER}/Ledger.java");
+    add_lines(
+        world,
+        &format!(
+            "piece: {path} | java | method | post | 40 | 60\n\
+             piece: {path} | java | class | Ledger | 1 | 300\n\
+             short: {path} | Ledger | 13\n\
+             folder: {JAVA_FOLDER} | {JAVA_PACKAGE} | Ledger.java\n"
+        ),
+    );
+}
+
+#[given("a class rule for Java with a size limit of 1 to 200 lines")]
+fn class_rule_with_limit(world: &mut CliWorld) {
+    let (id, name) = CLASS_RULE;
+    world.rules = vec![id.into()];
+    add_lines(
+        world,
+        &format!("rule: {id} | class | 1 | {name}\nrule_lines: {id} | 1 | 200\n"),
+    );
+}
+
+#[when(
+    regex = r"^the user asks for a dry run of the last commit with (a package rule for Java|a class change rule and a change rule for Java)$"
+)]
+fn dry_run_with_java_rules(world: &mut CliWorld, rules: String) {
+    let chosen = if rules == "a package rule for Java" {
+        vec![(PACKAGE_RULE, "package")]
+    } else {
+        vec![(CLASS_CHANGE_RULE, "class_change"), (CHANGE_RULE, "change")]
+    };
+    for ((id, name), scope) in chosen {
+        world.rules.push(id.into());
+        add_lines(world, &format!("rule: {id} | {scope} | 1 | {name}\n"));
+    }
+    world.run(&["--dry-run", "--last-commit"]);
+}
+
+/// The pair lines right under the line `path`, up to the next path line,
+/// each as its first four words (range, scope, name, rule id) joined by one
+/// space.
+fn pair_heads(output: &str, path: &str) -> Vec<String> {
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == path)
+        .unwrap_or_else(|| panic!("no line {path:?} in:\n{output}"));
+    lines[at + 1..]
+        .iter()
+        .take_while(|line| line.starts_with(' '))
+        .map(|line| {
+            line.split_whitespace()
+                .take(4)
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect()
+}
+
+/// The pair heads under `path` with the rule `id`.
+fn heads_with(output: &str, path: &str, id: &str) -> Vec<String> {
+    pair_heads(output, path)
+        .into_iter()
+        .filter(|head| head.ends_with(&format!(" {id}")))
+        .collect()
+}
+
+#[then("the package piece lists Invoice.java and not Generated.java")]
+fn package_lists_invoice_only(world: &mut CliWorld) {
+    // The fake package piece has one line per file it lists, so a piece of
+    // Invoice.java alone is one line long.
+    let output = plain(&world.stdout);
+    let (id, _) = PACKAGE_RULE;
+    assert_eq!(
+        pair_heads(&output, &format!("{JAVA_FOLDER}/")),
+        [format!("1 package {JAVA_PACKAGE} {id}")],
+        "{output}"
+    );
+}
+
+#[then("the output lists a class change piece of the class with the class change rule")]
+fn lists_class_change(world: &mut CliWorld) {
+    let output = plain(&world.stdout);
+    let (id, _) = CLASS_CHANGE_RULE;
+    assert_eq!(
+        heads_with(&output, &format!("{JAVA_FOLDER}/Invoice.java"), id),
+        [format!("3-40 class_change Invoice {id}")],
+        "{output}"
+    );
+}
+
+#[then("the output lists a change piece of the method only with the change rule")]
+fn lists_change_only(world: &mut CliWorld) {
+    let output = plain(&world.stdout);
+    let (id, _) = CHANGE_RULE;
+    assert_eq!(
+        heads_with(&output, &format!("{JAVA_FOLDER}/Invoice.java"), id),
+        [format!("12-20 change total {id}")],
+        "{output}"
+    );
+}
+
+#[then("the output pairs the class with the rule, marked as a short form")]
+fn pairs_short_form(world: &mut CliWorld) {
+    let output = plain(&world.stdout);
+    let (id, name) = CLASS_RULE;
+    let path = format!("{JAVA_FOLDER}/Ledger.java");
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == path)
+        .unwrap_or_else(|| panic!("no line {path:?} in:\n{output}"));
+    let line = lines
+        .get(at + 1..)
+        .unwrap_or_default()
+        .iter()
+        .find(|line| line.contains(id))
+        .unwrap_or_else(|| panic!("no pair with {id} in:\n{output}"));
+    let words: Vec<&str> = line.split_whitespace().collect();
+    assert_eq!(
+        words.get(..4),
+        Some(&["1-300", "class", "Ledger", id][..]),
+        "{output}"
+    );
+    assert!(
+        line.ends_with(&format!("{name}  (short form)")),
+        "{line:?} has no short-form mark:\n{output}"
     );
 }
 

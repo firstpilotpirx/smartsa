@@ -15,19 +15,17 @@ Interface: none.
 
 ## Capabilities
 
-### Modified Capabilities
-
-- `start-rules`: L01 and C01 report no near miss with the real model (manual check only; the E2E scenarios stay as they are).
+None. The `start-rules` requirement already says a near miss is never reported; this change only makes the real model meet it for L01 and C01. The stub-based E2E scenarios cannot see prompt quality, so the change has no delta spec (`skip_specs: true`) and the manual run is the proof.
 
 ## Impact
 
 - `docs/smartsa.example.yaml` (rules L01 and C01).
 - `openspec/changes/start-rules-near-miss-precision/manual-run.md` (new).
 
-## Open points
+## Decided points
 
-- Whether the spec needs a changed requirement at all, since the stub-based E2E tests cannot see the prompt quality; proposed: no spec change, `skip_specs: true`, and the manual run as the proof.
-- Whether to also tune the other rules with false reports in the same run (27 "other" findings on planted pieces); proposed: no, only L01 and C01.
+- No spec change: `skip_specs: true`, the manual run is the proof.
+- Only L01 and C01 are tuned; the other rules' false reports stay out of scope.
 
 ## Release
 

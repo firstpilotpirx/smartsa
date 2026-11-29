@@ -8,6 +8,7 @@ lines: null
 votes: 3
 quote_required: true
 callee_signatures: false
+needs_message: false
 prompt:
   question: >
     The method changes or deletes a resource by an identifier that comes

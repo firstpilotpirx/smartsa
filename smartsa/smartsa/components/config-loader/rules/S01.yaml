@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
 prompt:
   question: >
     Does any sensitive data get written to a log? Judge by the meaning

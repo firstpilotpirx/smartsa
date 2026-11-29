@@ -19,6 +19,8 @@ pub struct Rule {
     pub votes: u32,
     pub quote_required: bool,
     pub callee_signatures: bool,
+    /// The rule is paired only with a piece that has a commit message.
+    pub needs_message: bool,
     pub prompt: RulePrompt,
     pub language_sets: Vec<LanguageSet>,
 }

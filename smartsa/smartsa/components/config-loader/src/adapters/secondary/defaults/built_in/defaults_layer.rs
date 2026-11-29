@@ -7,7 +7,8 @@ use crate::core::domain::origin::Origin;
 use crate::core::domain::value::Value;
 
 /// The built-in default of every settings key but `model`, in the example
-/// file's key order, then the built-in prompt template.
+/// file's key order, then the built-in prompt template and change prompt
+/// template.
 #[derive(Debug, Default)]
 pub struct DefaultsLayer;
 
@@ -35,6 +36,10 @@ const MODEL: &str = "model";
 const PROMPT_TEMPLATE: &str = "prompt_template";
 /// The prompt template built into the binary.
 const BUILT_IN_TEMPLATE: &str = include_str!("../../../../../rules/prompt_template.txt");
+const CHANGE_PROMPT_TEMPLATE: &str = "change_prompt_template";
+/// The change prompt template built into the binary.
+const BUILT_IN_CHANGE_TEMPLATE: &str =
+    include_str!("../../../../../rules/change_prompt_template.txt");
 
 impl ConfigLayer for DefaultsLayer {
     fn entries(&self, _request: &LoadRequest, _below: &[Entry]) -> Result<Vec<Entry>, ConfigError> {
@@ -52,6 +57,11 @@ impl ConfigLayer for DefaultsLayer {
         entries.push(Entry {
             key: KeyPath::root().key(PROMPT_TEMPLATE),
             value: Value::Str(BUILT_IN_TEMPLATE.to_owned()),
+            origin: Origin::Default,
+        });
+        entries.push(Entry {
+            key: KeyPath::root().key(CHANGE_PROMPT_TEMPLATE),
+            value: Value::Str(BUILT_IN_CHANGE_TEMPLATE.to_owned()),
             origin: Origin::Default,
         });
         Ok(entries)

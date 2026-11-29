@@ -47,6 +47,7 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
             "settings.rule_paths",
             "settings.rules",
             "prompt_template",
+            "change_prompt_template",
         ]
     );
 }
@@ -54,8 +55,18 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
 #[test]
 fn the_prompt_template_is_the_built_in_text() {
     let all = leaves().unwrap();
-    let (_, template, _) = all.last().unwrap();
+    let (_, template, _) = &all[all.len() - 2];
     assert_eq!(*template, s(include_str!("../rules/prompt_template.txt")));
+}
+
+#[test]
+fn the_change_prompt_template_is_the_built_in_text() {
+    let all = leaves().unwrap();
+    let (_, template, _) = all.last().unwrap();
+    assert_eq!(
+        *template,
+        s(include_str!("../rules/change_prompt_template.txt"))
+    );
 }
 
 #[test]
@@ -72,7 +83,7 @@ fn a_settings_path_is_a_key_or_a_map_of_keys() {
 #[test]
 fn the_values_are_those_of_the_design() {
     let mut values: Vec<Value> = leaves().unwrap().into_iter().map(|(_, v, _)| v).collect();
-    values.pop();
+    values.truncate(values.len() - 2);
     assert_eq!(
         values,
         [

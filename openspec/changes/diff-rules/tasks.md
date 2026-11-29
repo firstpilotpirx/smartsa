@@ -3,11 +3,11 @@
 Files: `smartsa/smartsa/components/config-loader/`, every rule fixture (`components/*/tests/fixtures/rules/`, `smartsa/e2e/tests/fixtures/rules/`, rule bodies in test steps)
 Needs: none
 
-- [ ] 1.1 Red: component scenario "A rule file with no needs-message field fails" in `config-loader/tests/features/component/settings.feature`; run it and see it fail
-- [ ] 1.2 Green: add the required field `needs_message` to the rule DTO, `Rule`, the rule view and `print`; add `needs_message: false` to the thirteen built-in rule files (code and config) and every rule fixture; the scenario passes
-- [ ] 1.3 Red: component scenario "The settings file replaces the change prompt template"; run it and see it fail
-- [ ] 1.4 Green: top-level key `change_prompt_template` with the built-in default `rules/change_prompt_template.txt` (the mock's layout), in the defaults layer, `Config`, the merged view and `print`; the scenario passes
-- [ ] 1.5 Commit the group (`kit ship`)
+- [x] 1.1 Red: component scenario "A rule file with no needs-message field fails" in `config-loader/tests/features/component/settings.feature`; run it and see it fail
+- [x] 1.2 Green: add the required field `needs_message` to the rule DTO, `Rule`, the rule view and `print`; add `needs_message: false` to the thirteen built-in rule files (code and config) and every rule fixture; the scenario passes
+- [x] 1.3 Red: component scenario "The settings file replaces the change prompt template"; run it and see it fail
+- [x] 1.4 Green: top-level key `change_prompt_template` with the built-in default `rules/change_prompt_template.txt` (the mock's layout), in the defaults layer, `Config`, the merged view and `print`; the scenario passes
+- [x] 1.5 Commit the group (`kit ship`)
 
 ## 2. Old text and commit messages in the diff reader
 

@@ -182,6 +182,14 @@ fn rule_file_language_in_two_sets(world: &mut SettingsWorld, id: String, languag
     );
 }
 
+#[given(
+    expr = "a rule file of the rule {word} written for an earlier version, with no needs-message field"
+)]
+fn rule_file_without_needs_message(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file("rules/P01.yaml", &rule_with_line("needs_message: ", None));
+}
+
 #[given(expr = "a rule file named for the rule {word} that holds the id {word}")]
 fn rule_file_with_other_id(world: &mut SettingsWorld, name: String, id: String) {
     world.add_rule_file(&format!("rules/{name}.yaml"), &rule_text(&id));
@@ -345,6 +353,14 @@ fn file_with_template(world: &mut SettingsWorld) {
     world.valid_file();
     world.append_file(
         "prompt_template: |\n  RULE: {name}\n  {question}\n  CODE ({language}):\n  {code}\n",
+    );
+}
+
+#[given("a settings file with its own change prompt template and no prompt template")]
+fn file_with_change_template(world: &mut SettingsWorld) {
+    world.valid_file();
+    world.append_file(
+        "change_prompt_template: |\n  RULE: {name}\n  MESSAGE: {message}\n  BEFORE:\n  {before}\n  AFTER:\n  {after}\n",
     );
 }
 
@@ -647,6 +663,20 @@ fn each_value_its_layer(world: &mut SettingsWorld) {
 fn template_from(world: &mut SettingsWorld, layer: String) {
     let (_, origin) = world.shown("prompt_template");
     assert_layer(world, &origin, &layer);
+}
+
+#[then(expr = "the output shows the change prompt template from {}")]
+fn change_template_from(world: &mut SettingsWorld, layer: String) {
+    let (_, origin) = world.shown("change_prompt_template");
+    assert_layer(world, &origin, &layer);
+}
+
+#[then("the error output names the needs-message field as missing and the rule file")]
+fn names_missing_needs_message(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains("needs_message"), "{text:?}");
+    assert!(text.contains("missing"), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
 }
 
 #[then("the run fails with exit code 2")]

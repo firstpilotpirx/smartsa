@@ -54,6 +54,8 @@ fn file(path: &str, changed_lines: Vec<u32>) -> ChangedFile {
         text: TEXT.into(),
         changed_lines,
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 
@@ -157,13 +159,19 @@ fn a_typescript_place_leaves_out_the_package() {
     assert_eq!(piece.place, "Order.total");
 }
 
-#[test]
-fn a_diff_piece_takes_its_methods_facts() {
-    let pieces = cut_in_package(
+/// The pieces of `src/Order.java` in `com.acme`, line 4 changed inside the
+/// method `int total()` of the class `Order`.
+fn cut_signed_order() -> Vec<Piece> {
+    cut_in_package(
         vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
         "com.acme",
         &[file("src/Order.java", vec![4])],
-    );
+    )
+}
+
+#[test]
+fn a_diff_piece_takes_its_methods_facts() {
+    let pieces = cut_signed_order();
     assert_eq!(
         facts(only(&pieces, Scope::Diff)),
         (
@@ -200,11 +208,7 @@ fn a_diff_piece_outside_any_unit_has_only_the_package() {
 
 #[test]
 fn a_file_piece_has_no_class_or_function() {
-    let pieces = cut_in_package(
-        vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
-        "com.acme",
-        &[file("src/Order.java", vec![4])],
-    );
+    let pieces = cut_signed_order();
     let whole = only(&pieces, Scope::File);
     assert_eq!(whole.path, "src/Order.java");
     assert_eq!(facts(whole), ("com.acme", "", "", "", "com.acme"));
@@ -356,20 +360,165 @@ fn a_whole_file_cuts_every_method_and_makes_no_diff_piece() {
     assert_eq!(spans(&pieces, Scope::File), [span("shop.rs", 1, 10)]);
 }
 
+/// The first line and scope of each piece, in order.
+fn order(pieces: &[Piece]) -> Vec<(u32, Scope)> {
+    pieces.iter().map(|p| (p.first_line, p.scope)).collect()
+}
+
+/// A class `Shop` of lines 1..=5 with a method `total` of lines 2..=4.
+fn shop() -> Vec<CodeUnit> {
+    vec![class("Shop", 1, 5), method("total", 2, 4)]
+}
+
 #[test]
 fn pieces_come_by_first_line_then_scope() {
-    let pieces = cut_with(
-        vec![class("Shop", 1, 5), method("total", 2, 4)],
-        &[file("src/Shop.java", vec![2])],
-    );
-    let order: Vec<(u32, Scope)> = pieces.iter().map(|p| (p.first_line, p.scope)).collect();
+    let pieces = cut_with(shop(), &[file("src/Shop.java", vec![2])]);
     assert_eq!(
-        order,
+        order(&pieces),
         [
             (1, Scope::Class),
             (1, Scope::File),
             (2, Scope::Diff),
             (2, Scope::Method),
+        ]
+    );
+}
+
+const BEFORE: &str = "b1\nb2\nb3\nb4\nb5\nb6\nb7\nb8\nb9\n";
+
+/// A file with the old text `BEFORE` and the message `message`.
+fn changed_since(path: &str, changed_lines: Vec<u32>, message: Option<&str>) -> ChangedFile {
+    ChangedFile {
+        before_text: Some(BEFORE.into()),
+        message: message.map(str::to_owned),
+        ..file(path, changed_lines)
+    }
+}
+
+/// Cuts with a parser that gives `before` for the text `BEFORE` and `after`
+/// for any other text.
+fn cut_changed(after: Vec<CodeUnit>, before: Vec<CodeUnit>, files: &[ChangedFile]) -> Vec<Piece> {
+    let mut parser = MockParser::new();
+    parser.expect_units().returning(move |_, text| {
+        if text == BEFORE {
+            before.clone()
+        } else {
+            after.clone()
+        }
+    });
+    parser.expect_package().returning(|_, _| String::new());
+    CutPieces::new(Box::new(parser)).cut(files)
+}
+
+fn changes(pieces: &[Piece]) -> Vec<&Piece> {
+    pieces.iter().filter(|p| p.scope == Scope::Change).collect()
+}
+
+#[test]
+fn a_changed_method_with_an_old_version_is_a_change_piece() {
+    let pieces = cut_changed(
+        vec![signed("total", 2, 4, "int total()")],
+        vec![signed("total", 1, 3, "int total()")],
+        &[changed_since("src/Shop.java", vec![3], Some("Fix total"))],
+    );
+    let method = only(&pieces, Scope::Method);
+    let change = only(&pieces, Scope::Change);
+    assert_eq!(
+        (change.name.as_str(), change.first_line, change.last_line),
+        ("total", 2, 4)
+    );
+    assert_eq!(change.text, method.text);
+    assert_eq!(change.changed_lines, [3]);
+    assert_eq!(facts(change), facts(method));
+    let before = change.before.as_ref().expect("the code before");
+    assert_eq!((before.text.as_str(), before.first_line), ("b1\nb2\nb3", 1));
+    assert_eq!(change.message.as_deref(), Some("Fix total"));
+    assert_eq!(method.before, None);
+}
+
+#[test]
+fn methods_of_one_name_are_matched_in_file_order() {
+    let pieces = cut_changed(
+        vec![method("save", 1, 3), method("save", 5, 7)],
+        vec![method("save", 2, 4), method("save", 6, 8)],
+        &[changed_since("src/Repo.java", vec![6], None)],
+    );
+    let found = changes(&pieces);
+    assert_eq!(found.len(), 1, "{pieces:?}");
+    assert_eq!(found[0].first_line, 5);
+    let before = found[0].before.as_ref().expect("the code before");
+    assert_eq!((before.text.as_str(), before.first_line), ("b6\nb7\nb8", 6));
+}
+
+#[test]
+fn an_added_overload_has_no_change_piece() {
+    let pieces = cut_changed(
+        vec![method("save", 1, 3), method("save", 5, 7)],
+        vec![method("save", 1, 3)],
+        &[changed_since("src/Repo.java", vec![6], None)],
+    );
+    assert!(changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_new_method_has_no_change_piece() {
+    let pieces = cut_changed(
+        vec![method("total", 1, 3), method("refund", 5, 7)],
+        vec![method("total", 1, 3)],
+        &[changed_since("cmd/shop.go", vec![6], None)],
+    );
+    assert!(changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_nested_old_method_is_not_matched() {
+    let pieces = cut_changed(
+        vec![method("inner", 1, 3)],
+        vec![method("outer", 1, 5), method("inner", 2, 3)],
+        &[changed_since("app/shop.py", vec![2], None)],
+    );
+    assert!(changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_file_with_no_old_text_has_no_change_piece() {
+    let pieces = cut_changed(
+        vec![method("total", 1, 3)],
+        vec![method("total", 1, 3)],
+        &[file("src/shop.rs", vec![2])],
+    );
+    assert!(changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_whole_file_has_no_change_piece() {
+    let whole = ChangedFile {
+        whole_file: true,
+        ..changed_since("src/shop.rs", Vec::new(), None)
+    };
+    let pieces = cut_changed(
+        vec![method("total", 1, 3)],
+        vec![method("total", 1, 3)],
+        &[whole],
+    );
+    assert!(changes(&pieces).is_empty(), "{pieces:?}");
+}
+
+#[test]
+fn a_change_piece_comes_right_after_its_method_piece() {
+    let pieces = cut_changed(
+        shop(),
+        vec![method("total", 2, 4)],
+        &[changed_since("src/Shop.java", vec![2], None)],
+    );
+    assert_eq!(
+        order(&pieces),
+        [
+            (1, Scope::Class),
+            (1, Scope::File),
+            (2, Scope::Diff),
+            (2, Scope::Method),
+            (2, Scope::Change),
         ]
     );
 }

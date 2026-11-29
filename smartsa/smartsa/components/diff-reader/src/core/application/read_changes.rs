@@ -6,13 +6,18 @@ use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::diff_failure::DiffFailure;
 use crate::core::domain::diff_mode::DiffMode;
 use crate::core::domain::exclude_paths::ExcludePaths;
-use crate::core::domain::file_diff::FileStatus;
+use crate::core::domain::file_diff::{FileStatus, Hunk};
 use crate::core::domain::file_text;
-use crate::core::domain::source_diff::DiffContent;
+use crate::core::domain::old_text;
+use crate::core::domain::source_diff::{DiffContent, SourceDiff};
 use crate::core::domain::unified_diff::UnifiedDiff;
 
+/// Between two commit messages of a file.
+const MESSAGE_GAP: &str = "\n\n";
+
 /// Use case: the changed files of a mode, excluded, deleted and binary files
-/// dropped, each with the text of the checked version.
+/// dropped, each with the text of the checked version, the text before the
+/// change and the commit messages that change it.
 pub struct ReadChanges {
     git: Box<dyn DiffSource>,
     patch: Box<dyn DiffSource>,
@@ -49,8 +54,9 @@ impl ReadChanges {
             &self.patch
         };
         let diff = source.diff(cwd, mode)?;
+        let ready = !mode.needs_git();
         let mut files = Vec::new();
-        for candidate in candidates(diff.content) {
+        for candidate in candidates(diff.content.clone()) {
             if exclude.matches(&candidate.path) {
                 continue;
             }
@@ -63,11 +69,55 @@ impl ReadChanges {
             let Some(text) = file_text::decode(bytes) else {
                 continue;
             };
-            files.push(candidate.into_file(text));
+            let before_text = if ready {
+                candidate.rebuilt(&text)
+            } else {
+                self.before_text(&diff, &candidate)?
+            };
+            let message = message(source.as_ref(), &diff, &candidate)?;
+            files.push(candidate.into_file(text, before_text, message));
         }
         files.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(files)
     }
+
+    /// The text of a diff's file at the version the mode compares against,
+    /// read at its old path; `None` for a new or untracked file.
+    fn before_text(
+        &self,
+        diff: &SourceDiff,
+        candidate: &Candidate,
+    ) -> Result<Option<String>, DiffFailure> {
+        let (Some(revision), Some(old_path)) = (&diff.before, &candidate.old_path) else {
+            return Ok(None);
+        };
+        Ok(self
+            .text
+            .text(revision, old_path)?
+            .and_then(file_text::decode))
+    }
+}
+
+/// The messages of the mode's commits that change a diff's file, oldest
+/// first, with a blank line between them.
+fn message(
+    source: &dyn DiffSource,
+    diff: &SourceDiff,
+    candidate: &Candidate,
+) -> Result<Option<String>, DiffFailure> {
+    let Some(commits) = &diff.commits else {
+        return Ok(None);
+    };
+    if !candidate.must_exist() {
+        return Ok(None);
+    }
+    let messages: Vec<String> = source
+        .messages(commits, &candidate.path)?
+        .iter()
+        .map(|message| message.trim().to_owned())
+        .filter(|message| !message.is_empty())
+        .collect();
+    Ok((!messages.is_empty()).then(|| messages.join(MESSAGE_GAP)))
 }
 
 /// Which lines of a candidate count as changed.
@@ -80,10 +130,13 @@ enum Lines {
     WholeFile,
 }
 
-/// A file the source names, before its text is read.
+/// A file the source names, before its text is read: for a diff's file,
+/// also its old path and hunks.
 struct Candidate {
     path: String,
     lines: Lines,
+    old_path: Option<String>,
+    hunks: Vec<Hunk>,
 }
 
 impl Candidate {
@@ -92,7 +145,21 @@ impl Candidate {
         matches!(self.lines, Lines::Diff(_))
     }
 
-    fn into_file(self, text: String) -> ChangedFile {
+    /// The text before a ready diff, rebuilt from the checked text; `None`
+    /// for a new file or a file the diff does not name.
+    fn rebuilt(&self, text: &str) -> Option<String> {
+        self.old_path
+            .as_ref()
+            .filter(|_| self.must_exist())
+            .map(|_| old_text::rebuild(text, &self.hunks))
+    }
+
+    fn into_file(
+        self,
+        text: String,
+        before_text: Option<String>,
+        message: Option<String>,
+    ) -> ChangedFile {
         let every_line = || {
             let count = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
             (1..=count).collect()
@@ -107,6 +174,8 @@ impl Candidate {
             text,
             changed_lines,
             whole_file,
+            before_text,
+            message,
         }
     }
 }
@@ -119,6 +188,8 @@ fn listed(paths: Vec<String>, lines: fn() -> Lines) -> impl Iterator<Item = Cand
         .map(move |path| Candidate {
             path,
             lines: lines(),
+            old_path: None,
+            hunks: Vec::new(),
         })
 }
 
@@ -133,6 +204,8 @@ fn candidates(content: DiffContent) -> Vec<Candidate> {
             .map(|file| Candidate {
                 path: file.path,
                 lines: Lines::Diff(file.lines),
+                old_path: file.old_path,
+                hunks: file.hunks,
             })
             .chain(listed(untracked, || Lines::Untracked))
             .collect(),

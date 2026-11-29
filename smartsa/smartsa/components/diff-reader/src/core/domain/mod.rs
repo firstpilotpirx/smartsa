@@ -1,10 +1,12 @@
 pub mod changed_file;
+pub mod commit_range;
 pub mod diff_failure;
 pub mod diff_mode;
 pub mod exclude_paths;
 pub mod file_diff;
 pub mod file_text;
 pub mod line_range;
+pub mod old_text;
 pub mod revision;
 pub mod source_diff;
 pub mod unified_diff;

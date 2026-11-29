@@ -213,6 +213,8 @@ fn changed_file() -> ChangedFile {
         text: "package a\n".into(),
         changed_lines: vec![4],
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 
@@ -227,6 +229,49 @@ fn method_piece() -> Piece {
         last_line: 9,
         changed_lines: vec![4],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
+    }
+}
+
+/// A check whose settings have the base `main` from `default`.
+fn main_check(ports: RunPorts) -> RunCheck {
+    RunCheck::new(Arc::new(source_with("main", "default")), ports)
+}
+
+/// Changed code that reads [`changed_file`] and cuts it into [`method_piece`].
+fn one_method_code() -> (MockChangedCode, MockCodeCutting) {
+    let mut changed = MockChangedCode::new();
+    changed
+        .expect_read()
+        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    (changed, cutting)
+}
+
+/// A cut that gives no piece and a selection that pairs nothing.
+fn cut_and_select_nothing() -> (MockCodeCutting, MockRuleSelection) {
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| Vec::new());
+    let mut selection = MockRuleSelection::new();
+    selection.expect_select().returning(|_, _| Ok(Vec::new()));
+    (cutting, selection)
+}
+
+/// Runs a dry run and checks it fails with [`failure`] of `text`, listing nothing.
+fn assert_dry_run_fails(check: &RunCheck, text: &str) {
+    let outcome = check.run(&dry_run());
+
+    assert_eq!(outcome.exit, ExitCode::Failed);
+    assert_eq!(outcome.listing, None);
+    assert_eq!(outcome.failure, Some(failure(text)));
+}
+
+fn chosen(mode: Mode, flag: &str) -> ChosenMode {
+    ChosenMode {
+        mode,
+        flag: flag.into(),
     }
 }
 
@@ -258,10 +303,7 @@ fn no_mode_prints_the_branch_against_the_base_with_its_origin() {
 fn a_mode_option_prints_its_text_from_the_option() {
     let check = RunCheck::new(Arc::new(source_with("main", "default")), idle_ports());
     let command = RunCommand {
-        mode: Some(ChosenMode {
-            mode: Mode::Stdin,
-            flag: "--diff-file".into(),
-        }),
+        mode: Some(chosen(Mode::Stdin, "--diff-file")),
         ..print_config()
     };
 
@@ -278,12 +320,7 @@ fn a_mode_option_prints_its_text_from_the_option() {
 
 /// Changed code with one Go method and the one pair of it with rule N01.
 fn one_pair_ports(checking: Arc<FakeChecking>, reporting: Arc<FakeReporting>) -> RunPorts {
-    let mut changed = MockChangedCode::new();
-    changed
-        .expect_read()
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    let (changed, cutting) = one_method_code();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().returning(|_, _| {
         Ok(vec![Pair {
@@ -382,10 +419,7 @@ fn a_run_sends_the_key_from_the_named_environment_variable() {
 fn a_run_with_no_pair_asks_nothing_and_reports_no_findings() {
     let mut changed = MockChangedCode::new();
     changed.expect_read().returning(|_, _, _, _| Ok(Vec::new()));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| Vec::new());
-    let mut selection = MockRuleSelection::new();
-    selection.expect_select().returning(|_, _| Ok(Vec::new()));
+    let (cutting, selection) = cut_and_select_nothing();
     let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));
     let reporting = Arc::new(FakeReporting::default());
     let check = RunCheck::new(
@@ -519,15 +553,9 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
                 votes: 3,
             }])
         });
-    let check = RunCheck::new(
-        Arc::new(source_with("main", "default")),
-        ports(changed, cutting, selection),
-    );
+    let check = main_check(ports(changed, cutting, selection));
     let command = RunCommand {
-        mode: Some(ChosenMode {
-            mode: Mode::LastCommit,
-            flag: "--last-commit".into(),
-        }),
+        mode: Some(chosen(Mode::LastCommit, "--last-commit")),
         ..dry_run()
     };
 
@@ -558,10 +586,7 @@ fn a_dry_run_with_no_mode_checks_the_branch_against_the_base() {
         })
         .times(1)
         .returning(|_, _, _, _| Ok(Vec::new()));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| Vec::new());
-    let mut selection = MockRuleSelection::new();
-    selection.expect_select().returning(|_, _| Ok(Vec::new()));
+    let (cutting, selection) = cut_and_select_nothing();
     let check = RunCheck::new(
         Arc::new(source_with("develop", "smartsa.yaml")),
         ports(changed, cutting, selection),
@@ -584,19 +609,10 @@ fn a_dry_run_passes_the_stdin_text_to_the_changed_code() {
         .withf(|_, mode, stdin, _| *mode == Mode::Stdin && stdin == "--- a/x\n")
         .times(1)
         .returning(|_, _, _, _| Ok(Vec::new()));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| Vec::new());
-    let mut selection = MockRuleSelection::new();
-    selection.expect_select().returning(|_, _| Ok(Vec::new()));
-    let check = RunCheck::new(
-        Arc::new(source_with("main", "default")),
-        ports(changed, cutting, selection),
-    );
+    let (cutting, selection) = cut_and_select_nothing();
+    let check = main_check(ports(changed, cutting, selection));
     let command = RunCommand {
-        mode: Some(ChosenMode {
-            mode: Mode::Stdin,
-            flag: "--diff-file".into(),
-        }),
+        mode: Some(chosen(Mode::Stdin, "--diff-file")),
         stdin: "--- a/x\n".into(),
         ..dry_run()
     };
@@ -617,49 +633,25 @@ fn a_changed_code_error_fails_the_dry_run() {
     cutting.expect_cut().never();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().never();
-    let check = RunCheck::new(
-        Arc::new(source_with("main", "default")),
-        ports(changed, cutting, selection),
-    );
+    let check = main_check(ports(changed, cutting, selection));
 
-    let outcome = check.run(&dry_run());
-
-    assert_eq!(outcome.exit, ExitCode::Failed);
-    assert_eq!(outcome.listing, None);
-    assert_eq!(
-        outcome.failure,
-        Some(failure("/project is not a git repository"))
-    );
+    assert_dry_run_fails(&check, "/project is not a git repository");
 }
 
 #[test]
 fn a_rule_selection_error_fails_the_dry_run() {
-    let mut changed = MockChangedCode::new();
-    changed
-        .expect_read()
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    let (changed, cutting) = one_method_code();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().returning(|_, _| {
         Err(failure(
             "rule N01: bad regex at rules.N01.language_sets[0].name_regex",
         ))
     });
-    let check = RunCheck::new(
-        Arc::new(source_with("main", "default")),
-        ports(changed, cutting, selection),
-    );
+    let check = main_check(ports(changed, cutting, selection));
 
-    let outcome = check.run(&dry_run());
-
-    assert_eq!(outcome.exit, ExitCode::Failed);
-    assert_eq!(outcome.listing, None);
-    assert_eq!(
-        outcome.failure,
-        Some(failure(
-            "rule N01: bad regex at rules.N01.language_sets[0].name_regex"
-        ))
+    assert_dry_run_fails(
+        &check,
+        "rule N01: bad regex at rules.N01.language_sets[0].name_regex",
     );
 }
 
@@ -677,12 +669,7 @@ fn source_with_no_rule() -> MockSettingsSource {
 
 /// Changed code with one Go method and a selection that pairs nothing.
 fn no_pair_ports(reporting: Arc<FakeReporting>) -> RunPorts {
-    let mut changed = MockChangedCode::new();
-    changed
-        .expect_read()
-        .returning(|_, _, _, _| Ok(vec![changed_file()]));
-    let mut cutting = MockCodeCutting::new();
-    cutting.expect_cut().returning(|_| vec![method_piece()]);
+    let (changed, cutting) = one_method_code();
     let mut selection = MockRuleSelection::new();
     selection.expect_select().returning(|_, _| Ok(Vec::new()));
     RunPorts {
@@ -737,11 +724,7 @@ fn a_run_with_a_rule_on_writes_no_note() {
 
 #[test]
 fn printing_the_settings_with_no_rule_on_writes_no_note() {
-    let mut source = MockSettingsSource::new();
-    source.expect_load().returning(|_| {
-        Ok(Box::new(view_with("main", "default", Vec::new())) as Box<dyn SettingsView>)
-    });
-    let check = RunCheck::new(Arc::new(source), idle_ports());
+    let check = RunCheck::new(Arc::new(source_with_no_rule()), idle_ports());
 
     let outcome = check.run(&print_config());
 

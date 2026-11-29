@@ -11,6 +11,7 @@ use crate::core::domain::call_line::{CallKind, CallLine};
 use crate::core::domain::check_item::CheckItem;
 use crate::core::domain::finding::Finding as RunFinding;
 use crate::core::domain::rule_example::RuleExample;
+use crate::core::domain::scope::Scope;
 
 /// The checks of the Rule checker's gateway, as the command line asks them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -63,6 +64,7 @@ fn request(input: &CheckInput) -> CheckRequest {
             dir: input.cwd.join(&config.cache_dir),
         },
         template: config.prompt_template.clone(),
+        change_template: config.change_prompt_template.clone(),
         only_changed_lines: config.only_changed_lines,
         pairs: input.items.iter().map(pair).collect(),
     }
@@ -85,6 +87,10 @@ fn pair(item: &CheckItem) -> CheckPair {
             first_line: piece.first_line,
             last_line: piece.last_line,
             changed_lines: piece.changed_lines.clone(),
+            before: piece.before.as_ref().map(|before| before.text.clone()),
+            before_first_line: piece.before.as_ref().map_or(0, |before| before.first_line),
+            message: piece.message.clone(),
+            is_change: piece.scope == Scope::Change,
         },
         rule: RuleInput {
             id: rule.id.clone(),

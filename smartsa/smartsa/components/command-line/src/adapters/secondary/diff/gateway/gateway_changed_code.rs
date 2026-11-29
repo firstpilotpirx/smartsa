@@ -63,6 +63,8 @@ fn changed_file(view: ChangedFileView) -> ChangedFile {
         text: view.text,
         changed_lines: view.changed_lines,
         whole_file: view.whole_file,
+        before_text: view.before_text,
+        message: view.message,
     }
 }
 

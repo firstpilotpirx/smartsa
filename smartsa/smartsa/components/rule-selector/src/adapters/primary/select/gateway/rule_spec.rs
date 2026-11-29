@@ -6,10 +6,12 @@ use super::line_limit_spec::LineLimitSpec;
 pub struct RuleSpec {
     pub id: String,
     pub name: String,
-    /// `method`, `class`, `file` or `diff`.
+    /// `method`, `change`, `class`, `file` or `diff`.
     pub scope: String,
     /// `None` takes the shared limit of the request.
     pub lines: Option<LineLimitSpec>,
     pub votes: u32,
+    /// The rule is paired only with a piece that has a commit message.
+    pub needs_message: bool,
     pub language_sets: Vec<LanguageSetSpec>,
 }

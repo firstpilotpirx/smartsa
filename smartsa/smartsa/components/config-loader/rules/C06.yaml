@@ -7,6 +7,7 @@ lines: {min: 4, max: 120}
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
 prompt:
   question: >
     Does the method contain two similar lines or two similar blocks

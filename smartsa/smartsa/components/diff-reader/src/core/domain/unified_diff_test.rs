@@ -1,16 +1,34 @@
 use super::UnifiedDiff;
-use crate::core::domain::file_diff::{FileDiff, FileStatus};
+use crate::core::domain::file_diff::FileStatus;
 
-fn file(path: &str, status: FileStatus, lines: &[u32]) -> FileDiff {
-    FileDiff {
-        path: path.to_owned(),
-        status,
-        lines: lines.to_vec(),
-    }
+type Summary = (String, FileStatus, Vec<u32>);
+
+fn file(path: &str, status: FileStatus, lines: &[u32]) -> Summary {
+    (path.to_owned(), status, lines.to_vec())
 }
 
-fn changed(path: &str, lines: &[u32]) -> FileDiff {
+fn changed(path: &str, lines: &[u32]) -> Summary {
     file(path, FileStatus::Changed, lines)
+}
+
+/// A diff that renames `old/a.py` to `new/a.py` and changes its line 3.
+const RENAMED: &str = "diff --git a/old/a.py b/new/a.py\n\
+                       similarity index 90%\n\
+                       rename from old/a.py\n\
+                       rename to new/a.py\n\
+                       --- a/old/a.py\n\
+                       +++ b/new/a.py\n\
+                       @@ -3 +3 @@\n\
+                       -x\n\
+                       +y\n";
+
+/// The path, status and changed lines of each file of `text`.
+fn summary(text: &str) -> Vec<Summary> {
+    UnifiedDiff::parse(text)
+        .files
+        .into_iter()
+        .map(|file| (file.path, file.status, file.lines))
+        .collect()
 }
 
 #[test]
@@ -24,10 +42,7 @@ fn the_added_lines_of_a_new_file_are_changed() {
                 +package app\n\
                 +\n\
                 +func Run() {}\n";
-    assert_eq!(
-        UnifiedDiff::parse(text).files,
-        [changed("src/new.go", &[1, 2, 3])]
-    );
+    assert_eq!(summary(text), [changed("src/new.go", &[1, 2, 3])]);
 }
 
 #[test]
@@ -43,36 +58,24 @@ fn the_changed_lines_are_the_new_side_of_each_hunk() {
                 @@ -20 +21 @@\n\
                 -x\n\
                 +y\n";
-    assert_eq!(
-        UnifiedDiff::parse(text).files,
-        [changed("app.py", &[4, 5, 6, 21])]
-    );
+    assert_eq!(summary(text), [changed("app.py", &[4, 5, 6, 21])]);
 }
 
 #[test]
 fn a_removal_marks_the_line_above_it() {
     let text = "--- a/app.py\n+++ b/app.py\n@@ -7,2 +6,0 @@\n-a\n-b\n";
-    assert_eq!(UnifiedDiff::parse(text).files, [changed("app.py", &[6])]);
+    assert_eq!(summary(text), [changed("app.py", &[6])]);
 }
 
 #[test]
 fn a_removal_at_the_top_of_the_file_marks_line_one() {
     let text = "--- a/app.py\n+++ b/app.py\n@@ -1,2 +0,0 @@\n-a\n-b\n";
-    assert_eq!(UnifiedDiff::parse(text).files, [changed("app.py", &[1])]);
+    assert_eq!(summary(text), [changed("app.py", &[1])]);
 }
 
 #[test]
 fn a_renamed_file_keeps_its_new_path() {
-    let text = "diff --git a/old/a.py b/new/a.py\n\
-                similarity index 90%\n\
-                rename from old/a.py\n\
-                rename to new/a.py\n\
-                --- a/old/a.py\n\
-                +++ b/new/a.py\n\
-                @@ -3 +3 @@\n\
-                -x\n\
-                +y\n";
-    assert_eq!(UnifiedDiff::parse(text).files, [changed("new/a.py", &[3])]);
+    assert_eq!(summary(RENAMED), [changed("new/a.py", &[3])]);
 }
 
 #[test]
@@ -96,7 +99,7 @@ fn a_binary_file_is_marked_binary() {
                 index 1111111..2222222 100644\n\
                 Binary files a/img/logo.png and b/img/logo.png differ\n";
     assert_eq!(
-        UnifiedDiff::parse(text).files,
+        summary(text),
         [file("img/logo.png", FileStatus::Binary, &[])]
     );
 }
@@ -117,7 +120,7 @@ fn several_files_are_read_in_diff_order() {
                 +y\n\
                 +z\n";
     assert_eq!(
-        UnifiedDiff::parse(text).files,
+        summary(text),
         [changed("b.go", &[2]), changed("a.go", &[5, 6])]
     );
 }
@@ -129,7 +132,7 @@ fn hunk_lines_that_look_like_file_headers_stay_in_the_hunk() {
                 @@ -2 +2 @@\n\
                 --- old comment\n\
                 +++ new comment\n";
-    assert_eq!(UnifiedDiff::parse(text).files, [changed("q.sql", &[2])]);
+    assert_eq!(summary(text), [changed("q.sql", &[2])]);
 }
 
 #[test]
@@ -139,10 +142,54 @@ fn a_patch_without_git_prefixes_is_read() {
                 @@ -1 +1 @@\n\
                 -a\n\
                 +b\n";
-    assert_eq!(UnifiedDiff::parse(text).files, [changed("src/a.rs", &[1])]);
+    assert_eq!(summary(text), [changed("src/a.rs", &[1])]);
 }
 
 #[test]
 fn an_empty_diff_has_no_files() {
-    assert_eq!(UnifiedDiff::parse("").files, []);
+    assert_eq!(summary(""), []);
+}
+
+#[test]
+fn a_renamed_file_keeps_its_old_path() {
+    let files = UnifiedDiff::parse(RENAMED).files;
+    assert_eq!(files[0].old_path.as_deref(), Some("old/a.py"));
+}
+
+#[test]
+fn a_new_file_has_no_old_path() {
+    let text = "--- /dev/null\n+++ b/src/new.go\n@@ -0,0 +1 @@\n+package app\n";
+    let files = UnifiedDiff::parse(text).files;
+    assert_eq!(files[0].old_path, None);
+}
+
+#[test]
+fn the_hunks_keep_their_old_side_lines() {
+    let text = "--- a/app.py\n\
+                +++ b/app.py\n\
+                @@ -3,4 +3,3 @@\n\
+                \x20keep\n\
+                -a\n\
+                -b\n\
+                +c\n\
+                \x20end\n\
+                @@ -20,0 +20,2 @@\n\
+                +x\n\
+                +y\n";
+    let files = UnifiedDiff::parse(text).files;
+    let sides: Vec<(u32, u32, Vec<&str>)> = files[0]
+        .hunks
+        .iter()
+        .map(|h| {
+            (
+                h.new_start,
+                h.new_count,
+                h.old_lines.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sides,
+        [(3, 3, vec!["keep", "a", "b", "end"]), (20, 2, vec![])]
+    );
 }

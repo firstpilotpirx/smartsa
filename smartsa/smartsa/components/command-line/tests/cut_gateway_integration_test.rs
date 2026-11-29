@@ -20,6 +20,8 @@ fn file(changed_lines: Vec<u32>, whole_file: bool) -> ChangedFile {
         text: GO.into(),
         changed_lines,
         whole_file,
+        before_text: None,
+        message: None,
     }
 }
 

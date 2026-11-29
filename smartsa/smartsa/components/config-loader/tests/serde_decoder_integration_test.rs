@@ -31,6 +31,8 @@ const DEFAULTED_SETTINGS: &str = "settings:
 
 /// The prompt template the defaults layer gives when the file has none.
 const DEFAULTED_TEMPLATE: &str = "prompt_template: \"RULE: {name}\\n\"\n";
+/// The change prompt template the defaults layer gives when the file has none.
+const DEFAULTED_CHANGE_TEMPLATE: &str = "change_prompt_template: \"BEFORE: {before}\\n\"\n";
 
 /// Reads the text the way the loader hands it on: flattened and rebuilt.
 /// The outer error is a fixture that does not read; the inner one is the decoder's answer.
@@ -40,8 +42,11 @@ fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
     } else {
         text.replacen("settings:\n", DEFAULTED_SETTINGS, 1)
     };
-    if !merged.contains("prompt_template:") {
+    if !merged.contains("\nprompt_template:") {
         merged.push_str(DEFAULTED_TEMPLATE);
+    }
+    if !merged.contains("change_prompt_template:") {
+        merged.push_str(DEFAULTED_CHANGE_TEMPLATE);
     }
     let tree = parse_yaml(&merged)?;
     Ok(SerdeDecoder::new().decode(&Value::unflatten(&tree.flatten())))
@@ -57,6 +62,7 @@ fn decode_rule(text: &str) -> Result<Result<Rule, DecodeError>, String> {
 fn a_rule_file_decodes() {
     let rule = decode_rule(RULE_P01).unwrap().unwrap();
     assert_eq!(rule.id, "P01");
+    assert!(!rule.needs_message);
     assert_eq!(rule.language_sets[0].languages, ["java", "typescript"]);
 }
 

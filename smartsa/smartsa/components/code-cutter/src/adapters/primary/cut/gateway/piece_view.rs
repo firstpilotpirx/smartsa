@@ -7,7 +7,7 @@ pub struct PieceView {
     /// `python`, `typescript`) or a config id (`toml`, `yaml`, `json`, `xml`,
     /// `gradle`, `gomod`, `dockerfile`, `sql`).
     pub language: String,
-    /// `diff`, `method`, `class` or `file`.
+    /// `diff`, `method`, `change`, `class` or `file`.
     pub scope: String,
     pub name: String,
     pub text: String,
@@ -29,4 +29,16 @@ pub struct PieceView {
     /// The package (left out for TypeScript), class and function, the
     /// non-empty ones joined by the language's separator.
     pub place: String,
+    /// The method's code before the change; only for a change piece.
+    pub before: Option<BeforeCodeView>,
+    /// The commit messages of the piece's file; only for a change piece.
+    pub message: Option<String>,
+}
+
+/// A method's code before the change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BeforeCodeView {
+    pub text: String,
+    /// The method's first line in the old file, 1-based.
+    pub first_line: u32,
 }

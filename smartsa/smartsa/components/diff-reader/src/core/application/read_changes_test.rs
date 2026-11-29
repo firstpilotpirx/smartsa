@@ -47,6 +47,8 @@ fn git_source(content: DiffContent) -> MockDiffSource {
         Ok(SourceDiff {
             content: content.clone(),
             revision: head(),
+            before: None,
+            commits: None,
         })
     });
     source
@@ -85,42 +87,45 @@ fn read(
     )
 }
 
+/// Reads the changes the git source answers, with no ready diff and no exclusion.
+fn read_git(content: DiffContent, text: MockTextSource, mode: &DiffMode) -> Vec<ChangedFile> {
+    read(git_source(content), unused_source(), text, mode, &[]).expect("the changes are read")
+}
+
+fn paths_of(files: &[ChangedFile]) -> Vec<&str> {
+    files.iter().map(|f| f.path.as_str()).collect()
+}
+
 fn changed(path: &str, text: &str, lines: &[u32]) -> ChangedFile {
     ChangedFile {
         path: path.to_owned(),
         text: text.to_owned(),
         changed_lines: lines.to_vec(),
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 
 #[test]
 fn a_changed_file_comes_with_its_text_and_lines() {
-    let git = git_source(patch_only(change("a.go", 2)));
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        patch_only(change("a.go", 2)),
         texts(&[("a.go", b"x\nnew\n")]),
         &DiffMode::LastCommit,
-        &[],
-    )
-    .expect("the changes are read");
+    );
     assert_eq!(files, [changed("a.go", "x\nnew\n", &[2])]);
 }
 
 #[test]
 fn the_files_are_sorted_by_path() {
     let patch = format!("{}{}", change("b.go", 1), change("a.go", 1));
-    let files = read(
-        git_source(patch_only(patch)),
-        unused_source(),
+    let files = read_git(
+        patch_only(patch),
         texts(&[("a.go", b"a\n"), ("b.go", b"b\n")]),
         &DiffMode::LastCommit,
-        &[],
-    )
-    .expect("the changes are read");
-    let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
-    assert_eq!(paths, ["a.go", "b.go"]);
+    );
+    assert_eq!(paths_of(&files), ["a.go", "b.go"]);
 }
 
 #[test]
@@ -149,15 +154,11 @@ fn excluded_deleted_and_binary_files_are_dropped() {
 
 #[test]
 fn every_line_of_a_tracked_file_counts_as_changed() {
-    let git = git_source(DiffContent::WholeFiles(vec!["a.rs".into()]));
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        DiffContent::WholeFiles(vec!["a.rs".into()]),
         texts(&[("a.rs", b"fn a() {}\n\nfn b() {}\n")]),
         &DiffMode::AllFiles,
-        &[],
-    )
-    .expect("the changes are read");
+    );
     assert_eq!(
         files,
         [ChangedFile {
@@ -165,27 +166,25 @@ fn every_line_of_a_tracked_file_counts_as_changed() {
             text: "fn a() {}\n\nfn b() {}\n".into(),
             changed_lines: vec![1, 2, 3],
             whole_file: true,
+            before_text: None,
+            message: None,
         }]
     );
 }
 
 #[test]
 fn an_untracked_file_counts_every_line_as_changed_and_keeps_diff_pieces() {
-    let git = git_source(DiffContent::Patch {
-        text: change("a.go", 2),
-        untracked: vec!["new.py".into()],
-    });
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        DiffContent::Patch {
+            text: change("a.go", 2),
+            untracked: vec!["new.py".into()],
+        },
         texts(&[
             ("a.go", b"x\nnew\n"),
             ("new.py", b"def a():\n    pass\ndef b():\n    pass\n"),
         ]),
         &DiffMode::Uncommitted,
-        &[],
-    )
-    .expect("the changes are read");
+    );
     assert_eq!(
         files,
         [
@@ -201,54 +200,38 @@ fn an_untracked_file_counts_every_line_as_changed_and_keeps_diff_pieces() {
 
 #[test]
 fn an_untracked_folder_is_skipped() {
-    let git = git_source(DiffContent::Patch {
-        text: String::new(),
-        untracked: vec!["nested/".into(), "new.go".into()],
-    });
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        DiffContent::Patch {
+            text: String::new(),
+            untracked: vec!["nested/".into(), "new.go".into()],
+        },
         texts(&[("new.go", b"n\n")]),
         &DiffMode::Uncommitted,
-        &[],
-    )
-    .expect("the changes are read");
+    );
     assert_eq!(files, [changed("new.go", "n\n", &[1])]);
 }
 
 #[test]
 fn an_untracked_file_missing_from_the_working_tree_is_skipped() {
-    let git = git_source(DiffContent::Patch {
-        text: String::new(),
-        untracked: vec!["gone.go".into(), "new.go".into()],
-    });
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        DiffContent::Patch {
+            text: String::new(),
+            untracked: vec!["gone.go".into(), "new.go".into()],
+        },
         texts(&[("new.go", b"n\n")]),
         &DiffMode::Uncommitted,
-        &[],
-    )
-    .expect("the changes are read");
+    );
     assert_eq!(files, [changed("new.go", "n\n", &[1])]);
 }
 
 #[test]
 fn a_whole_file_missing_from_the_working_tree_is_skipped() {
-    let git = git_source(DiffContent::WholeFiles(vec![
-        "gone.rs".into(),
-        "a.rs".into(),
-    ]));
-    let files = read(
-        git,
-        unused_source(),
+    let files = read_git(
+        DiffContent::WholeFiles(vec!["gone.rs".into(), "a.rs".into()]),
         texts(&[("a.rs", b"fn a() {}\n")]),
         &DiffMode::AllFiles,
-        &[],
-    )
-    .expect("the changes are read");
-    let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
-    assert_eq!(paths, ["a.rs"]);
+    );
+    assert_eq!(paths_of(&files), ["a.rs"]);
 }
 
 #[test]
@@ -258,6 +241,8 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
         Ok(SourceDiff {
             content: patch_only(change("a.go", 1)),
             revision: Revision::WorkingTree { root: root() },
+            before: None,
+            commits: None,
         })
     });
     let mode = DiffMode::Stdin {
@@ -271,7 +256,11 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
         &[],
     )
     .expect("the changes are read");
-    assert_eq!(files, [changed("a.go", "new\n", &[1])]);
+    let expected = ChangedFile {
+        before_text: Some("old\n".into()),
+        ..changed("a.go", "new\n", &[1])
+    };
+    assert_eq!(files, [expected]);
 }
 
 #[test]

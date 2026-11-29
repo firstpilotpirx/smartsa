@@ -14,6 +14,8 @@ use diff_reader::{ChangedFileView, DiffError, DiffModeSpec, DiffReaderConfig, Di
 use tempfile::TempDir;
 
 const CODE: &str = "package app\n\nfunc First() int {\n\treturn 2\n}\n";
+/// `CODE` before the diff of `patch`.
+const OLD_CODE: &str = "package app\n\nfunc First() int {\n\treturn 1\n}\n";
 
 fn patch(path: &str) -> String {
     format!("--- a/{path}\n+++ b/{path}\n@@ -4 +4 @@\n-\treturn 1\n+\treturn 2\n")
@@ -44,6 +46,8 @@ fn assert_app_changed(result: Result<Vec<ChangedFileView>, DiffError>) {
             text: CODE.into(),
             changed_lines: vec![4],
             whole_file: false,
+            before_text: Some(OLD_CODE.into()),
+            message: None,
         }]
     );
 }

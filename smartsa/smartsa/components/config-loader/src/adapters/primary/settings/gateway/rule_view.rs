@@ -49,12 +49,14 @@ pub struct RuleView {
     pub name: String,
     /// The severity as the settings file writes it: `error`, `warning`, `hint`.
     pub severity: String,
-    /// The scope as the settings file writes it: `method`, `class`, `file`, `diff`.
+    /// The scope as the settings file writes it: `method`, `class`, `file`, `diff`, `change`.
     pub scope: String,
     /// The rule's own size limit; `None` uses the shared one.
     pub lines: Option<LineLimitView>,
     pub votes: u32,
     pub quote_required: bool,
+    /// The rule is paired only with a piece that has a commit message.
+    pub needs_message: bool,
     pub prompt: RulePromptView,
     pub language_sets: Vec<LanguageSetView>,
 }
@@ -112,6 +114,7 @@ impl From<&Rule> for RuleView {
             lines: rule.lines.map(LineLimitView::from),
             votes: rule.votes,
             quote_required: rule.quote_required,
+            needs_message: rule.needs_message,
             prompt: RulePromptView::from(&rule.prompt),
             language_sets: rule
                 .language_sets

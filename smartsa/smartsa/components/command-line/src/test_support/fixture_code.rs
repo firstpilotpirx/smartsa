@@ -95,6 +95,8 @@ fn piece(value: &str) -> Option<Piece> {
         last_line: last.parse().ok()?,
         changed_lines: vec![first_line],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     })
 }
 
@@ -116,6 +118,8 @@ impl ChangedCode for FixtureCode {
                 text: String::new(),
                 changed_lines: Vec::new(),
                 whole_file: false,
+                before_text: None,
+                message: None,
             })
             .collect())
     }

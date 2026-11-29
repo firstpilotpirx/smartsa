@@ -11,7 +11,7 @@ pub struct PieceInput {
     pub function: String,
     /// The declaration without its body; empty when the piece has none.
     pub signature: String,
-    /// The scope of the piece: `diff`, `method`, `class` or `file`.
+    /// The scope of the piece: `diff`, `method`, `change`, `class` or `file`.
     pub scope: String,
     /// The package, class and function joined by the separator.
     pub place: String,
@@ -22,4 +22,13 @@ pub struct PieceInput {
     pub last_line: u32,
     /// The file lines the diff changed inside the piece.
     pub changed_lines: Vec<u32>,
+    /// The method's code before the change; `None` for any piece that is not
+    /// a change piece.
+    pub before: Option<String>,
+    /// The old file's line of the first line of `before`, 1-based.
+    pub before_first_line: u32,
+    /// The commit messages of the change; `None` when there is no commit.
+    pub message: Option<String>,
+    /// Whether the piece is a change piece, asked with the change template.
+    pub is_change: bool,
 }

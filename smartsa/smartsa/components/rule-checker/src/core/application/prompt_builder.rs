@@ -25,40 +25,111 @@ const PLACEHOLDERS: [&str; 15] = [
     "{changed_lines}",
 ];
 
+/// The placeholders only the change prompt template may name, besides the
+/// shared ones.
+const CHANGE_PLACEHOLDERS: [&str; 3] = ["{before}", "{after}", "{message}"];
+
 /// Fills the known placeholders of the prompt template.
 #[derive(Debug, Clone)]
 pub struct PromptBuilder {
     template: String,
+    /// The template of a change piece.
+    change_template: String,
 }
 
 impl PromptBuilder {
+    /// A builder whose change template is the shared template until
+    /// [`Self::with_change`] sets its own.
     #[must_use]
     pub fn new(template: &str) -> Self {
         Self {
             template: template.to_owned(),
+            change_template: template.to_owned(),
         }
+    }
+
+    /// The same builder with `change_template` for change pieces.
+    #[must_use]
+    pub fn with_change(mut self, change_template: &str) -> Self {
+        change_template.clone_into(&mut self.change_template);
+        self
     }
 
     /// The prompt for `piece` checked against `rule`, in one pass over the
     /// template: a filled value is never searched for placeholders again.
+    /// A change piece is built from the change template.
     #[must_use]
     pub fn build(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
-        let mut out = String::with_capacity(self.template.len() + piece.text.len());
-        let mut rest = self.template.as_str();
-        while let Some(start) = rest.find('{') {
-            out.push_str(&rest[..start]);
-            let tail = &rest[start..];
-            if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
-                out.push_str(&value(name, piece, rule));
-                rest = &tail[name.len()..];
-            } else {
-                out.push('{');
-                rest = &tail[1..];
-            }
+        if piece.is_change {
+            return self.build_change(piece, rule);
         }
-        out.push_str(rest);
-        Prompt::new(out)
+        fill(
+            &self.template,
+            piece.text.len(),
+            |tail| PLACEHOLDERS.into_iter().find(|name| tail.starts_with(name)),
+            |name| value(name, piece, rule),
+        )
     }
+
+    /// The prompt of a change piece from the change template: the shared
+    /// placeholders and the code before, the code after and the message.
+    fn build_change(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
+        fill(
+            &self.change_template,
+            2 * piece.text.len(),
+            |tail| {
+                CHANGE_PLACEHOLDERS
+                    .into_iter()
+                    .chain(PLACEHOLDERS)
+                    .find(|name| tail.starts_with(name))
+            },
+            |name| change_value(name, piece, rule),
+        )
+    }
+}
+
+/// `template` with each placeholder that `find` names at the start of the
+/// rest replaced by its `value`, in one pass; `extra` is the room reserved
+/// beyond the template's length.
+fn fill(
+    template: &str,
+    extra: usize,
+    find: impl Fn(&str) -> Option<&'static str>,
+    value: impl Fn(&str) -> String,
+) -> Prompt {
+    let mut out = String::with_capacity(template.len() + extra);
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        if let Some(name) = find(tail) {
+            out.push_str(&value(name));
+            rest = &tail[name.len()..];
+        } else {
+            out.push('{');
+            rest = &tail[1..];
+        }
+    }
+    out.push_str(rest);
+    Prompt::new(out)
+}
+
+fn change_value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+    match placeholder {
+        "{before}" => before(piece),
+        "{after}" => code(piece),
+        "{message}" => piece.message.clone().unwrap_or_default(),
+        _ => value(placeholder, piece, rule),
+    }
+}
+
+/// The piece's code before the change, each line with its old file line
+/// number, written as [`code`] writes the code after it.
+fn before(piece: &PieceInput) -> String {
+    let text = piece.before.as_deref().unwrap_or_default();
+    let first = piece.before_first_line.max(1);
+    let last = first.saturating_add(count(text.lines().count()).saturating_sub(1));
+    numbered(text, first, last, |_| false)
 }
 
 fn value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {

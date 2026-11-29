@@ -8,6 +8,7 @@ lines: null
 votes: 1
 quote_required: false
 callee_signatures: false
+needs_message: false
 prompt:
   question: >
     Does the test check the result of the behavior named in the test name?

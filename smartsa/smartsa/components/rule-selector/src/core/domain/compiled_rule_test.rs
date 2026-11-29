@@ -3,6 +3,7 @@ use regex::Regex;
 use super::CompiledRule;
 use crate::core::domain::compiled_set::CompiledSet;
 use crate::core::domain::line_limit::LineLimit;
+use crate::core::domain::piece::Piece;
 use crate::core::domain::test_fixtures::{method_piece, method_rule, open_set};
 
 const SHARED: LineLimit = LineLimit { min: 1, max: 100 };
@@ -60,6 +61,21 @@ fn the_set_of_the_piece_language_decides_the_patterns() {
         ..method_rule("M01", &[])
     };
     assert!(rule.fits(&piece, SHARED));
+}
+
+#[test]
+fn a_rule_that_needs_a_message_fits_only_a_piece_with_one() {
+    let without = method_piece("a.go", "go", "Run", TWO_LINES);
+    let with = Piece {
+        has_message: true,
+        ..without.clone()
+    };
+    let rule = CompiledRule {
+        needs_message: true,
+        ..method_rule("M01", &["go"])
+    };
+    assert!(!rule.fits(&without, SHARED));
+    assert!(rule.fits(&with, SHARED));
 }
 
 #[test]

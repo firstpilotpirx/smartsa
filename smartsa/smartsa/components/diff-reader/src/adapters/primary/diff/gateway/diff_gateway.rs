@@ -54,5 +54,7 @@ fn view(file: ChangedFile) -> ChangedFileView {
         text: file.text,
         changed_lines: file.changed_lines,
         whole_file: file.whole_file,
+        before_text: file.before_text,
+        message: file.message,
     }
 }

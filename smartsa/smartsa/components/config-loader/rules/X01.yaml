@@ -1,0 +1,49 @@
+# 14. The commit message says one thing, the code change does another.
+#     A change rule: it sees the method before and after the change and the
+#     commit messages; with no commit message it does not run.
+id: X01
+name: The commit message does not match the change
+severity: warning
+scope: change
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: true
+prompt:
+  question: >
+    Does the commit message describe what the code change really does
+    to this method? Compare the code before the change with the code after it.
+  violation_if:
+    - the message names only a cosmetic change (typo, format, rename, docs), but the method's behavior changed
+    - the message says the opposite of what the change does
+    - the message says "refactor" or "no behavior change", but a result, condition or side effect changed
+  not_violation:
+    - the message names the behavior change, even in short words
+    - the method's change is cosmetic only and the message names another change
+    - the message is vague but does not contradict the change
+language_sets:
+  - languages: [java, go, rust, python, typescript]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          COMMIT MESSAGE: Format the shipping code
+          BEFORE:
+            cost = weight * rate
+          AFTER:
+            cost = weight * rate * 2
+        quote: 'cost = weight * rate * 2'
+        reason: The message names formatting only, but the cost is now doubled.
+      - verdict: ok
+        code: |
+          COMMIT MESSAGE: Charge express shipping twice the rate
+          BEFORE:
+            cost = weight * rate
+          AFTER:
+            cost = weight * rate * 2
+        quote: null
+        reason: null

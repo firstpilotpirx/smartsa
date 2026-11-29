@@ -45,7 +45,7 @@ fn settings_text() -> String {
 
 fn rule_text() -> String {
     format!(
-        "# An invented rule of the tests.\nid: {RULE_ID}\nname: {RULE_NAME}\nseverity: error\nscope: method\nlines: null\nvotes: 1\nquote_required: true\ncallee_signatures: false\nprompt:\n  question: Does a method named like a query change state?\n  violation_if:\n    - the method writes a field\n  not_violation:\n    - the method only reads\nlanguage_sets:\n  - languages: [java]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    examples: []\n"
+        "# An invented rule of the tests.\nid: {RULE_ID}\nname: {RULE_NAME}\nseverity: error\nscope: method\nlines: null\nvotes: 1\nquote_required: true\ncallee_signatures: false\nneeds_message: false\nprompt:\n  question: Does a method named like a query change state?\n  violation_if:\n    - the method writes a field\n  not_violation:\n    - the method only reads\nlanguage_sets:\n  - languages: [java]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    examples: []\n"
     )
 }
 

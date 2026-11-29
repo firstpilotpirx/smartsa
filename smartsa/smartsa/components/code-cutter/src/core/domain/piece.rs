@@ -31,4 +31,16 @@ pub struct Piece {
     /// The package (left out for TypeScript), class and function, the
     /// non-empty ones joined by the language's separator.
     pub place: String,
+    /// The method's code before the change; only for a change piece.
+    pub before: Option<BeforeCode>,
+    /// The commit messages of the piece's file; only for a change piece.
+    pub message: Option<String>,
+}
+
+/// A method's code before the change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BeforeCode {
+    pub text: String,
+    /// The method's first line in the old file, 1-based.
+    pub first_line: u32,
 }

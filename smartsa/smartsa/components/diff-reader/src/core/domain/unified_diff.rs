@@ -1,4 +1,4 @@
-use super::file_diff::{FileDiff, FileStatus};
+use super::file_diff::{FileDiff, FileStatus, Hunk};
 use super::line_range::LineRange;
 
 const OLD_FILE: &str = "--- ";
@@ -18,8 +18,9 @@ pub struct UnifiedDiff {
 
 impl UnifiedDiff {
     /// Reads the files of `text` in diff order: the new path of each
-    /// `+++` line (the old one for `+++ /dev/null`), `Binary files … differ`
-    /// lines, and the new-side lines of each `@@` hunk. A file with no `+++`
+    /// `+++` line (the old one for `+++ /dev/null`), the old path of its
+    /// `---` line, `Binary files … differ` lines, and the new-side lines and
+    /// old-side text of each `@@` hunk. A file with no `+++`
     /// line and no binary line (a pure rename or mode change) is not listed.
     #[must_use]
     pub fn parse(text: &str) -> Self {
@@ -62,16 +63,28 @@ impl Parser {
         }
     }
 
-    /// A line inside a hunk: counts it against the side it belongs to.
+    /// A line inside a hunk: counts it against the side it belongs to and
+    /// keeps an old-side line in the hunk.
     fn body(&mut self, line: &str) {
         match line.as_bytes().first() {
-            Some(b'-') => self.old_left = self.old_left.saturating_sub(1),
+            Some(b'-') => {
+                self.old_left = self.old_left.saturating_sub(1);
+                self.keep_old(line.get(1..).unwrap_or_default());
+            }
             Some(b'+') => self.new_left = self.new_left.saturating_sub(1),
             Some(b'\\') => {}
             _ => {
                 self.old_left = self.old_left.saturating_sub(1);
                 self.new_left = self.new_left.saturating_sub(1);
+                self.keep_old(line.get(1..).unwrap_or_default());
             }
+        }
+    }
+
+    fn keep_old(&mut self, line: &str) {
+        let hunk = self.files.last_mut().and_then(|file| file.hunks.last_mut());
+        if let Some(hunk) = hunk {
+            hunk.old_lines.push(line.to_owned());
         }
     }
 
@@ -84,6 +97,11 @@ impl Parser {
         if let Some(file) = self.files.last_mut() {
             let range = LineRange::from_hunk(header.new_start, header.new_count);
             file.lines.extend(range.lines());
+            file.hunks.push(Hunk {
+                new_start: header.new_start,
+                new_count: header.new_count,
+                old_lines: Vec::new(),
+            });
         }
     }
 }
@@ -126,33 +144,40 @@ fn path_of(rest: &str, prefix: &str) -> String {
 
 fn new_file(rest: &str, old_path: Option<String>) -> FileDiff {
     let path = path_of(rest, NEW_PREFIX);
+    let old_path = old_path.filter(|old| old != DEV_NULL);
     if path == DEV_NULL {
-        FileDiff {
-            path: old_path.unwrap_or_default(),
-            status: FileStatus::Deleted,
-            lines: Vec::new(),
-        }
+        file_diff(
+            old_path.clone().unwrap_or_default(),
+            old_path,
+            FileStatus::Deleted,
+        )
     } else {
-        FileDiff {
-            path,
-            status: FileStatus::Changed,
-            lines: Vec::new(),
-        }
+        file_diff(path, old_path, FileStatus::Changed)
+    }
+}
+
+fn file_diff(path: String, old_path: Option<String>, status: FileStatus) -> FileDiff {
+    FileDiff {
+        path,
+        old_path,
+        status,
+        lines: Vec::new(),
+        hunks: Vec::new(),
     }
 }
 
 /// The file of `a/<old> and b/<new> differ`.
 fn binary_file(rest: &str) -> Option<FileDiff> {
     let (old, new) = rest.strip_suffix(" differ")?.rsplit_once(" and ")?;
-    let (path, status) = if new == DEV_NULL {
-        (path_of(old, OLD_PREFIX), FileStatus::Deleted)
+    let old_path = Some(path_of(old, OLD_PREFIX)).filter(|old| old != DEV_NULL);
+    Some(if new == DEV_NULL {
+        file_diff(
+            old_path.clone().unwrap_or_default(),
+            old_path,
+            FileStatus::Deleted,
+        )
     } else {
-        (path_of(new, NEW_PREFIX), FileStatus::Binary)
-    };
-    Some(FileDiff {
-        path,
-        status,
-        lines: Vec::new(),
+        file_diff(path_of(new, NEW_PREFIX), old_path, FileStatus::Binary)
     })
 }
 

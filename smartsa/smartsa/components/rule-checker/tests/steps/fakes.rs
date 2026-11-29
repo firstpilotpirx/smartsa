@@ -48,16 +48,34 @@ pub struct FakeModel {
     pub asked: AtomicUsize,
     open: AtomicUsize,
     pub max_open: AtomicUsize,
+    /// The quote of a violating answer, in place of [`VIOLATION_QUOTE`].
+    pub quote: Option<String>,
+    /// Every prompt the model received, in call order.
+    pub prompts: Mutex<Vec<String>>,
 }
 
 impl FakeModel {
     pub fn asked(&self) -> usize {
         self.asked.load(Ordering::SeqCst)
     }
+
+    /// The prompt of the last call.
+    pub fn last_prompt(&self) -> String {
+        self.prompts
+            .lock()
+            .unwrap()
+            .last()
+            .cloned()
+            .expect("the model was asked")
+    }
 }
 
 impl LlmClient for FakeModel {
-    async fn ask(&self, _prompt: &Prompt) -> Result<Answer, CallError> {
+    async fn ask(&self, prompt: &Prompt) -> Result<Answer, CallError> {
+        self.prompts
+            .lock()
+            .unwrap()
+            .push(prompt.as_str().to_owned());
         let number = self.asked.fetch_add(1, Ordering::SeqCst) + 1;
         let open = self.open.fetch_add(1, Ordering::SeqCst) + 1;
         self.max_open.fetch_max(open, Ordering::SeqCst);
@@ -80,7 +98,11 @@ impl LlmClient for FakeModel {
             Reply::Violation => Ok(Answer {
                 violation: true,
                 line: Some(VIOLATION_LINE),
-                quote: Some(VIOLATION_QUOTE.to_owned()),
+                quote: Some(
+                    self.quote
+                        .clone()
+                        .unwrap_or_else(|| VIOLATION_QUOTE.to_owned()),
+                ),
                 reason: Some(format!("answer {number}")),
             }),
             Reply::NoViolation => Ok(Answer::default()),

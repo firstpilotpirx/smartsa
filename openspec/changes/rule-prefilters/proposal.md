@@ -30,7 +30,7 @@ Interface: CLI (the stats file format, the `--no-stats` option, the `stats` and 
 - `components/rule-checker`: hand back per pair whether it was answered from the cache and the call time (already measured for the verbose report).
 - `components/command-line`: build the records, a new secondary port and its JSON Lines file adapter, the `--no-stats` option.
 - `components/config-loader`: the `stats` and `stats_dir` settings.
-- `docs/smartsa-spec.md`, `docs/smartsa.example.yaml`.
+- `docs/smartsa-spec.md`, `docs/smartsa.example.yaml`, `docs/architecture/cli-io.page.yaml` (settings rows, the stats warning).
 
 ## Release
 

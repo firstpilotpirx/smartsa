@@ -18,7 +18,7 @@ See proposal.md for the why. A run goes settings (config-loader) → changed fil
 | Question | Chosen | Why | Rejected |
 |---|---|---|---|
 | Format | JSON Lines: one JSON object per line, UTF-8, `\n` | the owner's choice; appending a line never rewrites the file; new fields do not break old lines | SQLite (lock contention between parallel runs); CSV (escaping, fixed columns) |
-| File | `<stats_dir>/YYYY-MM.jsonl` from the run's start time in UTC | one month per file keeps files small and easy to drop | one file forever; one file per run (many small files) |
+| File | `<stats_dir>/YYYY-MM.jsonl` from the run's start time in UTC | one month per file keeps files small and easy to drop; the UTC date and RFC 3339 time are computed by hand from `SystemTime` (civil-from-days), so no new crate | one file forever; one file per run (many small files) |
 | Writing | after the report is written, all records of the run in one `write_all` on a file opened with append; the folder is created when missing | one append of the whole run keeps a run's lines together when runs overlap | a line per pair during the run |
 | Record fields | `time` (run start, RFC 3339 UTC), `version`, `commit` (HEAD of the checked range, `null` for a diff file or stdin), `mode` (the mode text of the report header), `model`, `file`, `piece` (name), `scope`, `language`, `lines` (`"3-9"`), `rule`, `result`, `answer` (`"violation" \| "ok" \| "failed" \| null`), `cached` (bool), `ms` (integer or `null`) | the spec's list; flat keys load straight into a table | nested objects |
 | Which pairs | rule-selector's `applies` (scope and language) holds; turned-on rules after `--rule`/`--skip-rule` | the spec; a rule of another language or scope says nothing about its detectors | every piece × every rule (mostly noise) |
@@ -26,7 +26,7 @@ See proposal.md for the why. A run goes settings (config-loader) → changed fil
 | Two-file pairs | a pair whose pairing found no pair piece gets `no_pair` | it was not asked | `asked` with `failed` |
 | Answer | `PairCall` gains `answer: Option<Verdict>` (`Violation`, `Ok`), set from the vote; `Unchecked` → `failed`; `Cached` → the cached verdict, `cached: true`, `ms: null` | the check already holds the verdict before the quote check; the stats record the model, not the report filter | deriving it from the findings (the changed-line and quote checks drop findings) |
 | Port | command-line secondary port `StatsLog::append(&Path, &[StatsRecord]) -> Result<(), String>`; adapter `JsonLinesStatsLog` (serde_json) | file access stays in an adapter; core builds records | writing in core |
-| Settings | `settings.stats: bool` (default `true`), `settings.stats_dir: path` (default `.smartsa/stats`, relative to the run folder); env `SMARTSA_STATS`, `SMARTSA_STATS_DIR`; option `--no-stats` sets `stats` false in the flags layer; merged view rows | the same shape as `cache`, `cache_dir`, `--no-cache` | |
+| Settings | `settings.stats: bool` (default `true`), `settings.stats_dir: path` (default `.smartsa/stats`, relative to the run folder); env `SMARTSA_STATS`, `SMARTSA_STATS_DIR`; option `--no-stats` sets `stats` false in the flags layer; merged view rows | the same shape as `cache` and `--no-cache`; no `--stats-dir` flag: `--set settings.stats_dir=…` reaches it | a `--stats-dir` flag (rarely needed) |
 | Failure | a write error gives `warning: cannot write stats file <path>: <reason>` on stderr; report and exit code unchanged | stats must never break a lint run | failing the run |
 | Release | MINOR, 0.14.0 | new settings, option and file | |
 
@@ -43,7 +43,7 @@ Unit tests also cover the detector order, the record JSON shape and the month fi
 | The detector result | The skip regex turns a rule away | rule-selector slice |
 | The model's answer | A failed call is recorded as failed | command-line slice |
 | The model's answer | A cached answer is recorded as cached | E2E (`run_stats.feature`) |
-| The stats file | Two runs append to one file | command-line adapter integration test |
+| The stats file | Two runs append to one file | command-line slice (the adapter also gets an integration test) |
 | Turning the stats off | The no-stats option writes nothing | E2E (`run_stats.feature`) |
 | Turning the stats off | Another stats folder is used | command-line slice |
 | A stats file that cannot be written | A blocked stats folder warns | command-line slice |

@@ -5,6 +5,8 @@ pub mod chosen_mode;
 pub mod code_cutting;
 pub mod named_setting;
 pub mod pair_checking;
+pub mod pair_files;
+pub mod pair_up;
 pub mod reporting;
 pub mod rule_choice;
 pub mod rule_selection;

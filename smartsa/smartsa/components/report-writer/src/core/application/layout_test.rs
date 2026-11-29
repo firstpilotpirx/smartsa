@@ -100,7 +100,11 @@ fn a_one_piece_finding_has_no_pair_line() {
         .position(|l| l.starts_with("  7:3"))
         .unwrap_or_else(|| panic!("no finding in:\n{}", lines.join("\n")));
     assert_eq!(lines[head + 3], "", "{}", lines.join("\n"));
-    assert!(!lines.iter().any(|l| l.contains('↔')), "{}", lines.join("\n"));
+    assert!(
+        !lines.iter().any(|l| l.contains('↔')),
+        "{}",
+        lines.join("\n")
+    );
 }
 
 fn placed(path: &str, line: u32, place: &str) -> Finding {

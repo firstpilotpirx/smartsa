@@ -9,4 +9,6 @@ pub struct CheckItem {
     pub piece: Piece,
     pub rule: RuleFilter,
     pub examples: Vec<RuleExample>,
+    /// The pair piece of a two-file rule; `None` for a one-piece rule.
+    pub pair: Option<Piece>,
 }

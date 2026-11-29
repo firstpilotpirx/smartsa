@@ -13,6 +13,7 @@ pub use adapters::primary::cli::clap::run::run;
 pub use adapters::secondary::check::gateway::gateway_pair_checking::GatewayPairChecking;
 pub use adapters::secondary::cut::gateway::gateway_code_cutting::GatewayCodeCutting;
 pub use adapters::secondary::diff::gateway::gateway_changed_code::GatewayChangedCode;
+pub use adapters::secondary::diff::gateway::gateway_pair_files::GatewayPairFiles;
 pub use adapters::secondary::report::gateway::gateway_reporting::GatewayReporting;
 pub use adapters::secondary::select::gateway::gateway_rule_selection::GatewayRuleSelection;
 pub use adapters::secondary::settings::gateway::gateway_settings_source::GatewaySettingsSource;

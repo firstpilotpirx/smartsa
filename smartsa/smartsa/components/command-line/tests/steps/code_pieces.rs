@@ -68,6 +68,68 @@ fn two_rules(world: &mut CliWorld, votes: u32) {
     );
 }
 
+/// The Go test of the no-pair scenarios: its path, name and line range.
+pub const LONE_TEST: (&str, &str, &str) = ("billing/invoice_test.go", "TestTotal", "3-7");
+/// The two-file rule of the no-pair scenarios.
+const PAIR_RULE: (&str, &str) = ("T90", "Test does not check its method's result");
+
+#[given("a git repository with a Go test file and no Go file of the same name")]
+fn lone_go_test(world: &mut CliWorld) {
+    let (path, name, _) = LONE_TEST;
+    add_lines(
+        world,
+        &format!("piece: {path} | go | method | {name} | 3 | 7\n"),
+    );
+}
+
+#[given("a two-file rule for Go that fits its test")]
+fn two_file_rule(world: &mut CliWorld) {
+    let (id, name) = PAIR_RULE;
+    world.rules = vec![id.into()];
+    add_lines(
+        world,
+        &format!("rule: {id} | method | 1 | {name} | tested_code\n"),
+    );
+}
+
+#[when("the user asks for a dry run of every file")]
+fn dry_run_every_file(world: &mut CliWorld) {
+    world.run(&["--dry-run", "--all"]);
+}
+
+#[then("the output lists the test with the rule and a mark that no pair was found")]
+fn lists_the_test_with_no_pair_mark(world: &mut CliWorld) {
+    let (path, name, range) = LONE_TEST;
+    let (id, rule_name) = PAIR_RULE;
+    let output = plain(&world.stdout);
+    let lines: Vec<&str> = output.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == path)
+        .unwrap_or_else(|| panic!("no line {path:?} in:\n{output}"));
+    let line = lines.get(at + 1).copied().unwrap_or_default();
+    let words: Vec<&str> = line.split_whitespace().collect();
+    assert_eq!(
+        words.get(..4),
+        Some(&[range, "method", name, id][..]),
+        "{output}"
+    );
+    assert!(
+        line.ends_with(&format!("{rule_name}  (no pair: no pair file)")),
+        "{line:?} has no no-pair mark:\n{output}"
+    );
+}
+
+#[then("the summary line counts no pair and no model call for it")]
+fn summary_counts_no_pair(world: &mut CliWorld) {
+    let output = plain(&world.stdout);
+    let last = output.lines().last().unwrap_or_default();
+    assert!(
+        last.starts_with("0 pairs · 0 model calls · "),
+        "{last:?}:\n{output}"
+    );
+}
+
 #[when("the user asks for a dry run of the last commit")]
 fn dry_run_last_commit(world: &mut CliWorld) {
     world.run(&["--dry-run", "--last-commit"]);

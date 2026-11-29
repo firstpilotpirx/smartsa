@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use diff_reader::core::application::diff_source::DiffSource;
 use diff_reader::core::application::read_changes::ReadChanges;
+use diff_reader::core::application::read_worktree_file::ReadWorktreeFile;
+use diff_reader::core::application::repository_root::RepositoryRoot;
 use diff_reader::core::application::text_source::TextSource;
 use diff_reader::core::domain::diff_failure::DiffFailure;
 use diff_reader::core::domain::diff_mode::DiffMode;
@@ -59,6 +61,15 @@ struct FakeText(BTreeMap<String, String>);
 impl TextSource for FakeText {
     fn text(&self, _revision: &Revision, path: &str) -> Result<Option<Vec<u8>>, DiffFailure> {
         Ok(self.0.get(path).map(|text| text.clone().into_bytes()))
+    }
+}
+
+/// No repository: the slice never reads a working-tree file.
+struct NoRoot;
+
+impl RepositoryRoot for NoRoot {
+    fn top_level(&self, _cwd: &Path) -> Option<PathBuf> {
+        None
     }
 }
 
@@ -133,7 +144,9 @@ impl DiffWorld {
             mode,
             exclude_paths: self.exclude.clone(),
         };
-        self.result = Some(DiffGateway::new(changes).read(&request));
+        let worktree =
+            ReadWorktreeFile::new(Box::new(NoRoot), Box::new(FakeText(self.texts.clone())));
+        self.result = Some(DiffGateway::new(changes, worktree).read(&request));
     }
 
     /// The files of the output with changed lines; fails the step when the

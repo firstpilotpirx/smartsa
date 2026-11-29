@@ -37,8 +37,7 @@ const PROMPT_TEMPLATE: &str = "prompt_template";
 const BUILT_IN_TEMPLATE: &str = include_str!("../../../../../rules/prompt_template.txt");
 const PAIR_PROMPT_TEMPLATE: &str = "pair_prompt_template";
 /// The pair prompt template built into the binary.
-const BUILT_IN_PAIR_TEMPLATE: &str =
-    include_str!("../../../../../rules/pair_prompt_template.txt");
+const BUILT_IN_PAIR_TEMPLATE: &str = include_str!("../../../../../rules/pair_prompt_template.txt");
 
 impl ConfigLayer for DefaultsLayer {
     fn entries(&self, _request: &LoadRequest, _below: &[Entry]) -> Result<Vec<Entry>, ConfigError> {

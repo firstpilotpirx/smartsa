@@ -42,7 +42,10 @@ fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
     } else {
         text.replacen("settings:\n", DEFAULTED_SETTINGS, 1)
     };
-    if !merged.lines().any(|line| line.starts_with("prompt_template:")) {
+    if !merged
+        .lines()
+        .any(|line| line.starts_with("prompt_template:"))
+    {
         merged.push_str(DEFAULTED_TEMPLATE);
     }
     if !merged.contains("pair_prompt_template:") {

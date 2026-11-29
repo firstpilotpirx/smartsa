@@ -128,8 +128,14 @@ fn assert_rule_check_error(world: &SettingsWorld, parts: &[&str]) {
     for part in parts {
         assert!(text.contains(part), "{text:?} names no {part}");
     }
-    assert!(!text.contains("unknown"), "{text:?} is an unknown-field error");
-    assert!(!text.contains("missing"), "{text:?} is a missing-field error");
+    assert!(
+        !text.contains("unknown"),
+        "{text:?} is an unknown-field error"
+    );
+    assert!(
+        !text.contains("missing"),
+        "{text:?} is a missing-field error"
+    );
 }
 
 /// The rule folder the steps call "that folder".

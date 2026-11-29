@@ -50,13 +50,13 @@ Needs: 1
 Files: `smartsa/smartsa/components/diff-reader/` (gateway `worktree_file`), `smartsa/smartsa/components/command-line/` (port `PairFiles` and adapter, pairing after selection, check items, dry run listing and output, verbose notes, finding mapping)
 Needs: 1, 2, 3, 4
 
-- [ ] 5.1 Red: adapter integration test of `worktree_file` (a git mode reads under the git top level, a ready diff reads under the run folder with no git, a missing file)
-- [ ] 5.2 Green: diff-reader `worktree_file(cwd, path, git)`; command-line `PairFiles` port and its gateway adapter
-- [ ] 5.3 Red: unit test of the dry run output "The pair line follows the pair", and the no-pair mark
-- [ ] 5.4 Green: pair each pair of a `pair` rule after selection (changed files first, then `PairFiles`), memoised per piece and pair paths; the listing line `↳ pair <path>  <range>  <name>` or `(no pair: …)`; a pair without a pair piece is not counted
-- [ ] 5.5 Red: slice scenarios "A test whose source file is missing" (dry run) and "No note out of verbose mode" (check run)
-- [ ] 5.6 Green: leave pairs without a pair piece out of the check items; in verbose mode add `note: <id> skipped <path>:<line> <name>: no pair file|no tested method`; map the pair piece into the check request and `Finding.pair` into the report
-- [ ] 5.7 Commit the group
+- [x] 5.1 Red: adapter integration test of `worktree_file` (a git mode reads under the git top level, a ready diff reads under the run folder with no git, a missing file)
+- [x] 5.2 Green: diff-reader `worktree_file(cwd, path, git)`; command-line `PairFiles` port and its gateway adapter
+- [x] 5.3 Red: unit test of the dry run output "The pair line follows the pair", and the no-pair mark
+- [x] 5.4 Green: pair each pair of a `pair` rule after selection (changed files first, then `PairFiles`), memoised per piece and pair paths; the listing line `↳ pair <path>  <range>  <name>` or `(no pair: …)`; a pair without a pair piece is not counted
+- [x] 5.5 Red: slice scenarios "A test whose source file is missing" (dry run) and "No note out of verbose mode" (check run)
+- [x] 5.6 Green: leave pairs without a pair piece out of the check items; in verbose mode add `note: <id> skipped <path>:<line> <name>: no pair file|no tested method`; map the pair piece into the check request and `Finding.pair` into the report
+- [x] 5.7 Commit the group
 
 ## 6. End-to-end pairing
 

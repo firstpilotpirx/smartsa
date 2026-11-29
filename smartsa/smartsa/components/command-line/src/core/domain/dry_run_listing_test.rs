@@ -1,5 +1,6 @@
-use super::{DryRunListing, ListedPair, ListingCounts};
+use super::{DryRunListing, ListedPair, ListedPairing, ListingCounts};
 use crate::core::domain::pair::Pair;
+use crate::core::domain::pairing::{NoPair, Pairing};
 use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
@@ -23,6 +24,14 @@ fn pair(piece: usize, rule: &str, votes: u32) -> Pair {
         rule_id: rule.into(),
         rule_name: format!("rule {rule}"),
         votes,
+        pairing: None,
+    }
+}
+
+fn two_file_pair(piece: usize, pairing: Pairing) -> Pair {
+    Pair {
+        pairing: Some(pairing),
+        ..pair(piece, "T17", 1)
     }
 }
 
@@ -113,8 +122,79 @@ fn the_pair_line_keeps_the_rule_name() {
             name: "Total".into(),
             rule_id: "N01".into(),
             rule_name: "rule N01".into(),
+            pairing: None,
         }]
     );
+}
+
+#[test]
+fn the_pair_line_follows_the_pair() {
+    let pieces = [piece(
+        "billing/invoice_test.go",
+        Scope::Method,
+        "TestTotalAddsTax",
+        (12, 16),
+    )];
+    let tested = piece("billing/invoice.go", Scope::Method, "Total", (22, 30));
+    let listing = DryRunListing::new(
+        "x".into(),
+        &pieces,
+        &[two_file_pair(0, Pairing::Found(tested))],
+    );
+    assert_eq!(
+        listing.files[0].pairs[0].pairing,
+        Some(ListedPairing::Pair {
+            path: "billing/invoice.go".into(),
+            range: "22-30".into(),
+            name: "Total".into(),
+        })
+    );
+    assert_eq!(listing.counts.pairs, 1);
+    assert_eq!(listing.counts.model_calls, 1);
+}
+
+#[test]
+fn a_pair_with_no_pair_piece_is_marked_and_not_counted() {
+    let pieces = [
+        piece(
+            "billing/invoice_test.go",
+            Scope::Method,
+            "TestRound",
+            (18, 21),
+        ),
+        piece(
+            "report/csv_test.go",
+            Scope::Method,
+            "TestWriteHeader",
+            (5, 9),
+        ),
+    ];
+    let listing = DryRunListing::new(
+        "x".into(),
+        &pieces,
+        &[
+            two_file_pair(0, Pairing::Missing(NoPair::NoTestedMethod)),
+            two_file_pair(1, Pairing::Missing(NoPair::NoPairFile)),
+        ],
+    );
+    let marks: Vec<Option<ListedPairing>> = listing
+        .files
+        .iter()
+        .flat_map(|file| file.pairs.iter().map(|p| p.pairing.clone()))
+        .collect();
+    assert_eq!(
+        marks,
+        [
+            Some(ListedPairing::Missing(NoPair::NoTestedMethod)),
+            Some(ListedPairing::Missing(NoPair::NoPairFile)),
+        ]
+    );
+    assert_eq!(
+        listing.counts.pairs, 0,
+        "a pair with no pair piece is no pair"
+    );
+    assert_eq!(listing.counts.model_calls, 0, "and costs no model call");
+    assert_eq!(listing.counts.pieces, 2);
 }
 
 #[test]

@@ -7,6 +7,7 @@ use crate::core::application::check_run::CheckRun;
 use crate::core::application::chosen_mode::ChosenMode;
 use crate::core::application::code_cutting::MockCodeCutting;
 use crate::core::application::pair_checking::{CheckInput, CheckOutput, PairChecking};
+use crate::core::application::pair_files::MockPairFiles;
 use crate::core::application::reporting::{ProgressSteps, ReportInput, Reporting, WrittenReport};
 use crate::core::application::rule_selection::MockRuleSelection;
 use crate::core::application::run_command::RunCommand;
@@ -91,6 +92,7 @@ fn ports(
         changed: Arc::new(changed),
         cutting: Arc::new(cutting),
         selection: Arc::new(selection),
+        pair_files: Arc::new(MockPairFiles::new()),
         checking: Arc::new(FakeChecking::answering(Ok(CheckOutput::default()))),
         reporting: Arc::new(FakeReporting::default()),
     }
@@ -291,6 +293,7 @@ fn one_pair_ports(checking: Arc<FakeChecking>, reporting: Arc<FakeReporting>) ->
             rule_id: "N01".into(),
             rule_name: "rule N01".into(),
             votes: 1,
+            pairing: None,
         }])
     });
     RunPorts {
@@ -311,6 +314,7 @@ fn found() -> Finding {
         place: String::new(),
         quote: "x = 0".into(),
         reason: "resets x".into(),
+        pair: None,
     }
 }
 
@@ -517,6 +521,7 @@ fn a_dry_run_reads_cuts_selects_and_lists_the_pairs() {
                 rule_id: "N01".into(),
                 rule_name: "rule N01".into(),
                 votes: 3,
+                pairing: None,
             }])
         });
     let check = RunCheck::new(
@@ -744,6 +749,73 @@ fn printing_the_settings_with_no_rule_on_writes_no_note() {
     let check = RunCheck::new(Arc::new(source), idle_ports());
 
     let outcome = check.run(&print_config());
+
+    assert!(outcome.notes.is_empty(), "{:?}", outcome.notes);
+}
+
+/// A two-file rule T17 over a Go test with no candidate pair file.
+fn no_pair_file_run(verbose: bool) -> (super::RunOutcome, Arc<FakeChecking>) {
+    let mut source = MockSettingsSource::new();
+    source.expect_load().returning(|_| {
+        let two_file = RuleFilter {
+            pair: Some("tested_code".into()),
+            ..rule("T17")
+        };
+        Ok(Box::new(view_with("main", "default", vec![two_file])) as Box<dyn SettingsView>)
+    });
+    let mut changed = MockChangedCode::new();
+    changed
+        .expect_read()
+        .returning(|_, _, _, _| Ok(vec![changed_file()]));
+    let mut cutting = MockCodeCutting::new();
+    cutting.expect_cut().returning(|_| {
+        vec![Piece {
+            name: "TestTotal".into(),
+            ..method_piece()
+        }]
+    });
+    cutting
+        .expect_pair_candidates()
+        .returning(|_, _, _| Vec::new());
+    let mut selection = MockRuleSelection::new();
+    selection.expect_select().returning(|_, _| {
+        Ok(vec![Pair {
+            piece: 0,
+            rule_id: "T17".into(),
+            rule_name: "rule T17".into(),
+            votes: 1,
+            pairing: None,
+        }])
+    });
+    let checking = Arc::new(FakeChecking::answering(Ok(CheckOutput::default())));
+    let check = RunCheck::new(
+        Arc::new(source),
+        RunPorts {
+            checking: checking.clone(),
+            ..ports(changed, cutting, selection)
+        },
+    );
+    let outcome = check.run(&RunCommand {
+        verbose,
+        ..RunCommand::default()
+    });
+    (outcome, checking)
+}
+
+#[test]
+fn a_verbose_run_notes_a_test_with_no_pair_and_asks_nothing() {
+    let (outcome, checking) = no_pair_file_run(true);
+
+    assert_eq!(
+        outcome.notes,
+        ["T17 skipped src/a.go:3 TestTotal: no pair file"]
+    );
+    assert!(checking.seen().is_empty());
+}
+
+#[test]
+fn a_run_out_of_verbose_mode_notes_no_test_with_no_pair() {
+    let (outcome, _) = no_pair_file_run(false);
 
     assert!(outcome.notes.is_empty(), "{:?}", outcome.notes);
 }

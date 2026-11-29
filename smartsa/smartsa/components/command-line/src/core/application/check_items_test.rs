@@ -1,6 +1,7 @@
-use super::check_items;
+use super::{check_items, skip_notes};
 use crate::core::domain::language_filter::LanguageFilter;
 use crate::core::domain::pair::Pair;
+use crate::core::domain::pairing::{NoPair, Pairing};
 use crate::core::domain::piece::{Piece, PieceFacts};
 use crate::core::domain::rule_example::RuleExample;
 use crate::core::domain::rule_filter::RuleFilter;
@@ -53,6 +54,7 @@ fn pair() -> Pair {
         rule_id: "N01".into(),
         rule_name: String::new(),
         votes: 1,
+        pairing: None,
     }
 }
 
@@ -73,5 +75,52 @@ fn a_pair_of_an_unknown_rule_is_left_out() {
     assert_eq!(
         check_items(&[piece("java")], &[unknown], &[rule()]).len(),
         0
+    );
+}
+
+fn paired(pairing: Pairing) -> Pair {
+    Pair {
+        pairing: Some(pairing),
+        ..pair()
+    }
+}
+
+#[test]
+fn a_pair_with_no_pair_piece_is_left_out() {
+    let missing = paired(Pairing::Missing(NoPair::NoPairFile));
+
+    assert!(check_items(&[piece("java")], &[missing], &[rule()]).is_empty());
+}
+
+#[test]
+fn the_pair_piece_is_in_the_item() {
+    let mut tested = piece("java");
+    tested.path = "src/B.java".into();
+    let found = paired(Pairing::Found(tested.clone()));
+
+    let items = check_items(&[piece("java")], &[found], &[rule()]);
+
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].pair, Some(tested));
+}
+
+#[test]
+fn a_one_piece_item_has_no_pair_piece() {
+    let items = check_items(&[piece("java")], &[pair()], &[rule()]);
+
+    assert_eq!(items[0].pair, None);
+}
+
+#[test]
+fn a_pair_with_no_pair_piece_gets_a_skip_note() {
+    let pairs = [
+        pair(),
+        paired(Pairing::Missing(NoPair::NoTestedMethod)),
+        paired(Pairing::Found(piece("java"))),
+    ];
+
+    assert_eq!(
+        skip_notes(&[piece("java")], &pairs),
+        vec!["N01 skipped src/A.java:3 isValid: no tested method".to_owned()]
     );
 }

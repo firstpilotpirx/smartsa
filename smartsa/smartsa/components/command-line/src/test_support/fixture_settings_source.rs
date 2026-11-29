@@ -14,11 +14,13 @@ use crate::core::domain::rule_filter::RuleFilter;
 /// base_origin: smartsa.yaml
 /// rules: N01, D01
 /// rule: N01 | method | 1 | Query method with a side effect
+/// rule: T90 | method | 1 | Test checks nothing | tested_code
 /// error: smartsa.yaml: rules.N01.severity: bad value fatal
 /// hint: use one of: error, warning, hint
 /// ```
 ///
-/// A `rule` line is one turned-on rule: id, scope, votes, name; its id joins
+/// A `rule` line is one turned-on rule: id, scope, votes, name and, for a
+/// two-file rule, its pair kind; its id joins
 /// the known ids. With `error`, every load fails with it. Without, an
 /// unknown id or prefix in the rule options fails as the real loader does;
 /// else the view prints the mode line and the base.
@@ -120,11 +122,14 @@ fn list_items(value: &str) -> Vec<String> {
         .collect()
 }
 
-/// `N01 | method | 1 | Query method with a side effect`.
+/// `N01 | method | 1 | Query method with a side effect`, or a two-file rule
+/// with its pair kind last: `T90 | method | 1 | Test checks nothing | tested_code`.
 fn rule_filter(value: &str) -> Option<RuleFilter> {
     let parts: Vec<&str> = value.split(" | ").map(str::trim).collect();
-    let [id, scope, votes, name] = parts.as_slice() else {
-        return None;
+    let (id, scope, votes, name, pair) = match parts.as_slice() {
+        [id, scope, votes, name] => (id, scope, votes, name, None),
+        [id, scope, votes, name, pair] => (id, scope, votes, name, Some((*pair).to_owned())),
+        _ => return None,
     };
     Some(RuleFilter {
         id: (*id).to_owned(),
@@ -132,6 +137,7 @@ fn rule_filter(value: &str) -> Option<RuleFilter> {
         severity: "error".to_owned(),
         scope: (*scope).to_owned(),
         votes: votes.parse().ok()?,
+        pair,
         ..RuleFilter::default()
     })
 }

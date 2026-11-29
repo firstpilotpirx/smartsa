@@ -17,6 +17,15 @@ Feature: Code pieces on the command line
       Then the summary line reads 0 pairs, 0 model calls, 0 pieces and 0 files
       And the run exits with code 0
 
+  Rule: A test with no pair is not checked
+
+    Scenario: A test whose source file is missing
+      Given a git repository with a Go test file and no Go file of the same name
+      And a two-file rule for Go that fits its test
+      When the user asks for a dry run of every file
+      Then the output lists the test with the rule and a mark that no pair was found
+      And the summary line counts no pair and no model call for it
+
   Rule: Dry run colour
 
     Scenario: Piped dry run output has no colour

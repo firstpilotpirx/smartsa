@@ -57,5 +57,6 @@ Unit tests: `language_test.rs` for every extension and name rule; `grammar_test.
 
 - [The every-file mode and the uncommitted mode now cut every YAML, JSON and TOML file, the settings file too] → only pieces a turned-on rule fits reach the model; the dry run's piece count grows. Existing tests that count pieces in a repository holding `smartsa.yaml` are rerun and fixed in this change.
 - [piece-context (a running peer) adds `UnitParser::package` and piece facts] → whichever change merges second makes the config languages return an empty package and no facts; noted in the peers note.
+- [diff-rules (a running peer) adds a required rule field `needs_message`] → whichever change merges second gives K06, K09 and K14 `needs_message: false`.
 - [A 400-line config file may not fit a small model's context with the prompt] → the limit is per rule and the user can lower it.
 - [K14 paths miss other CI systems (Jenkins, CircleCI)] → the user adds paths in a project copy of the rule.

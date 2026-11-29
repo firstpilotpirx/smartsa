@@ -42,4 +42,4 @@ None.
 ## Release
 
 SemVer: MINOR — new languages and rules.
-Target version: 0.10.0.
+Target version: 0.10.0 (0.9.0 is taken by two-file-rules, which runs beside this change).

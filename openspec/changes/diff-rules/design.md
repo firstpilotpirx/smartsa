@@ -70,6 +70,12 @@ ChangedFile {                     method piece  ----------+       skip if       
 | code-pieces: The branch gives every message that touches the file | E2E |
 | code-pieces: Uncommitted changes have no message | E2E |
 | code-pieces: A rule that needs a message is not paired without one | slice (rule-selector) |
+| code-pieces: A changed method is cut whole in each language | component (code-cutter) and E2E, unchanged |
+| code-pieces: A changed class and file are pieces | component (code-cutter) and E2E, unchanged |
+| code-pieces: Adjacent changed lines make one diff piece | component (code-cutter), unchanged |
+| code-pieces: A nested function belongs to its method | component (code-cutter), unchanged |
+| rule-check: Placeholders are filled | unit (prompt builder), unchanged |
+| rule-check: Other braces stay | unit (prompt builder), unchanged |
 | code-pieces: A disabled rule is not paired | E2E, unchanged |
 | code-pieces: A rule of another language set is not paired | slice (rule-selector), unchanged |
 | code-pieces: A rule outside its paths is not paired | slice (rule-selector), unchanged |
@@ -92,6 +98,7 @@ ChangedFile {                     method piece  ----------+       skip if       
 | settings: The settings file replaces the prompt template | slice and component (config-loader), unchanged |
 | start-rules: A contradicting message is reported in each language | E2E |
 | start-rules: X01 does not run with no commit message | E2E |
+| start-rules: Each language's samples are reported; Each language's samples reach the model with their rules; A start rule runs with no rule path | E2E, unchanged |
 
 The git adapter's new reads (old revision per mode, messages, root commit with no parent) get adapter integration tests in `components/diff-reader/tests/`; the hunk reversal and method matching get unit tests.
 

@@ -64,6 +64,32 @@ A change piece SHALL carry the full messages of the mode's commits that change i
 
 ## MODIFIED Requirements
 
+### Requirement: Pieces at four scopes
+Changed code SHALL be cut into pieces at four scopes, besides the change pieces: a method piece for every function or method that holds a changed line and is not inside another function; a class piece for every outermost type declaration that holds one; a file piece for every changed file; a diff piece for every run of adjacent changed lines. A piece SHALL keep its file, first and last line, name and changed lines.
+
+#### Scenario: A changed method is cut whole in each language
+- **GIVEN** a git repository with one Java, Go, Rust, Python and TypeScript file, each with two methods
+- **AND** a commit that changes one line inside the first method of each file
+- **WHEN** the user asks for a dry run of the last commit with a method rule for all five languages
+- **THEN** the output lists the first method of each file from its first line to its last line
+- **AND** the output lists no second method
+
+#### Scenario: A changed class and file are pieces
+- **GIVEN** a git repository whose last commit changes one line inside a method of a Java class
+- **WHEN** the user asks for a dry run of the last commit with a class rule and a file rule for Java
+- **THEN** the output lists the class from its first line to its last line with the class rule
+- **AND** the output lists the whole file with the file rule
+
+#### Scenario: Adjacent changed lines make one diff piece
+- **GIVEN** a git repository whose last commit changes lines 4 to 6 and line 20 of a Python file
+- **WHEN** the user asks for a dry run of the last commit with a diff rule for Python
+- **THEN** the output lists a diff piece of lines 4 to 6 and a diff piece of line 20
+
+#### Scenario: A nested function belongs to its method
+- **GIVEN** a git repository whose last commit changes a line inside a Python function nested in another function
+- **WHEN** the user asks for a dry run of the last commit with a method rule for Python
+- **THEN** the output lists the outer function as the only method piece
+
 ### Requirement: A rule fits a piece only when every filter passes
 A rule SHALL be paired with a piece only when the rule is turned on for the run; its scope equals the piece's scope; the rule does not need a commit message or the piece has one; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
 
@@ -108,4 +134,3 @@ A rule SHALL be paired with a piece only when the rule is turned on for the run;
 - **AND** a change rule for Go that needs a commit message
 - **WHEN** the user asks for a dry run of the uncommitted changes
 - **THEN** the output lists no pair with that rule
-

@@ -23,3 +23,21 @@ For a change piece, the quote and changed-line check SHALL look only in the code
 - **AND** a rule that requires a quote and a model that quotes that removed line
 - **WHEN** the pair is checked
 - **THEN** no finding is reported
+
+## MODIFIED Requirements
+
+### Requirement: Prompt from the template
+For each piece + rule pair whose piece is not a change piece, smartsa SHALL build the prompt from the shared prompt template by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts of the next requirement. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. Any other curly braces in the template SHALL stay as they are.
+
+#### Scenario: Placeholders are filled
+- **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code
+- **AND** a rule with two violation signs and one example of each verdict for Java
+- **WHEN** a Java method is checked against that rule
+- **THEN** the model receives the rule's name, question and both violation signs on their own lines
+- **AND** it receives the Java examples, each followed by its sample answer
+- **AND** it receives the language name and the method's code
+
+#### Scenario: Other braces stay
+- **GIVEN** a template that holds a JSON answer sample in curly braces and an unknown placeholder
+- **WHEN** a piece is checked
+- **THEN** the model receives the JSON answer sample and the unknown placeholder unchanged

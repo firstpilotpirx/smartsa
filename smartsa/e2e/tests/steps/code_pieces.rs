@@ -909,6 +909,26 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                 "the diff pair:\n{stdout}"
             );
         }
+        "no pair with the diff rule" => {
+            assert!(
+                all.iter().all(|p| p.id != "Z01"),
+                "a pair with the diff rule:\n{stdout}"
+            );
+        }
+        "the file path, then one line per rule with the method's line range and name" => {
+            assert_rule_lines(world, &stdout);
+        }
+        other => {
+            if !assert_package_lists(world, &all, other, &stdout) {
+                assert_role(world, other, &stdout);
+            }
+        }
+    }
+}
+
+/// Checks the dry-run lines of the package, moved-class and change-rule steps; false when `what` names none of them.
+fn assert_package_lists(world: &mut E2eWorld, all: &[Pair], what: &str, stdout: &str) -> bool {
+    match what {
         "no pair with the change rule" => {
             assert_eq!(
                 world.output().code,
@@ -921,27 +941,18 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                 "a pair with the change rule:\n{stdout}"
             );
         }
-        "no pair with the diff rule" => {
-            assert!(
-                all.iter().all(|p| p.id != "Z01"),
-                "a pair with the diff rule:\n{stdout}"
-            );
-        }
-        "the file path, then one line per rule with the method's line range and name" => {
-            assert_rule_lines(world, &stdout);
-        }
         "one package piece com.acme.billing under the folder's path with the package rule" => {
             assert_package_pieces(
-                &all,
+                all,
                 &[(&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE)],
-                &stdout,
+                stdout,
             );
         }
         "the package piece billing of that folder, listing only the file that is left" => {
             assert_package_pieces(
-                &all,
+                all,
                 &[(&format!("{GO_BILLING_FOLDER}/"), "billing")],
-                &stdout,
+                stdout,
             );
             let prompt = package_prompt(world);
             assert!(
@@ -955,12 +966,12 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "the package pieces acme.billing and acme.orders" => {
             assert_package_pieces(
-                &all,
+                all,
                 &[
                     (&format!("{PY_BILLING_FOLDER}/"), "acme.billing"),
                     (&format!("{PY_ORDERS_FOLDER}/"), "acme.orders"),
                 ],
-                &stdout,
+                stdout,
             );
         }
         "the class piece of its class with the class rule" => {
@@ -974,16 +985,17 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "the package pieces of the old and the new folder with the package rule" => {
             assert_package_pieces(
-                &all,
+                all,
                 &[
                     (&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE),
                     (&format!("{ORDERS_FOLDER}/"), ORDERS_PACKAGE),
                 ],
-                &stdout,
+                stdout,
             );
         }
-        other => assert_role(world, other, &stdout),
+        _ => return false,
     }
+    true
 }
 
 fn pair(path: &str, range: &str, scope: &str, name: &str, id: &str) -> Pair {

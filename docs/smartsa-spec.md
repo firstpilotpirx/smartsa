@@ -14,7 +14,7 @@ Related files:
 
 A linter that checks code against rules that cannot be described formally: whether a name matches the behavior, docs match the code, a message matches its condition, what the arguments mean, units of measurement and the like. It adds to regular linters and static analyzers; it does not replace them.
 
-A small local model (about 7–14B parameters) does the check.
+A local reasoning model of about 30B parameters (3B active) does the check.
 
 ## 2. Decisions taken
 
@@ -87,7 +87,7 @@ A change piece (`scope: change`) is built from `change_prompt_template` instead.
 
 A two-file rule uses the pair prompt template instead. It is also built in; a top-level `pair_prompt_template` replaces it. It takes every placeholder above for the test, and `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}` for the tested method. The answer may hold `"piece": 1` (the quote is from the test) or `2` (from the tested method); a missing value is 1.
 
-The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
+The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `reason` (first) and `quote`; for `verdict: ok` it is `{"violation": false}`.
 
 ### 3.3. Rule
 
@@ -139,8 +139,10 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 The model's answer format:
 
 ```json
-{"violation": true, "line": 42, "quote": "...", "reason": "..."}
+{"reason": "...", "violation": true, "line": 42, "quote": "..."}
 ```
+
+The reason comes first: the model checks the code against the rule, then sets `violation` from that check.
 
 `line` is the file line number shown before the code line; a line outside the piece counts as no line. A line-number prefix the model copies into the quote is stripped before the quote check.
 

@@ -24,9 +24,9 @@ The repository is public open source from the first commit: never commit secrets
 Automated tests never call a real model: they use a stub OpenAI-compatible server. A manual run against a real model uses LM Studio on the developer's machine:
 
 - Server: [http://127.0.0.1:1234/v1](http://127.0.0.1:1234/v1), OpenAI-compatible, no API key.
-- Model id: `qwen2.5-coder-14b-instruct-mlx` (Qwen2.5-Coder-14B-Instruct, MLX 4-bit). `qwen2.5-7b-instruct-mlx` is also downloaded, for comparison only. Check the ids with `curl -s http://127.0.0.1:1234/v1/models`.
-- The model wraps its JSON answer in a ```json code fence, even when told to answer with JSON only.
-- Run smartsa with `SMARTSA_LLM_URL=http://127.0.0.1:1234/v1 SMARTSA_MODEL=qwen2.5-coder-14b-instruct-mlx`.
+- Model id: `qwen3-30b-a3b-thinking-2507-mlx` (Qwen3-30B-A3B-Thinking-2507, MLX 4-bit), loaded with a context of at least 16384. It takes about 68 s per call; LM Studio returns its reasoning apart from the answer content. `qwen2.5-coder-14b-instruct-mlx` and `qwen2.5-7b-instruct-mlx` are also downloaded, for comparison only. Check the ids with `curl -s http://127.0.0.1:1234/v1/models`.
+- The 14B model wraps its JSON answer in a ```json code fence, even when told to answer with JSON only.
+- Run smartsa with `SMARTSA_LLM_URL=http://127.0.0.1:1234/v1 SMARTSA_MODEL=qwen3-30b-a3b-thinking-2507-mlx SMARTSA_LLM_TIMEOUT_SECONDS=180`.
 - When the server does not answer, ask the user to start it in LM Studio; never start, stop or download models yourself.
 
 ## Workflow — OpenSpec
@@ -89,7 +89,7 @@ No check after an edit or a task group beyond the tests `tdd` writes; the checks
 
 ## Release
 
-The version lives in `smartsa/smartsa/Cargo.toml` (`[workspace.package] version`, SemVer, `~/.claude/rules-custom/semver.md`); it is 0.10.0 now.
+The version lives in `smartsa/smartsa/Cargo.toml` (`[workspace.package] version`, SemVer, `~/.claude/rules-custom/semver.md`); it is 0.14.0 now.
 
 - Every change with behavior change states its bump and target version in the proposal and bumps the version in its last task group; `kit version-check <name>` checks both.
 - A change without behavior change states "no release" and leaves the version alone.

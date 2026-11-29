@@ -9,7 +9,9 @@
 # - The prompt template is built in; a top-level prompt_template key here replaces it.
 
 settings:
-  model: qwen2.5-coder:14b
+  # A local reasoning model of about 30B parameters (3B active), under its Ollama name.
+  # A 7-14B model is faster but misses more violations.
+  model: qwen3:30b-a3b-thinking-2507-q4_K_M
   temperature: 0
   exclude_paths: ["**/generated/**", "**/build/**", "**/node_modules/**"]
   lines: {min: 3, max: 120}
@@ -18,7 +20,8 @@ settings:
   llm_url: http://localhost:11434/v1
   # Name of the environment variable that holds the API key; the key itself never goes in this file.
   llm_api_key_env: SMARTSA_LLM_API_KEY
-  llm_timeout_seconds: 60
+  # A reasoning model needs about a minute per call; 60 seconds would leave pairs unchecked.
+  llm_timeout_seconds: 180
   llm_retries: 2
   parallel: 1
   # Branch the current branch is compared with when no mode flag is given.

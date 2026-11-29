@@ -11,8 +11,13 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    Does the text of the error message match the condition
-    under which it is raised?
+    First restate the error message as the requirement that must hold
+    for the call to succeed. Then read the condition exactly as written
+    and list the values for which it is true: the error is raised for those
+    values. The guard is correct when those values break the requirement,
+    for example x > N with "x must not exceed N", or x < 1 with
+    "x must be at least one". Is there an error whose condition is true
+    for values that meet its requirement?
   violation_if:
     - the text states a requirement, but the condition fires exactly when that requirement is met
     - the text names a different variable than the one checked in the condition
@@ -20,6 +25,9 @@ prompt:
   not_violation:
     - the message is generic and does not contradict the condition
     - the message states a requirement and the condition checks that it is broken
+    - the message states a negative requirement such as "x must not exceed N", and the condition is true exactly when x is greater than N, for example x > N, whatever N is (a constant, a field or a method call)
+    - the message states a lower bound such as "x must be at least one", and the condition is true exactly when x is below it, for example x < 1
+    - the message says a value "cannot be empty", and the condition is true exactly when the value is empty
 language_sets:
   - languages: [java, typescript, python]
     paths: null
@@ -45,6 +53,16 @@ language_sets:
               throw new IllegalArgumentException("count must be positive");
             }
             this.count = count;
+          }
+        quote: null
+        reason: null
+      - verdict: ok
+        code: |
+          void setVolume(Speaker speaker, int level) {
+            if (level > speaker.maxLevel()) {
+              throw new IllegalArgumentException("level must not exceed the speaker maximum");
+            }
+            speaker.play(level);
           }
         quote: null
         reason: null
@@ -77,6 +95,17 @@ language_sets:
           }
         quote: null
         reason: null
+      - verdict: ok
+        code: |
+          func (p *Player) SetVolume(speaker *Speaker, level int) error {
+              if level > speaker.MaxLevel() {
+                  return errors.New("level must not exceed the speaker maximum")
+              }
+              speaker.Play(level)
+              return nil
+          }
+        quote: null
+        reason: null
   - languages: [rust]
     paths: null
     name_regex: null
@@ -102,6 +131,17 @@ language_sets:
                   bail!("count must be positive");
               }
               self.count = count;
+              Ok(())
+          }
+        quote: null
+        reason: null
+      - verdict: ok
+        code: |
+          fn set_volume(&mut self, speaker: &Speaker, level: u32) -> Result<()> {
+              if level > speaker.max_level() {
+                  bail!("level must not exceed the speaker maximum");
+              }
+              speaker.play(level);
               Ok(())
           }
         quote: null

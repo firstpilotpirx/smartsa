@@ -24,7 +24,7 @@ The "Context" column shows what to give the model and how much you can trust the
 
 | Reliability | What it means |
 | --- | --- |
-| A | A local 7–14B model handles it with confidence; it can block a commit |
+| A | A local reasoning model of about 30B parameters (3B active) handles it with confidence; it can block a commit |
 | B | It works, but it is noisy: it needs examples in the prompt and a vote over 2–3 runs |
 | C | Only as a hint; a larger model is better |
 

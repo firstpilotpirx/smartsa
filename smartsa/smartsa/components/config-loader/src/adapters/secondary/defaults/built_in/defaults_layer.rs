@@ -117,3 +117,7 @@ const DEFAULTS: [(&str, DefaultValue); 19] = [
     ("rule_paths", DefaultValue::EmptyList),
     ("rules", DefaultValue::EmptyList),
 ];
+
+#[cfg(test)]
+#[path = "defaults_layer_test.rs"]
+mod defaults_layer_test;

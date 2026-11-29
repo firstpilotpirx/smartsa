@@ -127,7 +127,7 @@ fn example_lines_are_numbered() {
 
     assert_eq!(
         prompt,
-        "Example (violation):\n  1 | void a() {\n  2 |     x = 1;\n  3 | }\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"x = 1;\", \"reason\": \"sets x\"}"
+        "Example (violation):\n  1 | void a() {\n  2 |     x = 1;\n  3 | }\nAnswer: {\"reason\": \"sets x\", \"violation\": true, \"line\": 2, \"quote\": \"x = 1;\"}"
     );
 }
 
@@ -317,6 +317,15 @@ fn examples_carry_sample_answers() {
 
     assert_eq!(
         prompt,
-        "Example (violation):\n  1 | boolean isOpen() {\n  2 |     opened = true;\n  3 |     return opened;\n  4 | }\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"opened = true;\", \"reason\": \"the check \\\"sets\\\" a field\"}\n\nExample (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: {\"violation\": false}"
+        "Example (violation):\n  1 | boolean isOpen() {\n  2 |     opened = true;\n  3 |     return opened;\n  4 | }\nAnswer: {\"reason\": \"the check \\\"sets\\\" a field\", \"violation\": true, \"line\": 2, \"quote\": \"opened = true;\"}\n\nExample (ok):\n  1 | boolean isOpen() {\n  2 |     return opened;\n  3 | }\nAnswer: {\"violation\": false}"
     );
+}
+
+#[test]
+fn the_reason_comes_before_the_verdict() {
+    let prompt = build("{examples}");
+
+    let reason = prompt.find("\"reason\"").unwrap();
+    let verdict = prompt.find("\"violation\": true").unwrap();
+    assert!(reason < verdict, "{prompt}");
 }

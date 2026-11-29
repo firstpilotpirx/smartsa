@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for the why. Today a run goes settings → changed files → pieces (code-cutter) → pairs of a piece and a rule (rule-selector) → check items → one prompt per pair (rule-checker) → report. Every pair holds one piece. This change builds on `piece-context` (it must land first): `{code}` lines carry file line numbers, the answer's `line` is a file line, and a piece carries `package`, `class`, `function`, `signature` and `place`.
+See proposal.md for the why. Today a run goes settings → changed files → pieces (code-cutter) → pairs of a piece and a rule (rule-selector) → check items → one prompt per pair (rule-checker) → report. Every pair holds one piece. This change builds on `piece-context` (now on main): `{code}` lines carry file line numbers, the answer's `line` is a file line, and a piece carries `package`, `class`, `function`, `signature` and `place`.
 
 ## Goals / Non-Goals
 
@@ -61,8 +61,6 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | A TypeScript test callback is a method piece | Test callbacks are method pieces | unit (TypeScript grammar) |
 | Prompt from the template | Both pieces are in the prompt | unit (`prompt_builder`) |
 | Prompt from the template | Placeholders are filled | unit (kept) |
-| Prompt from the template | Piece facts are filled | unit (kept) |
-| Prompt from the template | A missing fact is empty | unit (kept) |
 | Prompt from the template | Other braces stay | unit (kept) |
 | Quote and changed-line check | A made-up quote is dropped | unit (kept) |
 | Quote and changed-line check | The quote sets the line and column | unit (kept) |
@@ -96,11 +94,12 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 ## Dependencies
 
 - `rule-sets`: rule files and ids come from it (landed).
-- `piece-context`: the two-piece prompt and the quote check build on its numbered code lines, file-line answers and piece facts; this change waits for it.
+- `piece-context`: the two-piece prompt and the quote check build on its numbered code lines, file-line answers and piece facts (landed).
 
 ## Recorded decisions this change updates
 
 - `docs/smartsa-spec.md` § 2 decision 1 (one piece per call): two-file rules get two pieces; the owner's decision is in the proposal.
+- `docs/smartsa-spec.md` § 2 decision 9 and decision 3's count: 14 built-in rules with T17.
 - `docs/smartsa-spec.md` § 2 decision 3 and § 3: the settings file may also hold `pair_prompt_template`; rule files gain `pair` and `pair_paths`.
 - `docs/rule-catalog.md` entry condition ("one piece of code"): a rule may also take a piece and its pair; legend gains `M+M` (a method and its pair method).
 - Main specs changed as MODIFIED: settings "The settings file holds settings only", rule-check "Prompt from the template" and "Quote and changed-line check" (on piece-context's wording), code-pieces "Dry run output".
@@ -113,7 +112,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 
 - [The called-name scan picks a setup call, not the tested method] → the test-name preference first; the dry run shows the pair so a user sees a wrong pick.
 - [TypeScript test callbacks become method pieces for every method rule] → method rules for TypeScript now also see tests; the start rules' name regexes do not match test titles, so their pairs do not change (checked by the start-rules E2E).
-- [Merge overlap with `piece-context` (prompt builder, verify, Finding) and `diff-rules` (a second template key)] → wait for `piece-context` to land; the pair template key is `pair_prompt_template`, distinct from any diff template key.
+- [Merge overlap with `piece-context` (prompt builder, verify, Finding) and `diff-rules` (a second template key)] → `piece-context` has landed; the pair template key is `pair_prompt_template`, distinct from any diff template key.
 - [A small model ignores the `piece` field] → the quote check searches both pieces.
 
 ## Migration Plan

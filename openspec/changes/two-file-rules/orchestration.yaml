@@ -1,0 +1,4 @@
+depends_on:
+  - change: rule-sets
+    why: rule files and ids come from it
+priority: normal

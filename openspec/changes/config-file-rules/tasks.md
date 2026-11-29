@@ -14,7 +14,7 @@ Needs: none
 - [x] 1.9 Red: component test for "A changed config file gives a file piece and a diff piece"
 - [x] 1.10 Green: make "A changed config file gives a file piece and a diff piece" pass
 - [x] 1.11 Update the language-id doc comments in code-cutter, rule-selector and command-line that list only the five code ids
-- [ ] 1.12 Commit the group
+- [x] 1.12 Commit the group
 
 ## 2. Rule pairing of config pieces (rule-selector)
 

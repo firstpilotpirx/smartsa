@@ -13,6 +13,9 @@ use super::world::E2eWorld;
 
 const ESC: &str = "\x1b[";
 const SETTINGS: &str = "smartsa.yaml";
+const RULE_PATH: &str = ".smartsa/rules";
+/// The rule a scenario makes available but leaves off.
+const OFF_RULE: &str = "X01";
 const DIFF_FILE: &str = "change.diff";
 const GO_FILE: &str = "app/shop.go";
 const JAVA_FILE: &str = "src/Shop.java";
@@ -22,7 +25,7 @@ const TS_FILE: &str = "web/shop.ts";
 const FIVE_FILES: [&str; 5] = [JAVA_FILE, GO_FILE, RUST_FILE, PYTHON_FILE, TS_FILE];
 const ALL_LANGUAGES: [&str; 5] = ["java", "go", "rust", "python", "typescript"];
 
-/// One rule of the scenario's settings file.
+/// One rule file of the scenario's rule path.
 #[derive(Debug, Clone)]
 pub struct RuleDef {
     id: String,
@@ -32,6 +35,8 @@ pub struct RuleDef {
     votes: u32,
     name_regex: Option<String>,
     skip_regex: Option<String>,
+    /// Whether the settings turn the rule on.
+    on: bool,
 }
 
 impl RuleDef {
@@ -44,9 +49,11 @@ impl RuleDef {
             votes: 1,
             name_regex: None,
             skip_regex: None,
+            on: true,
         }
     }
 
+    /// The text of the rule's own file.
     fn yaml(&self) -> String {
         let quoted = |value: &Option<String>| {
             value
@@ -54,7 +61,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "  - id: {id}\n    name: {name}\n    enabled: true\n    severity: error\n    scope: {scope}\n    lines: null\n    votes: {votes}\n    quote_required: false\n    callee_signatures: false\n    prompt:\n      question: Is this code wrong?\n      violation_if:\n        - it is wrong\n      not_violation:\n        - it is right\n    language_sets:\n      - languages: [{languages}]\n        paths: null\n        name_regex: {name_regex}\n        body_regex: null\n        skip_if_regex: {skip}\n        examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -260,17 +267,21 @@ fn settings_text(code: &CodeState) -> String {
         .map(|glob| format!("\"{glob}\""))
         .collect::<Vec<_>>()
         .join(", ");
-    let mut text = format!(
-        "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n\nprompt_template: |\n  RULE: {{name}}\n  {{question}}\n  CODE ({{language}}):\n  {{code}}\n  Answer with JSON only: {{\"violation\": true|false}}\n\nrules:\n"
-    );
-    for rule in &code.rules {
-        text.push_str(&rule.yaml());
-    }
-    text
+    let on = code
+        .rules
+        .iter()
+        .filter(|rule| rule.on)
+        .map(|rule| rule.id.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n  rule_paths: [{RULE_PATH}]\n  rules: [{on}]\n"
+    )
 }
 
-/// Writes the settings file (a method rule for all five languages when the
-/// scenario named no rule) and runs a dry run with `args`.
+/// Writes the settings file and one rule file per rule (a method rule for
+/// all five languages when the scenario named no rule) and runs a dry run
+/// with `args`.
 fn dry_run(world: &mut E2eWorld, args: &[String]) {
     if world.code.rules.is_empty() {
         world
@@ -279,6 +290,9 @@ fn dry_run(world: &mut E2eWorld, args: &[String]) {
             .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
     }
     world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
     let mut all = vec!["--dry-run".to_owned()];
     all.extend_from_slice(args);
     world.run(&all);
@@ -489,7 +503,9 @@ fn name_regex_get(world: &mut E2eWorld) {
     world.code.rules.push(rule);
 }
 
-#[given("a git repository whose last commit changes a Go method that two method rules fit")]
+#[given(
+    "a git repository whose last commit changes a Go method that two turned-on method rules fit"
+)]
 fn go_method_two_rules(world: &mut E2eWorld) {
     go_last_commit(world);
     world
@@ -500,6 +516,33 @@ fn go_method_two_rules(world: &mut E2eWorld) {
         .code
         .rules
         .push(RuleDef::new("R02", "Second rule", "method", &["go"]));
+}
+
+#[given(
+    "a git repository whose last commit changes a Go method that the method rules P01, P02 and Q01 fit"
+)]
+fn go_method_three_rules(world: &mut E2eWorld) {
+    go_last_commit(world);
+    for (id, name) in [("P01", "First rule"), ("P02", "Second rule"), ("Q01", "Third rule")] {
+        world
+            .code
+            .rules
+            .push(RuleDef::new(id, name, "method", &["go"]));
+    }
+}
+
+#[given(expr = "settings that turn on only the rule {word}")]
+fn settings_turn_on_only(world: &mut E2eWorld, id: String) {
+    for rule in &mut world.code.rules {
+        rule.on = rule.id == id;
+    }
+}
+
+#[given("an available method rule for Go that the settings do not turn on")]
+fn rule_not_turned_on(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new(OFF_RULE, "Rule left off", "method", &["go"]);
+    rule.on = false;
+    world.code.rules.push(rule);
 }
 
 #[given(regex = r"^a git repository whose last commit changes (?:one|a) Go method$")]
@@ -555,14 +598,14 @@ fn hand_made_diff(world: &mut E2eWorld) {
 }
 
 #[given(
-    "a git repository whose settings file holds a rule N01 with a name regex that does not compile"
+    "a git repository whose settings turn on a rule B01 with a name regex that does not compile"
 )]
 fn bad_regex(world: &mut E2eWorld) {
     go_repo(world);
     git(world, &["checkout", "-q", "-b", "feature"]);
     change_method(world, GO_FILE, "first");
     commit(world, "change first");
-    let mut rule = RuleDef::new("N01", "Broken rule", "method", &["go"]);
+    let mut rule = RuleDef::new("B01", "Broken rule", "method", &["go"]);
     rule.name_regex = Some("(".to_owned());
     world.code.rules.push(rule);
 }
@@ -631,20 +674,23 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             Vec::new()
         }
         "a class rule and a file rule for Java" => {
-            rules.push(RuleDef::new("C01", "Class rule", "class", &["java"]));
+            rules.push(RuleDef::new("Y01", "Class rule", "class", &["java"]));
             rules.push(RuleDef::new("F01", "File rule", "file", &["java"]));
             Vec::new()
         }
         "a method rule and a diff rule for Rust" => {
             rules.push(RuleDef::new("M01", "Method rule", "method", &["rust"]));
-            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["rust"]));
+            rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["rust"]));
             Vec::new()
         }
         "only the first rule" => {
             let first = rules.first().expect("a rule").id.clone();
             vec!["--rule".into(), first]
         }
-        other => panic!("no dry run part {other:?}"),
+        other => match other.strip_prefix("only the prefix ") {
+            Some(prefix) => vec!["--rule".into(), prefix.to_owned()],
+            None => panic!("no dry run part {other:?}"),
+        },
     }
 }
 
@@ -733,13 +779,20 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "the class from its first line to its last line with the class rule" => {
             let lines = read(world, JAVA_FILE).lines().count();
-            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "class", "Shop", "C01");
+            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "class", "Shop", "Y01");
             assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
         }
         "the whole file with the file rule" => {
             let lines = read(world, JAVA_FILE).lines().count();
             let expected = pair(JAVA_FILE, &format!("1-{lines}"), "file", "Shop.java", "F01");
             assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
+        }
+        "no pair with that rule" => {
+            assert!(stdout.contains(" piece"), "no summary:\n{stdout}");
+            assert!(
+                all.iter().all(|p| p.id != OFF_RULE),
+                "a pair with the rule left off:\n{stdout}"
+            );
         }
         "no pair of that method with the rule" => {
             assert!(!stdout.contains(" 0 pieces"), "nothing was cut:\n{stdout}");
@@ -760,7 +813,7 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "no pair with the diff rule" => {
             assert!(
-                all.iter().all(|p| p.id != "D01"),
+                all.iter().all(|p| p.id != "Z01"),
                 "a pair with the diff rule:\n{stdout}"
             );
         }
@@ -851,6 +904,16 @@ fn pairs_only(world: &mut E2eWorld, what: String) {
     assert_eq!(got, expected, "pairs:\n{stdout}");
 }
 
+#[then(regex = r"^the output pairs the method with ([A-Z]+[0-9]+) and ([A-Z]+[0-9]+) only$")]
+fn pairs_two_only(world: &mut E2eWorld, first: String, second: String) {
+    let ids: Vec<String> = pairs(world)
+        .into_iter()
+        .filter(|p| p.scope == "method" && p.name == "first")
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, [first, second], "pairs:\n{}", world.output().stdout);
+}
+
 #[then(regex = r"^the output pairs the method with the second rule only$")]
 fn pairs_second_only(world: &mut E2eWorld) {
     let ids: Vec<String> = pairs(world)
@@ -905,14 +968,14 @@ fn stdout_coloured(world: &mut E2eWorld) {
 }
 
 #[then(
-    regex = r"^the error output (says the folder is not a git repository|names develop|names the rule N01 and its name regex key) and has a hint line$"
+    regex = r"^the error output (says the folder is not a git repository|names develop|names the rule B01 and its name regex key) and has a hint line$"
 )]
 fn error_and_hint(world: &mut E2eWorld, what: String) {
     let stderr = &world.output().stderr;
     let needles: &[&str] = match what.as_str() {
         "says the folder is not a git repository" => &["not a git repository"],
         "names develop" => &["develop"],
-        _ => &["N01", "name_regex"],
+        _ => &["B01", "name_regex"],
     };
     let error = stderr
         .lines()

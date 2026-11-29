@@ -8,7 +8,7 @@ const UNKNOWN_OPTION: &str = "--frobnicate";
 const CLASHING_MODES: [&str; 2] = ["--staged", "--last-commit"];
 
 /// Every check mode and every option the help must list.
-const HELP_OPTIONS: [&str; 33] = [
+const HELP_OPTIONS: [&str; 34] = [
     "--base <REF>",
     "--range <A..B>",
     "--uncommitted",
@@ -32,6 +32,7 @@ const HELP_OPTIONS: [&str; 33] = [
     "--no-color",
     "--no-cache",
     "--cache-dir <PATH>",
+    "--rule-path <PATH>",
     "--rule <ID>",
     "--skip-rule <ID>",
     "--print-config",
@@ -54,8 +55,8 @@ fn broken_settings_file(world: &mut E2eWorld) {
     world.write_fixture_with(
         SETTINGS,
         "smartsa.yaml",
-        "severity: error",
-        "severity: fatal",
+        "fail_on: error",
+        "fail_on: fatal",
     );
 }
 

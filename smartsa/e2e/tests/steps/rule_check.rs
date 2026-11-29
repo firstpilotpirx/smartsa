@@ -16,7 +16,8 @@ const MODEL: &str = "qwen2.5-coder-14b-instruct-mlx";
 const BREAKING: &str = "isValid";
 const QUOTE: &str = "counter = 0;";
 const REASON: &str = "the name promises a check, but the method also resets the counter";
-const RULE_ID: &str = "N01";
+const RULE_ID: &str = "Q01";
+const RULE_PATH: &str = ".smartsa/rules";
 const RULE_NAME: &str = "Query method with a side effect";
 const CACHE_FILE: &str = ".smartsa/cache/verdicts.sqlite";
 
@@ -38,8 +39,20 @@ pub struct CheckState {
 
 fn settings_text() -> String {
     format!(
-        "# Invented test settings: no secrets.\nsettings:\n  model: {MODEL}\n  temperature: 0\n  lines: {{min: 1, max: 500}}\n\nprompt_template: |\n  RULE: {{name}}\n  {{question}}\n  Violation if:\n  {{violation_if}}\n  Not a violation:\n  {{not_violation}}\n  {{examples}}\n  CODE ({{language}}):\n  {{code}}\n  Answer with JSON only: {{\"violation\": true|false, \"line\": 1, \"quote\": \"\", \"reason\": \"\"}}\n\nrules:\n  - id: {RULE_ID}\n    name: {RULE_NAME}\n    enabled: true\n    severity: error\n    scope: method\n    lines: null\n    votes: 1\n    quote_required: true\n    callee_signatures: false\n    prompt:\n      question: Does a method named like a query change state?\n      violation_if:\n        - the method writes a field\n      not_violation:\n        - the method only reads\n    language_sets:\n      - languages: [java]\n        paths: null\n        name_regex: null\n        body_regex: null\n        skip_if_regex: null\n        examples: []\n"
+        "# Invented test settings: no secrets.\nsettings:\n  model: {MODEL}\n  temperature: 0\n  lines: {{min: 1, max: 500}}\n  rule_paths: [{RULE_PATH}]\n  rules: [{RULE_ID}]\n\nprompt_template: |\n  RULE: {{name}}\n  {{question}}\n  Violation if:\n  {{violation_if}}\n  Not a violation:\n  {{not_violation}}\n  {{examples}}\n  CODE ({{language}}):\n  {{code}}\n  Answer with JSON only: {{\"violation\": true|false, \"line\": 1, \"quote\": \"\", \"reason\": \"\"}}\n"
     )
+}
+
+fn rule_text() -> String {
+    format!(
+        "# An invented rule of the tests.\nid: {RULE_ID}\nname: {RULE_NAME}\nseverity: error\nscope: method\nlines: null\nvotes: 1\nquote_required: true\ncallee_signatures: false\nprompt:\n  question: Does a method named like a query change state?\n  violation_if:\n    - the method writes a field\n  not_violation:\n    - the method only reads\nlanguage_sets:\n  - languages: [java]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    examples: []\n"
+    )
+}
+
+/// Writes the settings file and the rule file of the scenario.
+fn write_settings(world: &E2eWorld) {
+    world.write_file(SETTINGS, &settings_text());
+    world.write_file(&format!("{RULE_PATH}/{RULE_ID}.yaml"), &rule_text());
 }
 
 /// The answer the stub gives for the breaking method, fenced the way the
@@ -107,13 +120,13 @@ fn planted_branch(world: &mut E2eWorld) {
     git(world, &["checkout", "-q", "-b", "feature"]);
     world.write_file(JAVA_FILE, CLASS_AFTER);
     commit_all(world, "add two methods");
-    world.write_file(SETTINGS, &settings_text());
+    write_settings(world);
 }
 
 #[given("a git repository with no change against the base")]
 fn no_change(world: &mut E2eWorld) {
     base_repo(world);
-    world.write_file(SETTINGS, &settings_text());
+    write_settings(world);
 }
 
 #[given("a stub model server that reports a violation only for the breaking method")]

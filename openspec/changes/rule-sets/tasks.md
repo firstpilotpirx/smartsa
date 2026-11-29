@@ -52,15 +52,15 @@ Needs: 2
 Files: smartsa/e2e
 Needs: 3
 
-- [ ] 4.1 Move the E2E settings fixtures to the new settings form and rule files
-- [ ] 4.2 Red: E2E scenarios "A disabled rule is not paired", "Only the named rule runs", "A skipped rule does not run", "A named prefix runs its group"
-- [ ] 4.3 Green: make the code-pieces E2E scenarios pass
-- [ ] 4.4 Red: E2E scenarios "A rule path from the command line is used", "No rule on is not an error"
-- [ ] 4.5 Green: make the lint-cli E2E scenarios pass
-- [ ] 4.6 Red: E2E scenarios "Each rule shows its file", "A built-in rule is turned on by its id", "A start rule runs with no rule path"
-- [ ] 4.7 Green: make the settings and start-rules E2E scenarios pass
-- [ ] 4.8 Keep "Each language's samples are reported" and "Each language's samples reach the model with their rules" green with the example settings file and the built-in rules
-- [ ] 4.9 Commit the group (`kit ship`)
+- [x] 4.1 Move the E2E settings fixtures to the new settings form and rule files
+- [x] 4.2 Red: E2E scenarios "A disabled rule is not paired", "Only the named rule runs", "A skipped rule does not run", "A named prefix runs its group"
+- [x] 4.3 Green: make the code-pieces E2E scenarios pass
+- [x] 4.4 Red: E2E scenarios "A rule path from the command line is used", "No rule on is not an error"
+- [x] 4.5 Green: make the lint-cli E2E scenarios pass
+- [x] 4.6 Red: E2E scenarios "Each rule shows its file", "A built-in rule is turned on by its id", "A start rule runs with no rule path"
+- [x] 4.7 Green: make the settings and start-rules E2E scenarios pass
+- [x] 4.8 Keep "Each language's samples are reported" and "Each language's samples reach the model with their rules" green with the example settings file and the built-in rules
+- [x] 4.9 Commit the group (`kit ship`)
 
 ## 5. Docs and version
 

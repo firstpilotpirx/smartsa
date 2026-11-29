@@ -24,17 +24,18 @@ Needs: 1
 
 ## 3. E2E: the binary checks untracked files
 
-Files: `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/`
+Files: `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/`, `docs/architecture/cli-io.page.yaml`
 Needs: 2
 
 - [ ] 3.1 Red: E2E scenarios "An untracked file is checked with the uncommitted changes", "Every line of an untracked file is changed" and "Every file includes an untracked file" with their steps
 - [ ] 3.2 Green: make the three E2E scenarios pass against the built binary
-- [ ] 3.3 Commit the group
+- [ ] 3.3 Say in `docs/architecture/cli-io.page.yaml` that `--uncommitted` and `--all` include untracked files git does not ignore
+- [ ] 3.4 Commit the group
 
 ## 4. Release
 
-Files: `smartsa/smartsa/Cargo.toml`
+Files: `smartsa/smartsa/Cargo.toml`, `CLAUDE.md`
 Needs: 1, 2, 3
 
-- [ ] 4.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.7.0
+- [ ] 4.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.7.0 and the version line of `CLAUDE.md` § Release to 0.7.0
 - [ ] 4.2 Commit the group

@@ -8,6 +8,7 @@ use crate::core::domain::{
     run_counts::RunCounts,
     run_facts::RunFacts,
     severity::Severity,
+    span::Role,
     verbosity::Verbosity,
 };
 
@@ -32,7 +33,82 @@ fn finding(path: &str, line: u32, severity: Severity) -> Finding {
         rule_name: "A rule".into(),
         quote: "code".into(),
         reason: "why".into(),
+        place: String::new(),
     }
+}
+
+fn placed(path: &str, line: u32, place: &str) -> Finding {
+    Finding {
+        place: place.into(),
+        ..finding(path, line, Severity::Error)
+    }
+}
+
+fn first_line_of<'a>(lines: &'a [String], position: &str) -> &'a str {
+    lines
+        .iter()
+        .find(|l| l.starts_with(&format!("  {position}")))
+        .unwrap_or_else(|| panic!("no finding at {position} in:\n{}", lines.join("\n")))
+}
+
+#[test]
+fn a_finding_shows_its_place() {
+    let findings = [
+        placed(
+            "src/main/java/com/acme/billing/Order.java",
+            43,
+            "com.acme.billing.Order.total",
+        ),
+        placed("src/billing/order.rs", 17, "billing::order::Order::total"),
+    ];
+    let lines = text(&findings, counts(0, 0));
+    assert_eq!(
+        first_line_of(&lines, "43:3"),
+        "  43:3  [error]  N01  A rule  in com.acme.billing.Order.total"
+    );
+    assert_eq!(
+        first_line_of(&lines, "17:3"),
+        "  17:3  [error]  N01  A rule  in billing::order::Order::total"
+    );
+}
+
+#[test]
+fn the_place_is_dim() {
+    let facts = facts();
+    let findings = [placed("a.java", 7, "com.acme.billing.Order.total")];
+    let content = ReportContent {
+        facts: &facts,
+        findings: &findings,
+        counts: counts(0, 0),
+        duration: Duration::from_secs(48),
+        fail_on: FailOn::Error,
+        color: true,
+        verbosity: Verbosity::Normal,
+        calls: &[],
+    };
+    let report = layout(&content);
+    let place = report
+        .lines
+        .iter()
+        .flatten()
+        .find(|span| span.text.contains("com.acme.billing.Order.total"))
+        .unwrap_or_else(|| panic!("no place span in:\n{}", report.lines_text().join("\n")));
+    assert_eq!(place.role, Role::Dim);
+}
+
+#[test]
+fn a_file_finding_shows_its_package_only() {
+    let lines = text(&[placed("a.java", 7, "com.acme.billing")], counts(0, 0));
+    assert_eq!(
+        first_line_of(&lines, "7:3"),
+        "  7:3  [error]  N01  A rule  in com.acme.billing"
+    );
+}
+
+#[test]
+fn no_place_shows_nothing() {
+    let lines = text(&[finding("a.rs", 7, Severity::Error)], counts(0, 0));
+    assert_eq!(first_line_of(&lines, "7:3"), "  7:3  [error]  N01  A rule");
 }
 
 fn text(findings: &[Finding], counts: RunCounts) -> Vec<String> {

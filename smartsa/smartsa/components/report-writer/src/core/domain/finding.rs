@@ -1,7 +1,7 @@
 use super::severity::Severity;
 
 /// One finding of a finished check: where it is, how serious, which rule
-/// found it, the quoted code and the model's reason.
+/// found it, the quoted code, the model's reason and the place it stands in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub path: String,
@@ -12,4 +12,7 @@ pub struct Finding {
     pub rule_name: String,
     pub quote: String,
     pub reason: String,
+    /// The package, class and function the finding stands in, already
+    /// joined by the language's separator; empty when the piece has none.
+    pub place: String,
 }

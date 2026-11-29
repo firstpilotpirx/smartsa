@@ -67,10 +67,26 @@ fn project_with_base(world: &mut CliWorld, base: String) {
     world.fixture = Some(valid_fixture(&base, "smartsa.yaml", &["N01", "D01"]));
 }
 
-#[given(expr = "a project whose settings file holds the rules {word} and {word}")]
-fn project_with_rules(world: &mut CliWorld, first: String, second: String) {
-    world.fixture = Some(valid_fixture("main", "default", &[&first, &second]));
-    world.rules = vec![first, second];
+/// Adds fixture lines, starting a valid settings file when there is none.
+fn add_lines(world: &mut CliWorld, lines: &str) {
+    let fixture = world
+        .fixture
+        .get_or_insert_with(|| "base: main\nbase_origin: default\n".to_owned());
+    fixture.push_str(lines);
+}
+
+#[given("a git repository whose last commit changes a Go method")]
+fn changes_a_go_method(world: &mut CliWorld) {
+    add_lines(
+        world,
+        "piece: src/billing/invoice.go | go | method | TotalFor | 12 | 30\n",
+    );
+}
+
+#[given("a settings file that turns on no rule")]
+fn no_rule_on(world: &mut CliWorld) {
+    add_lines(world, "rules: N01, D01\n");
+    world.rules = vec!["N01".into(), "D01".into()];
 }
 
 #[given("a project with a broken settings file")]
@@ -142,6 +158,16 @@ fn failure_level(world: &mut CliWorld, level: String) {
 #[when(expr = "the user asks to run only the rule {word}")]
 fn only_rule(world: &mut CliWorld, id: String) {
     world.run(&["--rule", &id]);
+}
+
+#[when(expr = "the user turns off the prefix {word} for the run")]
+fn skip_prefix(world: &mut CliWorld, prefix: String) {
+    world.run(&["--skip-rule", &prefix]);
+}
+
+#[when("the user checks the last commit")]
+fn check_last_commit(world: &mut CliWorld) {
+    world.run(&["--last-commit"]);
 }
 
 #[when("the user starts a run with the error stream sent to a file")]
@@ -248,15 +274,49 @@ fn stdout_empty(world: &mut CliWorld) {
     assert_eq!(world.stdout, "");
 }
 
-#[then(expr = "the error output names the rule {word} and lists the known rule ids")]
+#[then(expr = "the error output names the rule {word} and lists the available rule ids")]
 fn names_the_rule(world: &mut CliWorld, id: String) {
+    names_and_lists(world, &id);
+}
+
+#[then(expr = "the error output names {word} and lists the available rule ids")]
+fn names_the_entry(world: &mut CliWorld, entry: String) {
+    names_and_lists(world, &entry);
+}
+
+/// An `error:` line naming `entry` and the sorted available ids in the
+/// error output.
+fn names_and_lists(world: &CliWorld, entry: &str) {
+    let error = world
+        .stderr
+        .lines()
+        .find(|line| line.starts_with("error: "))
+        .unwrap_or_else(|| panic!("no error line in {:?}", world.stderr));
+    assert!(error.contains(entry), "{entry} in {error}");
+    let mut available = world.rules.clone();
+    available.sort();
+    let available = available.join(", ");
     assert!(
-        world.stderr.contains(id.as_str()),
-        "{id} in {}",
+        world.stderr.contains(&available),
+        "{available} in {}",
         world.stderr
     );
-    let known = world.rules.join(", ");
-    assert!(world.stderr.contains(&known), "{known} in {}", world.stderr);
+}
+
+#[then("the report says no findings")]
+fn report_no_findings(world: &mut CliWorld) {
+    assert!(world.stdout.contains("no findings"), "{}", world.stdout);
+}
+
+#[then("the error output holds one note that names the rules setting")]
+fn one_note_on_rules(world: &mut CliWorld) {
+    let notes: Vec<&str> = world
+        .stderr
+        .lines()
+        .filter(|line| line.starts_with("note:"))
+        .collect();
+    assert_eq!(notes.len(), 1, "one note in {:?}", world.stderr);
+    assert!(notes[0].contains("settings.rules"), "{}", notes[0]);
 }
 
 #[then("the error output holds no colour codes")]

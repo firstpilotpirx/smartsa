@@ -6,7 +6,8 @@ Project name: **Smart Static Analyzer**; short name and command: `smartsa`. The 
 
 Related files:
 
-- [smartsa.example.yaml](smartsa.example.yaml) — an example config with 10 rules in the agreed format.
+- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 13 start rules.
+- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 13 built-in start rules, one rule file each, and the built-in prompt template.
 - [rule-catalog.md](rule-catalog.md) — the catalog of candidate rules (short statements, not ready prompts).
 
 ## 1. Goal
@@ -19,17 +20,24 @@ A small local model (about 7–14B parameters) does the check.
 
 1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request.
 2. **Everything in English**: the prompt template, the rule texts, the examples, the model's answers.
-3. **One YAML config** of three parts: `settings`, `prompt_template`, `rules`.
+3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`. Each rule lives in its own rule file. The 13 start rules and the prompt template are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
 4. **Every rule has the same set of fields.** An unused field is `null`.
 5. **Regular expressions on the name and on the text of the piece decide whether a rule applies.** The rule format has no AST queries.
 6. **Language differences go into `language_sets`**: the meaning of a rule is written once; the regexes, paths and examples are given per set of languages. Within one rule, a language belongs to one set only.
 7. **No external reference.** Glossary, invariants and project conventions are written straight into the rule text.
 8. **No `confidence` field.** A rule's reliability is not stored in its description.
-9. **Start with the 10 rules** of [smartsa.example.yaml](smartsa.example.yaml); the rest are added later.
+9. **Start with the 13 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02 and the 3 config rules K06, K09, K14; the rest are added later.
 
 ## 3. Config format
 
-The reference for the format is [smartsa.example.yaml](smartsa.example.yaml). The fields are described below.
+Two kinds of files:
+
+- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
+- **A rule file** holds one rule (§ 3.3). Its name is the rule id plus `.yaml` or `.yml`. The built-in rule files are in [config-loader/rules](../smartsa/smartsa/components/config-loader/rules/).
+
+The available rules are the built-in ones and the rule files under every path of `settings.rule_paths`. A path is a folder or a file; a relative path is taken from the folder of the run; a folder is read with its subfolders, and only `*.yaml` and `*.yml` files are read. A missing path fails the run. Two rule files with one id fail the run.
+
+No rule is on by default. Each entry of `settings.rules` is a full id, which turns on that rule, or a prefix, which turns on every available rule whose id starts with it: `rules: [N, S01, P]`. An entry that matches no rule fails the run. `--rule` replaces the list for one run, `--rule-path` replaces `settings.rule_paths`, and `--skip-rule` turns matching rules off for one run. A run with no rule on exits 0 with a note.
 
 ### 3.1. settings
 
@@ -40,10 +48,12 @@ The reference for the format is [smartsa.example.yaml](smartsa.example.yaml). Th
 | `exclude_paths` | Glob patterns of files that are never checked |
 | `lines` | Shared size limit of a piece: `{min, max}` lines |
 | `only_changed_lines` | `true` — report a finding only if its quote falls on changed lines |
+| `rule_paths` | Folders or files of rule files, besides the built-in rules; default `[]` |
+| `rules` | Rule ids or prefixes to turn on; default `[]` |
 
 ### 3.2. prompt_template
 
-The prompt text shared by all rules. The linter replaces only the known placeholders and leaves other curly braces (the JSON sample) as they are.
+The prompt text shared by all rules. It is built into the binary; a top-level `prompt_template` in `smartsa.yaml` replaces it. The linter replaces only the known placeholders and leaves other curly braces (the JSON sample) as they are.
 
 | Placeholder | Source |
 | --- | --- |
@@ -53,17 +63,28 @@ The prompt text shared by all rules. The linter replaces only the known placehol
 | `{not_violation}` | the list `prompt.not_violation`, one line per item |
 | `{examples}` | the examples of the language set that holds the file's language |
 | `{language}` | the language of the checked file |
-| `{code}` | the checked piece of code |
+| `{code}` | the checked piece of code, each line prefixed with its file line number and ` \| `; a changed line starts with `>` (`  42 \| `, `> 43 \| `) |
+| `{path}` | the file path of the piece |
+| `{package}` | the package or module of the piece (Java package, Go package, Rust module path, Python module, TypeScript file path) |
+| `{class}` | the chain of types holding the piece, joined by `::` for Rust and `.` for the rest |
+| `{function}` | the method or function name |
+| `{signature}` | the declaration without its body, annotations or decorators |
+| `{scope}` | the scope of the piece: `diff`, `method`, `class` or `file` |
+| `{lines}` | the piece's lines as `first-last` |
+| `{changed_lines}` | the changed lines as runs, such as `42-44, 50` |
 
-The linter turns the examples into text itself: the example code, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
+A fact the piece does not have is filled with an empty text.
+
+The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
 
 ### 3.3. Rule
 
+One rule file holds one rule with every field below; an unused field is `null`. A missing or unknown field fails the run. A rule is on only when `settings.rules` turns it on.
+
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `id` | string | Identifier, for example `N01` |
+| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S, T and K; a team picks other letters |
 | `name` | string | Short name; goes into the prompt and the finding |
-| `enabled` | bool | Whether the rule is on |
 | `severity` | `error`, `warning`, `hint` | How important a finding is |
 | `scope` | `method`, `class`, `file`, `diff` | Which piece of code the model gets |
 | `lines` | `{min, max}` or `null` | Own size limit; `null` — the shared one from `settings` |
@@ -79,7 +100,7 @@ The linter turns the examples into text itself: the example code, and under it a
 
 | Field | Purpose |
 | --- | --- |
-| `languages` | Languages of the set |
+| `languages` | Languages of the set, by id: the five code languages `java`, `go`, `rust`, `python`, `typescript`, and the eight config languages `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile`, `sql` |
 | `paths` | Glob patterns of files; `null` — any file of these languages |
 | `name_regex` | The rule runs if the method or class name matches |
 | `body_regex` | The rule runs if the text of the piece has a match |
@@ -91,9 +112,9 @@ The linter turns the examples into text itself: the example code, and under it a
 ## 4. How the linter works
 
 1. Get the diff (a PR or uncommitted changes).
-2. Drop the files in `exclude_paths`; detect each file's language.
+2. Drop the files in `exclude_paths`; detect each file's language by its extension, or by its name when no extension names one (`Dockerfile`, `Containerfile`, `go.mod`). A config file gives only file and diff pieces.
 3. Use the diff to find the changed methods and classes and cut them out whole. The model gets a whole method, not pieces of the diff.
-4. For each piece, pick the rules: `enabled`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not.
+4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not.
 5. For each "piece + rule" pair, build the prompt from the template and call the model. If `votes` is above 1, call it that many times and take the majority.
 6. Parse the JSON answer. Invalid JSON counts as no finding.
 7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines.
@@ -102,10 +123,10 @@ The linter turns the examples into text itself: the example code, and under it a
 The model's answer format:
 
 ```json
-{"violation": true, "line": 3, "quote": "...", "reason": "..."}
+{"violation": true, "line": 42, "quote": "...", "reason": "..."}
 ```
 
-`line` is the line number inside the given piece, starting at 1; the linter converts it to the file's line number.
+`line` is the file line number shown before the code line; a line outside the piece counts as no line. A line-number prefix the model copies into the quote is stripped before the quote check.
 
 ## 5. Proposed, not agreed
 
@@ -125,7 +146,7 @@ These items came up as ideas. Each needs a decision before or during the impleme
 - **Diff rules** (`scope: diff`, group X of the catalog). They need a second prompt template with "before", "after" and the commit message.
 - **Rules on two files at once**: comparing config profiles, the second half of a paired operation, a test and the method it tests. They do not fit the current format.
 - **Several violations in one piece.** The answer holds one violation now; `scope: class` and `file` will need a list.
-- **Config rules** (group K of the catalog). The format allows them (`scope: file`, `paths`), but none is written yet.
+- **More config rules** (group K of the catalog). The start config rules K06, K09 and K14 are built in; the others, a secret in any config (K03) and checks across two config files among them, wait.
 
 ## 7. Known difficulties
 
@@ -144,7 +165,7 @@ These items came up as ideas. Each needs a decision before or during the impleme
 
 ## 9. State now
 
-- The config format is agreed; the example with 10 rules is in [smartsa.example.yaml](smartsa.example.yaml).
+- The config format is agreed; the 13 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
 - The example is checked for form only: the YAML parses, the fields are uniform, the regexes compile, the example quotes are in their code.
 - No rule has run on a model yet. Rule texts and the `not_violation` bounds will need tuning after the first runs.
 

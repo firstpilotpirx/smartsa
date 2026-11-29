@@ -1,6 +1,8 @@
 use tree_sitter::{Language as TsLanguage, Node};
 
-use super::grammar::{Grammar, field_text, named_unit, wrapped};
+use super::grammar::{
+    Grammar, body_header, field_text, named_unit, no_package, no_receiver, wrapped,
+};
 use crate::core::domain::code_unit::UnitKind;
 
 const METHODS: [&str; 3] = [
@@ -39,12 +41,27 @@ fn anchor(node: Node<'_>) -> Node<'_> {
     wrapped(node, &["export_statement"])
 }
 
+/// A variable holding a function: its declaration up to the function's body.
+fn header(node: Node<'_>) -> (Node<'_>, Option<Node<'_>>) {
+    if node.kind() != "variable_declarator" {
+        return body_header(node);
+    }
+    let body = node
+        .child_by_field_name("value")
+        .and_then(|value| value.child_by_field_name("body"));
+    (wrapped(node, &DECLARATIONS), body)
+}
+
 fn grammar_of(language: TsLanguage) -> Grammar {
     Grammar {
         language,
         prefix_kinds: &["comment", "decorator"],
         unit,
         anchor,
+        package: no_package,
+        header,
+        skipped_kinds: &["decorator"],
+        receiver: no_receiver,
     }
 }
 

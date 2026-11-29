@@ -69,17 +69,16 @@ async fn pair_checked_once(world: &mut CheckWorld) {
     );
 }
 
-#[given("a cached violation whose line is not changed in the new diff")]
+#[given(
+    "a cached violation on a line the diff did not change, kept by a run that reported every line"
+)]
 async fn cached_violation_on_unchanged_line(world: &mut CheckWorld) {
+    // The changed lines are marked in the prompt, so the diff stays the same
+    // and the first check reports every line to fill the cache.
     world.model.default = Reply::Violation;
-    world.settings.only_changed_lines = true;
-    world.check().await;
-    assert_eq!(
-        world.outcome().findings.len(),
-        1,
-        "the first diff changed it"
-    );
     world.pairs[0].piece.changed_lines = vec![40, 42, 43];
+    world.check().await;
+    assert_eq!(world.outcome().findings.len(), 1, "all lines were reported");
 }
 
 #[when(regex = r"^the pairs? (?:is|are) checked$")]
@@ -93,7 +92,7 @@ async fn question_changes(world: &mut CheckWorld) {
     world.check().await;
 }
 
-#[when("the pair is checked again with only changed lines reported")]
+#[when("the pair is checked again on the same diff with only changed lines reported")]
 async fn checked_again_changed_lines(world: &mut CheckWorld) {
     world.settings.only_changed_lines = true;
     world.check().await;
@@ -129,7 +128,7 @@ fn one_finding_from(world: &mut CheckWorld, which: String) {
     assert_eq!(findings[0].line, 41);
 }
 
-#[then("no finding is reported")]
+#[then(regex = r"^no finding is reported(?: for that pair)?$")]
 fn no_finding(world: &mut CheckWorld) {
     let findings = &world.outcome().findings;
     assert!(findings.is_empty(), "findings: {findings:?}");

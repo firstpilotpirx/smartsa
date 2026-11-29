@@ -75,8 +75,15 @@ fn pair(item: &CheckItem) -> CheckPair {
         piece: PieceInput {
             path: piece.path.clone(),
             language: piece.language.clone(),
+            package: piece.facts.package.clone(),
+            class: piece.facts.class.clone(),
+            function: piece.facts.function.clone(),
+            signature: piece.facts.signature.clone(),
+            scope: piece.scope.as_str().to_owned(),
+            place: piece.facts.place.clone(),
             text: piece.text.clone(),
             first_line: piece.first_line,
+            last_line: piece.last_line,
             changed_lines: piece.changed_lines.clone(),
         },
         rule: RuleInput {
@@ -130,6 +137,7 @@ fn finding(finding: Finding) -> RunFinding {
         severity: severity_text(finding.severity).to_owned(),
         rule_id: finding.rule_id,
         rule_name: finding.rule_name,
+        place: finding.place,
         quote: finding.quote,
         reason: finding.reason,
     }

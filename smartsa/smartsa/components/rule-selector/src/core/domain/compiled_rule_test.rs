@@ -9,19 +9,9 @@ const SHARED: LineLimit = LineLimit { min: 1, max: 100 };
 const TWO_LINES: &str = "func Run() {\n}";
 
 #[test]
-fn an_enabled_rule_of_the_scope_and_language_applies() {
+fn a_rule_of_the_scope_and_language_applies() {
     let piece = method_piece("a.go", "go", "Run", TWO_LINES);
     assert!(method_rule("M01", &["go"]).applies(&piece));
-}
-
-#[test]
-fn a_disabled_rule_does_not_apply() {
-    let piece = method_piece("a.go", "go", "Run", TWO_LINES);
-    let rule = CompiledRule {
-        enabled: false,
-        ..method_rule("M01", &["go"])
-    };
-    assert!(!rule.applies(&piece));
 }
 
 #[test]

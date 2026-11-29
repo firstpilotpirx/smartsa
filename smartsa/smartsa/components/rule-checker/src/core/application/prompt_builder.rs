@@ -7,7 +7,7 @@ use crate::core::domain::prompt::Prompt;
 use crate::core::domain::rule_input::RuleInput;
 
 /// The placeholders the template may name; any other braces stay as they are.
-const PLACEHOLDERS: [&str; 7] = [
+const PLACEHOLDERS: [&str; 15] = [
     "{name}",
     "{question}",
     "{violation_if}",
@@ -15,6 +15,14 @@ const PLACEHOLDERS: [&str; 7] = [
     "{examples}",
     "{language}",
     "{code}",
+    "{path}",
+    "{package}",
+    "{class}",
+    "{function}",
+    "{signature}",
+    "{scope}",
+    "{lines}",
+    "{changed_lines}",
 ];
 
 /// Fills the known placeholders of the prompt template.
@@ -61,8 +69,66 @@ fn value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
         "{not_violation}" => list(&rule.not_violation),
         "{examples}" => examples(&rule.examples),
         "{language}" => piece.language.clone(),
-        _ => piece.text.clone(),
+        "{path}" => piece.path.clone(),
+        "{package}" => piece.package.clone(),
+        "{class}" => piece.class.clone(),
+        "{function}" => piece.function.clone(),
+        "{signature}" => piece.signature.clone(),
+        "{scope}" => piece.scope.clone(),
+        "{lines}" => format!("{}-{}", piece.first_line, piece.last_line),
+        "{changed_lines}" => runs(&piece.changed_lines),
+        _ => code(piece),
     }
+}
+
+/// The changed lines as runs of adjacent lines, such as `42-44, 50`.
+fn runs(lines: &[u32]) -> String {
+    let mut sorted = lines.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let mut runs: Vec<(u32, u32)> = Vec::new();
+    for line in sorted {
+        match runs.last_mut() {
+            Some((_, last)) if last.saturating_add(1) == line => *last = line,
+            _ => runs.push((line, line)),
+        }
+    }
+    runs.iter()
+        .map(|&(first, last)| {
+            if first == last {
+                first.to_string()
+            } else {
+                format!("{first}-{last}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The piece's code, each line with its change mark and file line number.
+fn code(piece: &PieceInput) -> String {
+    let last = piece.last_line.max(piece.first_line);
+    numbered(&piece.text, piece.first_line, last, |line| {
+        piece.changed_lines.contains(&line)
+    })
+}
+
+/// `text` with each line prefixed by a mark (`>` when `changed`, else a
+/// space), a space, its number right-aligned to the digits of `last` and ` | `.
+fn numbered(text: &str, first: u32, last: u32, changed: impl Fn(u32) -> bool) -> String {
+    let width = last.to_string().len();
+    text.lines()
+        .zip(first..)
+        .map(|(line, number)| {
+            let mark = if changed(number) { '>' } else { ' ' };
+            format!("{mark} {number:>width$} | {line}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 fn list(items: &[String]) -> String {
@@ -88,7 +154,12 @@ fn example(example: &Example) -> String {
     };
     format!(
         "Example ({verdict}):\n{}\nAnswer: {}",
-        example.code,
+        numbered(
+            &example.code,
+            1,
+            count(example.code.lines().count()).max(1),
+            |_| false
+        ),
         sample_answer(example)
     )
 }

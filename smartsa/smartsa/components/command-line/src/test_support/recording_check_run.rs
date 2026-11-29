@@ -56,7 +56,6 @@ fn record(command: &RunCommand) -> String {
         "config: {}",
         command.config.as_deref().unwrap_or("none")
     );
-    let _ = writeln!(out, "rules: {}", command.rules.join(", "));
     let _ = writeln!(out, "skip_rules: {}", command.skip_rules.join(", "));
     let _ = writeln!(out, "print_config: {}", command.print_config);
     out

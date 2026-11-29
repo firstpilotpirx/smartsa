@@ -1,0 +1,133 @@
+# 2. The method documentation says one thing, the code does another.
+id: D01
+name: Documentation contradicts the code
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: >
+    Does the behavior of the method match what its doc comment says?
+  violation_if:
+    - the doc promises one return value and the code returns another
+    - the doc says the method returns null or an empty result, but the code throws an exception, or the other way round
+    - the doc describes a parameter differently from how it is used
+    - the doc names units or a range that do not match the code
+  not_violation:
+    - the doc is incomplete but does not contradict the code
+    - the doc describes the method in general words
+    - the difference is only in style or wording
+language_sets:
+  - languages: [java, typescript]
+    paths: null
+    name_regex: null
+    body_regex: '/\*\*'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          /**
+           * Finds a user by email.
+           * @return the user, or null if not found
+           */
+          User findByEmail(String email) {
+            return repo.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
+          }
+        quote: '.orElseThrow(() -> new UserNotFoundException(email));'
+        reason: The doc promises null when the user is not found, but the code throws an exception.
+      - verdict: ok
+        code: |
+          /**
+           * Finds a user by email.
+           * @throws UserNotFoundException if no user has this email
+           */
+          User findByEmail(String email) {
+            return repo.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
+          }
+        quote: null
+        reason: null
+  - languages: [python]
+    paths: null
+    name_regex: null
+    body_regex: '"""'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          def find_by_email(email):
+              """Return the user, or None if not found."""
+              user = repo.find_by_email(email)
+              if user is None:
+                  raise UserNotFound(email)
+              return user
+        quote: 'raise UserNotFound(email)'
+        reason: The doc promises None when the user is not found, but the code raises an exception.
+      - verdict: ok
+        code: |
+          def find_by_email(email):
+              """Return the user, or None if not found."""
+              return repo.find_by_email(email)
+        quote: null
+        reason: null
+  - languages: [go]
+    paths: null
+    name_regex: null
+    body_regex: '(?m)^\s*//\s'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          // FindByEmail returns the user, or nil if no user has this email.
+          func (r *Repo) FindByEmail(email string) (*User, error) {
+              u, ok := r.byEmail[email]
+              if !ok {
+                  return nil, ErrUserNotFound
+              }
+              return u, nil
+          }
+        quote: 'return nil, ErrUserNotFound'
+        reason: The doc promises nil without an error when the user is not found, but the code returns an error.
+      - verdict: ok
+        code: |
+          // FindByEmail returns ErrUserNotFound if no user has this email.
+          func (r *Repo) FindByEmail(email string) (*User, error) {
+              u, ok := r.byEmail[email]
+              if !ok {
+                  return nil, ErrUserNotFound
+              }
+              return u, nil
+          }
+        quote: null
+        reason: null
+  - languages: [rust]
+    paths: null
+    name_regex: null
+    body_regex: '///'
+    skip_if_regex: null
+    examples:
+      - verdict: violation
+        code: |
+          /// Finds a user by email. Returns `None` if no user has this email.
+          fn find_by_email(&self, email: &str) -> Result<User, UserError> {
+              self.users
+                  .get(email)
+                  .cloned()
+                  .ok_or(UserError::NotFound)
+          }
+        quote: '.ok_or(UserError::NotFound)'
+        reason: The doc promises None when the user is not found, but the code returns an error.
+      - verdict: ok
+        code: |
+          /// Finds a user by email. Returns `UserError::NotFound` if no user has this email.
+          fn find_by_email(&self, email: &str) -> Result<User, UserError> {
+              self.users
+                  .get(email)
+                  .cloned()
+                  .ok_or(UserError::NotFound)
+          }
+        quote: null
+        reason: null

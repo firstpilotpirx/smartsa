@@ -29,12 +29,11 @@ pub fn open_set(languages: &[&str]) -> CompiledSet {
     }
 }
 
-/// An enabled method rule with one open set of `languages`, 1 vote.
+/// A method rule with one open set of `languages`, 1 vote.
 pub fn method_rule(id: &str, languages: &[&str]) -> CompiledRule {
     CompiledRule {
         id: id.to_owned(),
         name: format!("rule {id}"),
-        enabled: true,
         scope: "method".to_owned(),
         lines: None,
         votes: 1,

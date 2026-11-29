@@ -1,4 +1,6 @@
 depends_on:
   - change: rule-sets
     why: rule files and ids come from it
+  - change: piece-context
+    why: the two-piece prompt and the quote check build on its numbered lines and file-line answers
 priority: normal

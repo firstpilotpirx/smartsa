@@ -44,5 +44,10 @@ fn piece_view(piece: Piece) -> PieceView {
         first_line: piece.first_line,
         last_line: piece.last_line,
         changed_lines: piece.changed_lines,
+        package: piece.package,
+        class: piece.class,
+        function: piece.function,
+        signature: piece.signature,
+        place: piece.place,
     }
 }

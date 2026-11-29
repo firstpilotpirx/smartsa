@@ -14,6 +14,7 @@ fn language(word: &str) -> (&'static str, &'static str) {
         "Python" => ("python", "py"),
         "Rust" => ("rust", "rs"),
         "TypeScript" => ("typescript", "ts"),
+        "YAML" => ("yaml", "yaml"),
         other => panic!("no language is known for {other:?}"),
     }
 }
@@ -23,8 +24,6 @@ fn language(word: &str) -> (&'static str, &'static str) {
 pub struct SelectWorld {
     pieces: Vec<PieceSpec>,
     rules: Vec<RuleSpec>,
-    only: Vec<String>,
-    skip: Vec<String>,
     result: Option<Result<Vec<PairView>, SelectError>>,
 }
 
@@ -52,13 +51,26 @@ impl SelectWorld {
         });
     }
 
-    /// An enabled method rule of one open language set for `word`; `edit`
+    /// A changed file piece `name` of `lines` lines, at the repository root.
+    pub fn add_file(&mut self, word: &str, name: &str, lines: u32) {
+        let text: Vec<String> = (1..=lines).map(|i| format!("key{i}: value{i}")).collect();
+        self.pieces.push(PieceSpec {
+            path: name.to_owned(),
+            language: language(word).0.to_owned(),
+            scope: "file".to_owned(),
+            name: name.to_owned(),
+            text: text.join("\n"),
+            first_line: 1,
+            last_line: lines,
+        });
+    }
+
+    /// A turned-on method rule of one open language set for `word`; `edit`
     /// changes it before it is added.
     pub fn add_rule(&mut self, id: &str, word: &str, edit: impl FnOnce(&mut RuleSpec)) {
         let mut rule = RuleSpec {
             id: id.to_owned(),
             name: format!("Rule {id}"),
-            enabled: true,
             scope: "method".to_owned(),
             lines: None,
             votes: 1,
@@ -71,21 +83,11 @@ impl SelectWorld {
         self.rules.push(rule);
     }
 
-    pub fn only(&mut self, id: &str) {
-        self.only.push(id.to_owned());
-    }
-
-    pub fn skip(&mut self, id: &str) {
-        self.skip.push(id.to_owned());
-    }
-
     /// Compiles the rules through the gateway and selects the pairs.
     pub fn run(&mut self) {
         let request = SelectRequest {
             rules: self.rules.clone(),
             lines: SHARED,
-            only_rules: self.only.clone(),
-            skip_rules: self.skip.clone(),
         };
         self.result =
             Some(RuleSelectorConfig::gateway(&request).map(|gateway| gateway.select(&self.pieces)));

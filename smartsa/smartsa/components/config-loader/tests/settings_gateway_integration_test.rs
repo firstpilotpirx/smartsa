@@ -8,6 +8,7 @@ use config_loader::core::application::load_config::LoadConfig;
 use config_loader::core::application::load_request::LoadRequest;
 use config_loader::core::application::loaded::Loaded;
 use config_loader::core::domain::config_error::ConfigError;
+use config_loader::core::domain::origin::Origin;
 use config_loader::{
     ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, SettingsFlag,
     SettingsGateway, SettingsRequest, TextSource,
@@ -36,7 +37,8 @@ fn cwd() -> PathBuf {
 
 /// A real merged result to hand back from the mock.
 fn loaded_fixture() -> Result<Loaded, ConfigError> {
-    let files = BTreeMap::from([(cwd().join("smartsa.yaml"), VALID.to_owned())]);
+    let text = VALID.replacen("  parallel: 1\n", "  parallel: 1\n  rules: [D01, N01]\n", 1);
+    let files = BTreeMap::from([(cwd().join("smartsa.yaml"), text)]);
     let loader = ConfigLoaderConfig::loader(Box::new(MemorySource(files)));
     let request = LoadRequest {
         cwd: cwd(),
@@ -56,7 +58,6 @@ fn settings_request() -> SettingsRequest {
             value: "5".into(),
         }],
         sets: vec!["settings.lines.max=80".into()],
-        only_rules: vec!["N01".into()],
         skip_rules: vec!["D01".into()],
     }
 }
@@ -75,20 +76,20 @@ fn the_request_reaches_the_use_case_field_by_field() {
                 && r.flags[0].key == "settings.llm_retries"
                 && r.flags[0].value == "5"
                 && r.sets == ["settings.lines.max=80"]
-                && r.only_rules == ["N01"]
                 && r.skip_rules == ["D01"]
         })
         .times(1)
         .returning(|_| {
             Err(ConfigError::UnknownRuleId {
                 id: "X99".into(),
+                origin: Origin::Flag("--rule".into()),
                 known: vec!["N01".into(), "D01".into()],
             })
         });
     let gateway = SettingsGateway::new(Arc::new(loader));
     let error = gateway.load(&settings_request()).unwrap_err();
-    assert_eq!(error.text(), "unknown rule X99");
-    assert_eq!(error.hint(), "use one of: N01, D01");
+    assert_eq!(error.text(), "unknown rule or prefix X99 (from --rule)");
+    assert_eq!(error.hint(), "use one of: D01, N01");
 }
 
 #[test]
@@ -124,62 +125,48 @@ fn the_merged_settings_expose_the_exclude_paths_and_the_shared_lines() {
 }
 
 #[test]
-fn the_merged_settings_expose_every_rule_in_file_order() {
+fn the_merged_settings_expose_every_turned_on_rule_in_start_rule_order() {
     let rules = merged_fixture().unwrap().rules();
     let filters: Vec<_> = rules
         .iter()
         .map(|rule| {
-            let sets: Vec<_> = rule
+            let languages: Vec<_> = rule
                 .language_sets
                 .iter()
-                .map(|set| LanguageSetView {
-                    examples: Vec::new(),
-                    ..set.clone()
-                })
+                .map(|set| set.languages.join(","))
                 .collect();
             (
                 rule.id.as_str(),
                 rule.name.as_str(),
-                rule.enabled,
                 rule.scope.as_str(),
                 rule.lines,
                 rule.votes,
-                sets,
+                languages,
             )
         })
         .collect();
+    let languages = vec![
+        "java,typescript".to_owned(),
+        "python".to_owned(),
+        "go".to_owned(),
+        "rust".to_owned(),
+    ];
     let expected = vec![
         (
             "N01",
             "Query method with a side effect",
-            true,
             "method",
             None,
             1,
-            vec![LanguageSetView {
-                languages: vec!["java".into(), "typescript".into()],
-                paths: None,
-                name_regex: Some("^(get|find|is|has)[A-Z]".into()),
-                body_regex: None,
-                skip_if_regex: None,
-                examples: Vec::new(),
-            }],
+            languages.clone(),
         ),
         (
             "D01",
             "Documentation contradicts the code",
-            true,
             "method",
             None,
             1,
-            vec![LanguageSetView {
-                languages: vec!["java".into()],
-                paths: None,
-                name_regex: None,
-                body_regex: None,
-                skip_if_regex: None,
-                examples: Vec::new(),
-            }],
+            languages,
         ),
     ];
     assert_eq!(filters, expected);
@@ -189,10 +176,9 @@ fn the_merged_settings_expose_every_rule_in_file_order() {
 fn the_rule_views_carry_what_the_checker_reads() {
     let rules = merged_fixture().unwrap().rules();
     let severities: Vec<_> = rules.iter().map(|rule| rule.severity.as_str()).collect();
-    assert_eq!(severities, ["error", "warning"]);
+    assert_eq!(severities, ["error", "error"]);
     assert!(rules.iter().all(|rule| rule.quote_required));
-    assert_eq!(
-        rules[1].prompt.question,
-        "Does the doc comment say something the code does not do?"
-    );
+    assert!(rules.iter().all(|rule| !rule.prompt.question.is_empty()));
+    let first_set: &LanguageSetView = &rules[0].language_sets[0];
+    assert_ne!(first_set.examples.len(), 0);
 }

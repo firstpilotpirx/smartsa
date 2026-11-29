@@ -9,6 +9,7 @@ pub mod language_set;
 pub mod line_limit;
 pub mod origin;
 pub mod rule;
+pub mod rule_match;
 pub mod rule_prompt;
 pub mod scope;
 pub mod secret;

@@ -20,8 +20,8 @@ use rule_checker::core::domain::prompt::Prompt;
 
 /// The model id the fake server serves.
 pub const MODEL: &str = "qwen2.5-coder-14b-instruct-mlx";
-/// The piece line and quote a violating answer names.
-pub const VIOLATION_LINE: u32 = 2;
+/// The file line and quote a violating answer names.
+pub const VIOLATION_LINE: u32 = 41;
 pub const VIOLATION_QUOTE: &str = "count = 0;";
 
 /// One scripted reply of the fake model.

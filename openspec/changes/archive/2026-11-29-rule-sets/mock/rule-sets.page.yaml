@@ -1,0 +1,119 @@
+title: smartsa rule sets (mock)
+template: report
+sub: the settings file, a rule file, --print-config, the errors and the no-rule note of rule-sets; invented rules only
+blocks:
+  - kind: box
+    title: "Colours (only when the error stream is a terminal)"
+    blocks:
+      - kind: table
+        columns: ["Part", "Look"]
+        rows:
+          - ["error:", "red bold, as today"]
+          - ["hint:", "cyan, as today"]
+          - ["note:", "yellow, new"]
+          - ["the id, prefix, file or key at fault", "bold"]
+          - ["print-config", "plain text, as today: it is meant for pipes"]
+  - kind: box
+    title: "smartsa.yaml: settings only"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          settings:
+            model: qwen2.5-coder:14b
+            base: main
+            rule_paths: [.smartsa/rules]     # folders or files; subfolders are read too
+            rules: [N, S01, P]               # ids or prefixes; nothing is on by default
+          # prompt_template: |               # optional: replaces the built-in template
+  - kind: box
+    title: "A rule file: .smartsa/rules/team/P01.yaml"
+    blocks:
+      - kind: code-block
+        lang: yaml
+        code: |
+          id: P01                            # must equal the file name
+          name: Retry without a limit
+          severity: warning
+          scope: method
+          lines: null
+          votes: 1
+          quote_required: true
+          callee_signatures: false
+          prompt:
+            question: >
+              Does the method retry a call in a loop with no limit?
+            violation_if: [...]
+            not_violation: [...]
+          language_sets:
+            - languages: [go]
+              paths: null
+              name_regex: null
+              body_regex: "for\\s*\\{"
+              skip_if_regex: null
+              examples: [...]
+  - kind: box
+    title: "smartsa --print-config (part)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          mode: the branch against main                         # from default
+          settings.model: qwen2.5-coder:14b                     # from smartsa.yaml
+          ...
+          settings.rule_paths: [.smartsa/rules]                 # from smartsa.yaml
+          settings.rules: [N, S01, P]                           # from smartsa.yaml
+          prompt_template: <31 lines>                           # from default
+          rules.N01.name: Query method with a side effect       # from built-in N01.yaml
+          rules.N01.severity: error                             # from built-in N01.yaml
+          ...
+          rules.S01.name: Sensitive data in a log               # from built-in S01.yaml
+          ...
+          rules.P01.name: Retry without a limit                 # from .smartsa/rules/team/P01.yaml
+          rules.P01.severity: warning                           # from .smartsa/rules/team/P01.yaml
+          ...
+  - kind: box
+    title: "Errors (exit 2)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          $ smartsa --rule X99
+          error: unknown rule or prefix X99 (from --rule)
+          hint: use one of: C01, C06, D01, L01, L05, N01, P01, S01, S03, T02, U02
+
+          $ smartsa                      # .smartsa/rules/N01.yaml exists
+          error: two rule files have the id N01: built-in N01.yaml and .smartsa/rules/N01.yaml
+          hint: give your rule an id with letters no built-in group uses (N, D, L, C, U, S, T)
+
+          $ smartsa                      # P01.yaml holds id: P02
+          error: .smartsa/rules/team/P01.yaml: id P02 does not match the file name P01
+          hint: name the file P02.yaml or set id: P01
+
+          $ smartsa                      # rule_paths: [rules/missing]
+          error: rule path rules/missing does not exist (from smartsa.yaml)
+          hint: create the folder or fix settings.rule_paths
+
+          $ smartsa                      # an old smartsa.yaml with a rules: list of rule bodies
+          error: smartsa.yaml: rules: rule bodies no longer live in the settings file
+          hint: move each rule to its own file under a folder in settings.rule_paths; turn rules on with settings.rules
+  - kind: box
+    title: "No rule on (exit 0)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          $ smartsa --last-commit
+          note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]
+          SmartSA 0.8.0 · HEAD~1..HEAD · 1 file · 1 piece · 0 rules · qwen2.5-coder:14b
+          ✓ no findings in 1 piece
+          exit 0
+  - kind: box
+    title: "smartsa --help: the Rules section"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          Rules:
+                --rule-path <PATH>    Read rule files from this folder or file (repeat)
+                --rule <ID>           Run only the rules of this id or prefix (repeat)
+                --skip-rule <ID>      Turn off the rules of this id or prefix for this run (repeat)

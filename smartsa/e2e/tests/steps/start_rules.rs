@@ -13,6 +13,8 @@
 //! - file: the path from the language folder's root;
 //! - piece name: the method name; it is unique in the folder, no other
 //!   piece's code holds it, and no example of the rule's prompt holds it;
+//!   in the `config` folder, whose pieces are whole files, a marker text that
+//!   only that file holds (a crate, stage or workflow name);
 //! - line and quote, planted rows only: the file line the finding points at
 //!   and the quote it shows; T02 rows give the piece's first line and no
 //!   quote.
@@ -34,8 +36,12 @@ const EXAMPLE_SETTINGS: &str = "docs/smartsa.example.yaml";
 const MODEL: &str = "qwen2.5-coder-14b-instruct-mlx";
 const REASON: &str = "the planted piece breaks the rule";
 
-/// The ten start rules of the example settings file: id and name.
-const RULES: [(&str, &str); 10] = [
+/// The folder of the sample config files.
+const CONFIG: &str = "config";
+
+/// The thirteen start rules of the example settings file, in its order: id
+/// and name.
+const RULES: [(&str, &str); 13] = [
     ("N01", "Query method with a side effect"),
     ("D01", "Documentation contradicts the code"),
     ("L01", "Error message contradicts the condition"),
@@ -46,7 +52,23 @@ const RULES: [(&str, &str); 10] = [
     ("S01", "Sensitive data in a log"),
     ("S03", "Missing resource ownership check"),
     ("T02", "Test without meaningful assertions"),
+    ("K06", "Dependency version left open"),
+    ("K09", "Unsafe Dockerfile"),
+    ("K14", "CI step that does not do what it says"),
 ];
+
+/// The config language of a sample config file, by its name.
+fn config_language(file: &str) -> &'static str {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    if name.starts_with("Dockerfile") {
+        return "dockerfile";
+    }
+    match Path::new(name).extension().and_then(|ext| ext.to_str()) {
+        Some("toml") => "toml",
+        Some("yml" | "yaml") => "yaml",
+        _ => panic!("no config language for the sample {file}"),
+    }
+}
 
 /// One row of a language folder's manifest.
 #[derive(Debug, Clone)]
@@ -122,11 +144,12 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// The answer of the stub for a planted piece, fenced the way the local
-/// Qwen model fences its JSON.
+/// Qwen model fences its JSON. The answer names the file line of the
+/// violation.
 fn violation_answer(piece: &Piece) -> String {
     let answer = serde_json::json!({
         "violation": true,
-        "line": 1,
+        "line": piece.line,
         "quote": piece.quote,
         "reason": REASON,
     });
@@ -191,9 +214,22 @@ fn planted(world: &E2eWorld) -> BTreeSet<Found> {
 // ---------------------------------------------------------------- Given
 
 #[given(
-    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each start rule"
+    expr = "a git repository holding the sample code of {word}, with one planted violation and one near miss for each of the ten code start rules"
 )]
 fn samples(world: &mut E2eWorld, language: String) {
+    load_samples(world, language);
+}
+
+#[given(
+    "a git repository holding the sample config files, with one planted violation and one near miss for each of the three config start rules"
+)]
+fn config_samples(world: &mut E2eWorld) {
+    load_samples(world, CONFIG.to_owned());
+}
+
+/// Writes the samples of the folder `language` into a new git repository
+/// and reads its manifest.
+fn load_samples(world: &mut E2eWorld, language: String) {
     let folder = Path::new(SAMPLES).join(&language);
     assert!(
         folder.join(MANIFEST).is_file(),
@@ -219,8 +255,27 @@ fn example_settings(world: &mut E2eWorld) {
     git(world, &["commit", "-q", "-m", "add the samples"]);
 }
 
+#[given(expr = "a settings file that turns on only the rule {word} and names no rule path")]
+fn example_with_one_rule(world: &mut E2eWorld, id: String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let text = fs::read_to_string(root.join(EXAMPLE_SETTINGS)).expect("read the example file");
+    let start_rules = RULES.map(|(rule, _)| rule).join(", ");
+    let all_on = format!("  rules: [{start_rules}]\n");
+    assert!(text.contains(&all_on), "the example turns on no {all_on:?}");
+    assert!(
+        text.contains("  rule_paths: []\n"),
+        "the example names a rule path"
+    );
+    world.write_file(
+        SETTINGS,
+        &text.replacen(&all_on, &format!("  rules: [{id}]\n"), 1),
+    );
+    git(world, &["add", "-A"]);
+    git(world, &["commit", "-q", "-m", "add the samples"]);
+}
+
 #[given(
-    "a stub model server that reports a violation only for each planted piece with its own rule"
+    regex = r"^a stub model server that reports a violation only for each planted (?:piece|file) with its own rule$"
 )]
 fn stub_planted(world: &mut E2eWorld) {
     let pieces = world.start.pieces.clone();
@@ -274,8 +329,57 @@ fn nothing_else(world: &mut E2eWorld) {
     );
 }
 
+#[then(expr = "the model server was asked only with the rule {word}")]
+fn asked_only_with(world: &mut E2eWorld, id: String) {
+    let all = report(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    assert!(
+        !chats.is_empty(),
+        "the model server was never asked:\n{all}"
+    );
+    let wanted = format!("RULE: {}", rule_name(&id));
+    for request in &chats {
+        assert!(
+            request.body.contains(&wanted),
+            "a request without {wanted:?}:\n{}\n{all}",
+            request.body
+        );
+        for (other, name) in RULES.iter().filter(|(rule, _)| *rule != id) {
+            assert!(
+                !request.body.contains(&format!("RULE: {name}")),
+                "a request with the rule {other}:\n{all}"
+            );
+        }
+    }
+}
+
+#[then(expr = "the model server was not asked with the rule {word}, {word} or {word}")]
+fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: String) {
+    let all = report(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    assert!(
+        !chats.is_empty(),
+        "the model server was never asked:\n{all}"
+    );
+    for id in [first, second, third] {
+        let unwanted = format!("RULE: {}", rule_name(&id));
+        assert!(
+            !chats.iter().any(|r| r.body.contains(&unwanted)),
+            "a request with the rule {id}:\n{all}"
+        );
+    }
+}
+
 #[then(
-    "the model server was asked about each planted piece and each near miss with its rule and its language"
+    regex = r"^the model server was asked about each planted (?:piece|file) and each near miss with its rule and its (?:config )?language$"
 )]
 fn asked_about_each(world: &mut E2eWorld) {
     let all = report(world);
@@ -284,12 +388,18 @@ fn asked_about_each(world: &mut E2eWorld) {
         .as_ref()
         .expect("the scenario started a stub model server")
         .chat_requests();
-    let code = format!("CODE TO CHECK ({})", world.start.language);
+    let language = world.start.language.clone();
     let missing: Vec<String> = world
         .start
         .pieces
         .iter()
         .filter(|piece| {
+            let id = if language == CONFIG {
+                config_language(&piece.file)
+            } else {
+                language.as_str()
+            };
+            let code = format!("CODE TO CHECK ({id}, ");
             let rule = format!("RULE: {}", rule_name(&piece.rule_id));
             !chats.iter().any(|r| {
                 r.body.contains(&rule) && r.body.contains(&code) && r.body.contains(&piece.name)

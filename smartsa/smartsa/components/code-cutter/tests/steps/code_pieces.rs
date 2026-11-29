@@ -108,6 +108,42 @@ class Repo {
 }
 ";
 
+const MARKDOWN_README: &str = "\
+# Shop
+
+A fake shop.
+";
+
+const YAML_APP: &str = "\
+name: shop
+replicas: 2
+image: example/shop:1.0.0
+port: 8080
+env: test
+owner: team-a
+";
+
+/// Config files read by their extension, each with one changed line.
+const BY_EXTENSION: [(&str, &str); 6] = [
+    ("Cargo.toml", "[package]\nname = \"shop\"\n"),
+    ("deploy/app.yaml", YAML_APP),
+    ("package.json", "{\n  \"name\": \"shop\"\n}\n"),
+    (
+        "pom.xml",
+        "<project>\n  <artifactId>shop</artifactId>\n</project>\n",
+    ),
+    ("app/build.gradle.kts", "plugins {\n    java\n}\n"),
+    ("db/V1__init.sql", "CREATE TABLE shop (\n  id INT\n);\n"),
+];
+
+/// Config files read by their name, each with one changed line.
+const BY_NAME: [(&str, &str); 4] = [
+    ("Dockerfile", "FROM example/base:1.0\nUSER app\n"),
+    ("Dockerfile.worker", "FROM example/base:1.0\nUSER worker\n"),
+    ("Containerfile", "FROM example/base:1.0\nUSER app\n"),
+    ("go.mod", "module example.com/shop\n\ngo 1.22\n"),
+];
+
 /// Each file with two methods, and a line inside its first method.
 const TWO_METHODS: [(&str, &str, u32); 5] = [
     ("src/Shop.java", JAVA_SHOP, 3),
@@ -126,6 +162,35 @@ const SECOND_METHOD: &str = "refund";
 fn kotlin_and_go(world: &mut CutWorld) {
     world.add_file("src/Main.kt", KOTLIN_MAIN, vec![2]);
     world.add_file("src/shop.go", GO_SHOP, vec![4]);
+}
+
+#[given("a git repository whose last commit changes a Markdown file and a YAML file")]
+fn markdown_and_yaml(world: &mut CutWorld) {
+    world.add_file("README.md", MARKDOWN_README, vec![3]);
+    world.add_file("deploy/app.yaml", YAML_APP, vec![2]);
+}
+
+#[given(
+    "a git repository whose last commit changes one config file of each language found by its extension"
+)]
+fn config_by_extension(world: &mut CutWorld) {
+    for (path, text) in BY_EXTENSION {
+        world.add_file(path, text, vec![1]);
+    }
+}
+
+#[given(
+    "a git repository whose last commit changes a Dockerfile, a Dockerfile named for its worker stage, a Containerfile and a Go module file"
+)]
+fn config_by_name(world: &mut CutWorld) {
+    for (path, text) in BY_NAME {
+        world.add_file(path, text, vec![1]);
+    }
+}
+
+#[given(expr = "a git repository whose last commit changes lines {int} to {int} of a YAML file")]
+fn yaml_lines(world: &mut CutWorld, from: u32, to: u32) {
+    world.add_file("deploy/app.yaml", YAML_APP, (from..=to).collect());
 }
 
 #[given(
@@ -213,6 +278,62 @@ fn only_pieces_of(world: &mut CutWorld, language: String) {
         .filter(|path| !path.ends_with(extension))
         .collect();
     assert!(others.is_empty(), "pieces of other files: {others:?}");
+}
+
+#[then("the output lists the file piece of the YAML file")]
+fn file_piece_of_yaml(world: &mut CutWorld) {
+    let files = world.of_scope("file");
+    assert!(
+        files
+            .iter()
+            .any(|p| p.path == "deploy/app.yaml" && p.language == "yaml"),
+        "no YAML file piece in {files:#?}"
+    );
+}
+
+#[then(expr = "the output lists pieces of {int} file")]
+fn pieces_of_files(world: &mut CutWorld, count: usize) {
+    let mut paths: Vec<&str> = world.pieces().iter().map(|p| p.path.as_str()).collect();
+    paths.sort_unstable();
+    paths.dedup();
+    assert_eq!(paths.len(), count, "{paths:?}");
+}
+
+#[then("the output lists these file pieces with their config language:")]
+fn config_file_pieces(world: &mut CutWorld, step: &Step) {
+    let table = step.table.as_ref().expect("a table of file pieces");
+    let files = world.of_scope("file");
+    for row in table.rows.iter().skip(1) {
+        let (path, language) = (&row[0], &row[1]);
+        assert!(
+            files
+                .iter()
+                .any(|p| &p.path == path && &p.language == language && p.first_line == 1),
+            "no file piece of {path} in {language} in {files:#?}"
+        );
+    }
+    assert_eq!(files.len(), table.rows.len() - 1, "{files:#?}");
+}
+
+#[then(expr = "the output lists a diff piece {string} of lines {int} to {int}")]
+fn named_diff_piece(world: &mut CutWorld, name: String, first: u32, last: u32) {
+    let found = world.of_scope("diff");
+    assert!(
+        found
+            .iter()
+            .any(|p| p.name == name && p.first_line == first && p.last_line == last),
+        "no diff piece {name} from {first} to {last} in {found:#?}"
+    );
+}
+
+#[then("the output lists no method piece and no class piece")]
+fn no_unit_piece(world: &mut CutWorld) {
+    let units: Vec<_> = world
+        .pieces()
+        .iter()
+        .filter(|p| p.scope == "method" || p.scope == "class")
+        .collect();
+    assert!(units.is_empty(), "{units:#?}");
 }
 
 #[then("the output lists these method pieces from their first line to their last line:")]

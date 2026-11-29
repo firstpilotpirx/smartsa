@@ -1,0 +1,22 @@
+# Invented test rule.
+id: Q01
+name: Documentation contradicts the code
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+prompt:
+  question: Does the doc comment say something the code does not do?
+  violation_if:
+    - the comment names a return value the code never returns
+  not_violation:
+    - the comment is vague but not wrong
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: null
+    skip_if_regex: null
+    examples: []

@@ -37,6 +37,25 @@ Feature: The smartsa command line
       And the error output has an error line naming the option and a hint line
       And the standard output is empty
 
+  Rule: Rule paths for one run
+
+    Scenario: A rule path from the command line is used
+      Given a folder of rule files with the rule P01
+      And a settings file that names no rule path
+      When the user asks for the merged settings with that folder as a rule path and only the rule P01
+      Then the rule P01 is on, from its file in that folder
+      And the rule paths show that folder, from the command line
+
+  Rule: A run with no rule on
+
+    Scenario: No rule on is not an error
+      Given a git repository whose last commit changes a Go method
+      And a settings file that turns on no rule
+      When the user checks the last commit
+      Then the run exits with code 0
+      And the report says no findings
+      And the error output holds one note that names the rules setting
+
   Rule: Colour only on a terminal
 
     Scenario: Piped error output has no colour

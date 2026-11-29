@@ -7,7 +7,7 @@ use command_line::core::application::rule_selection::RuleSelection;
 use command_line::core::domain::language_filter::LanguageFilter;
 use command_line::core::domain::line_limit::LineLimit;
 use command_line::core::domain::pair::Pair;
-use command_line::core::domain::piece::Piece;
+use command_line::core::domain::piece::{Piece, PieceFacts};
 use command_line::core::domain::rule_filter::RuleFilter;
 use command_line::core::domain::scope::Scope;
 
@@ -21,6 +21,7 @@ fn piece(name: &str) -> Piece {
         first_line: 3,
         last_line: 5,
         changed_lines: vec![4],
+        facts: PieceFacts::default(),
     }
 }
 
@@ -28,7 +29,6 @@ fn rule(id: &str, votes: u32, name_regex: Option<&str>) -> RuleFilter {
     RuleFilter {
         id: id.into(),
         name: format!("rule {id}"),
-        enabled: true,
         scope: "method".into(),
         lines: None,
         votes,
@@ -45,8 +45,6 @@ fn choice(rules: Vec<RuleFilter>) -> RuleChoice {
     RuleChoice {
         rules,
         lines: LineLimit { min: 1, max: 120 },
-        only_rules: Vec::new(),
-        skip_rules: Vec::new(),
     }
 }
 
@@ -69,19 +67,6 @@ fn the_rules_that_fit_are_paired_in_piece_then_rule_order() {
         pairs,
         [pair(0, "N01", 1), pair(0, "D01", 3), pair(1, "D01", 3)]
     );
-}
-
-#[test]
-fn the_only_and_skip_lists_reach_the_selector() {
-    let pieces = [piece("GetUser")];
-    let mut chosen = choice(vec![rule("N01", 1, None), rule("D01", 1, None)]);
-    chosen.only_rules = vec!["N01".into(), "D01".into()];
-    chosen.skip_rules = vec!["N01".into()];
-    let pairs = GatewayRuleSelection::new()
-        .select(&chosen, &pieces)
-        .unwrap();
-    let ids: Vec<&str> = pairs.iter().map(|p| p.rule_id.as_str()).collect();
-    assert_eq!(ids, ["D01"]);
 }
 
 #[test]

@@ -111,6 +111,16 @@ Feature: Code pieces and the dry run
       Then the output lists the class from its first line to its last line with the class rule
       And the output lists the whole file with the file rule
 
+  Rule: A piece knows where it stands
+
+    Scenario: A method's facts in each language
+      Given a git repository with one Java, Go, Rust, Python and TypeScript file, each holding a method of a type
+      And a commit that changes one line inside that method in each file
+      And a stub model server that reports a violation in each method
+      When the user checks the last commit with a method rule for all five languages
+      Then for each method the model receives its path, its package, its type as the class, its name as the function and its signature
+      And the report shows each finding with the place of its method
+
   Rule: A piece holds its doc comment and annotations
 
     Scenario: A skip regex sees the annotation
@@ -129,6 +139,12 @@ Feature: Code pieces and the dry run
 
   Rule: A rule fits a piece only when every filter passes
 
+    Scenario: A disabled rule is not paired
+      Given a git repository whose last commit changes a Go method
+      And an available method rule for Go that the settings do not turn on
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair with that rule
+
     Scenario: The name regex picks the method
       Given a git repository whose last commit changes the Go methods GetUser and SaveUser
       And a method rule for Go whose name regex matches names that start with Get
@@ -138,9 +154,20 @@ Feature: Code pieces and the dry run
   Rule: Rules chosen for the run
 
     Scenario: Only the named rule runs
-      Given a git repository whose last commit changes a Go method that two method rules fit
+      Given a git repository whose last commit changes a Go method that two turned-on method rules fit
       When the user asks for a dry run of the last commit with only the first rule
       Then the output pairs the method with the first rule only
+
+    Scenario: A skipped rule does not run
+      Given a git repository whose last commit changes a Go method that two turned-on method rules fit
+      When the user asks for a dry run of the last commit and turns the first rule off
+      Then the output pairs the method with the second rule only
+
+    Scenario: A named prefix runs its group
+      Given a git repository whose last commit changes a Go method that the method rules P01, P02 and Q01 fit
+      And settings that turn on only the rule Q01
+      When the user asks for a dry run of the last commit with only the prefix P
+      Then the output pairs the method with P01 and P02 only
 
   Rule: Dry run output
 
@@ -192,7 +219,7 @@ Feature: Code pieces and the dry run
       And the error output names develop and has a hint line
 
     Scenario: A bad regex fails
-      Given a git repository whose settings file holds a rule N01 with a name regex that does not compile
+      Given a git repository whose settings turn on a rule B01 with a name regex that does not compile
       When the user asks for a dry run
       Then the run fails with exit code 2
-      And the error output names the rule N01 and its name regex key and has a hint line
+      And the error output names the rule B01 and its name regex key and has a hint line

@@ -1,18 +1,10 @@
 @code_pieces @slice
 Feature: Code pieces
-  Which rules are picked for each piece of changed code: every filter of a
-  rule must pass, the run may name or turn off rules, and a pattern that does
-  not compile fails the dry run.
+  Which turned-on rules are picked for each piece of changed code: every
+  filter of a rule must pass, and a pattern that does not compile fails the
+  dry run. Which rules are on is the settings' choice; see the E2E scenarios.
 
   Rule: A rule fits a piece only when every filter passes
-
-    Scenario: A disabled rule is not paired
-      Given a git repository whose last commit changes a Go method "Run"
-      And a method rule "M01" for Go that is turned off
-      And a method rule "M02" for Go
-      When the user asks for a dry run of the last commit
-      Then the output lists no pair with the rule "M01"
-      And the output pairs the method "Run" with the rule "M02"
 
     Scenario: A rule of another language set is not paired
       Given a git repository whose last commit changes a Go method "Run"
@@ -50,17 +42,25 @@ Feature: Code pieces
       When the user asks for a dry run of the last commit
       Then the output pairs the rule "B01" with "load" only
 
-  Rule: Rules chosen for the run
+  Rule: Config languages
 
-    Scenario: Only the named rule runs
-      Given a git repository whose last commit changes a Go method "Run" that the method rules "R01" and "R02" fit
-      When the user asks for a dry run of the last commit with only the rule "R01"
-      Then the output pairs the method "Run" with the rule "R01" only
+    Scenario: A rule of a code language does not reach a config file
+      Given a git repository whose last commit changes a YAML file "ci.yaml"
+      And a file rule "F01" whose only language set is Go
+      And a file rule "F02" for YAML
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair with the rule "F01"
+      And the output pairs the file "ci.yaml" with the rule "F02"
 
-    Scenario: A skipped rule does not run
-      Given a git repository whose last commit changes a Go method "Run" that the method rules "R01" and "R02" fit
-      When the user asks for a dry run of the last commit and turns the rule "R01" off
-      Then the output pairs the method "Run" with the rule "R02" only
+  Rule: A long config file is not checked
+
+    Scenario: A config file over the size limit is not paired
+      Given a git repository whose last commit changes a YAML file "ci.yaml" of 30 lines
+      And a file rule "F01" for YAML with a size limit of 1 to 20 lines
+      And a file rule "F02" for YAML
+      When the user asks for a dry run of the last commit
+      Then the output lists no pair with the rule "F01"
+      And the output pairs the file "ci.yaml" with the rule "F02"
 
   Rule: A dry run that cannot read the code fails
 

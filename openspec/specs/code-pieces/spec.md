@@ -77,7 +77,7 @@ A change that only removes lines SHALL count the line above the removed lines as
 - **THEN** the output lists that method
 
 ### Requirement: Files that are not checked
-A file SHALL yield no pieces when it matches a glob of the excluded paths, when it was deleted, when it is binary, or when its extension names none of the five languages: Java (`.java`), Go (`.go`), Rust (`.rs`), Python (`.py`) and TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`).
+A file SHALL yield no pieces when it matches a glob of the excluded paths, when it was deleted, when it is binary, or when neither its extension nor its name names one of the five code languages or the eight config languages. The code languages are Java (`.java`), Go (`.go`), Rust (`.rs`), Python (`.py`) and TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`).
 
 #### Scenario: An excluded file is dropped
 - **GIVEN** a git repository whose settings exclude the folder generated
@@ -94,6 +94,13 @@ A file SHALL yield no pieces when it matches a glob of the excluded paths, when 
 - **GIVEN** a git repository whose last commit deletes a Java file
 - **WHEN** the user asks for a dry run of the last commit
 - **THEN** the output lists no piece of that file
+
+#### Scenario: A file with no known extension or name is dropped
+- **GIVEN** a git repository whose last commit changes a Markdown file and a YAML file
+- **AND** a file rule for YAML
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists the file piece of the YAML file
+- **AND** the summary line counts 1 file
 
 ### Requirement: Pieces at four scopes
 Changed code SHALL be cut into pieces at four scopes: a method piece for every function or method that holds a changed line and is not inside another function; a class piece for every outermost type declaration that holds one; a file piece for every changed file; a diff piece for every run of adjacent changed lines. A piece SHALL keep its file, first and last line, name and changed lines.
@@ -145,11 +152,11 @@ In the every-file mode every line of every file that git does not ignore, tracke
 - **AND** the output lists no pair with the diff rule
 
 ### Requirement: A rule fits a piece only when every filter passes
-A rule SHALL be paired with a piece only when the rule is enabled; its scope equals the piece's scope; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
+A rule SHALL be paired with a piece only when the rule is turned on for the run; its scope equals the piece's scope; one of its language sets holds the piece's language; that set's paths are empty or one matches the file; the piece's line count is within the rule's size limit, or the shared one when the rule has none; the name regex is empty or finds the piece's name; the body regex is empty or finds the piece's text; and the skip regex is empty or does not find it.
 
 #### Scenario: A disabled rule is not paired
 - **GIVEN** a git repository whose last commit changes a Go method
-- **AND** a method rule for Go that is turned off
+- **AND** an available method rule for Go that the settings do not turn on
 - **WHEN** the user asks for a dry run of the last commit
 - **THEN** the output lists no pair with that rule
 
@@ -184,17 +191,23 @@ A rule SHALL be paired with a piece only when the rule is enabled; its scope equ
 - **THEN** the output pairs the rule with the method that calls fetch only
 
 ### Requirement: Rules chosen for the run
-When the user names rules to run, only those rules SHALL be paired; a rule the user turns off for the run SHALL not be paired.
+When the user names rules to run, by id or by prefix, only the available rules they match SHALL be paired, in place of the rules the settings turn on; a rule the user turns off for the run, by id or by prefix, SHALL not be paired.
 
 #### Scenario: Only the named rule runs
-- **GIVEN** a git repository whose last commit changes a Go method that two method rules fit
+- **GIVEN** a git repository whose last commit changes a Go method that two turned-on method rules fit
 - **WHEN** the user asks for a dry run of the last commit with only the first rule
 - **THEN** the output pairs the method with the first rule only
 
 #### Scenario: A skipped rule does not run
-- **GIVEN** a git repository whose last commit changes a Go method that two method rules fit
+- **GIVEN** a git repository whose last commit changes a Go method that two turned-on method rules fit
 - **WHEN** the user asks for a dry run of the last commit and turns the first rule off
 - **THEN** the output pairs the method with the second rule only
+
+#### Scenario: A named prefix runs its group
+- **GIVEN** a git repository whose last commit changes a Go method that the method rules P01, P02 and Q01 fit
+- **AND** settings that turn on only the rule Q01
+- **WHEN** the user asks for a dry run of the last commit with only the prefix P
+- **THEN** the output pairs the method with P01 and P02 only
 
 ### Requirement: Dry run output
 A dry run SHALL write to the standard output a header line with the mode, then the pairs grouped under each file path in path order, one line per pair with the piece's line range, scope, name, the rule id and the rule name, then a summary line with the number of pairs, model calls, pieces and files. Each pair SHALL count as many model calls as its rule's votes. A dry run SHALL ask no model and exit with code 0.
@@ -255,7 +268,7 @@ A dry run SHALL fail as a failed run, with exit code 2 and an error and a hint l
 - **AND** the error output names the rule N01 and its name regex key and has a hint line
 
 ### Requirement: Untracked files in the uncommitted mode
-The uncommitted mode SHALL also check every untracked file that git does not ignore, with every line of the file counted as changed, read from the working tree. The unstaged mode, the staged mode, the last-commit mode, the range mode and the branch mode SHALL NOT check untracked files. An untracked file SHALL still be dropped when it matches a glob of the excluded paths, when it is binary, or when its extension names none of the five languages.
+The uncommitted mode SHALL also check every untracked file that git does not ignore, with every line of the file counted as changed, read from the working tree. The unstaged mode, the staged mode, the last-commit mode, the range mode and the branch mode SHALL NOT check untracked files. An untracked file SHALL still be dropped when it matches a glob of the excluded paths, when it is binary, or when neither its extension nor its name names a code or config language.
 
 #### Scenario: An untracked file is checked with the uncommitted changes
 - **GIVEN** a git repository with one unstaged change to a method of a tracked file
@@ -304,3 +317,84 @@ The uncommitted mode SHALL also check every untracked file that git does not ign
 - **AND** an untracked Go file of one function
 - **WHEN** the user asks for a dry run with no check mode
 - **THEN** the output lists only the method changed in the commit
+
+### Requirement: A piece knows where it stands
+Every piece SHALL carry, from the parser and the file path alone and never from the model, its path, package, class, function, signature, scope, first and last line and changed lines. The class SHALL be the chain of the types that hold it, outermost first. The signature SHALL be the declaration without body, doc comments, annotations, attributes or decorators, its white space collapsed. A fact the language or scope does not have SHALL be empty.
+
+#### Scenario: A method's facts in each language
+- **GIVEN** a git repository with one Java, Go, Rust, Python and TypeScript file, each holding a method of a type
+- **AND** a commit that changes one line inside that method in each file
+- **WHEN** the user checks the last commit with a method rule for all five languages
+- **THEN** for each method the model receives its path, its package, its type as the class, its name as the function and its signature
+
+#### Scenario: A nested class gives the full chain
+- **GIVEN** a Java method total inside the class Inner nested in the class Outer
+- **WHEN** a changed line in total is cut
+- **THEN** the method piece's class is Outer.Inner and its function is total
+
+### Requirement: The package of a piece per language
+The package SHALL be the Java package declaration, the Go package clause, the Rust module path built from the file path below `src/`, the Python module built from the file path below a leading `src/`, and the TypeScript file path without its extension; a config file SHALL have no package.
+
+#### Scenario: Package per language
+- **GIVEN** a Java file declaring the package com.acme.billing, a Go file declaring the package billing, a Rust file at src/billing/order.rs, a Python file at src/acme/billing/order.py and a TypeScript file at src/billing/order.ts
+- **WHEN** a changed method of each file is cut
+- **THEN** the packages are com.acme.billing, billing, billing::order, acme.billing.order and src/billing/order
+
+### Requirement: Class and function per scope
+A method piece SHALL have its enclosing type chain as its class and its own name as its function; a Go method SHALL have its receiver type as its class. A class piece SHALL have its own chain as its class and no function or signature. A file piece SHALL have no class, function or signature. A diff piece SHALL take the class, function and signature of the innermost method or class that holds its first line.
+
+#### Scenario: A diff piece takes its method's facts
+- **GIVEN** a changed line inside the Java method total of the class Order
+- **WHEN** the diff piece of that line is cut
+- **THEN** its class is Order, its function is total and its signature is the signature of total
+
+#### Scenario: A Go method's class is its receiver
+- **GIVEN** a Go method Total with the receiver (o *Order)
+- **WHEN** a changed line in Total is cut
+- **THEN** the method piece's class is Order and its signature is func (o *Order) Total() int
+
+#### Scenario: A file piece has no class or function
+- **GIVEN** a changed Java file with one class
+- **WHEN** the file piece is cut
+- **THEN** its path and package are set and its class, function and signature are empty
+
+### Requirement: Config languages
+A file SHALL have a config language found by its extension: `toml` (`.toml`), `yaml` (`.yaml`, `.yml`), `json` (`.json`), `xml` (`.xml`), `gradle` (`.gradle`, `.gradle.kts`), `sql` (`.sql`), `dockerfile` (`.dockerfile`); or, when no extension names a language, by its name: `dockerfile` for `Dockerfile`, `Containerfile` and a name that starts with `Dockerfile.`, and `gomod` for `go.mod`. A rule's language set SHALL name a config language by that id.
+
+#### Scenario: A config file is read by its extension
+- **GIVEN** a git repository whose last commit changes a TOML file, a YAML file, a JSON file, an XML file, a Gradle Kotlin script and a SQL file
+- **AND** a file rule for the six config languages of those files
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists the file piece of each of the six files with that rule
+
+#### Scenario: A config file is read by its name
+- **GIVEN** a git repository whose last commit changes a Dockerfile, a Dockerfile named for its worker stage, a Containerfile and a Go module file
+- **AND** a file rule for the Dockerfile and Go module languages
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists the file piece of each of the four files with that rule
+
+#### Scenario: A rule of a code language does not reach a config file
+- **GIVEN** a git repository whose last commit changes a YAML file
+- **AND** a file rule whose only language set is Go
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists no pair with that rule
+
+### Requirement: A config file gives file and diff pieces
+A file of a config language SHALL give a file piece and, outside the every-file mode, a diff piece for every run of adjacent changed lines, named by the file's base name; it SHALL give no method piece and no class piece.
+
+#### Scenario: A changed config file gives a file piece and a diff piece
+- **GIVEN** a git repository whose last commit changes lines 3 to 4 of a YAML file
+- **AND** a method rule, a class rule, a file rule and a diff rule for YAML
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists the whole file with the file rule
+- **AND** the output lists a diff piece of lines 3 to 4 with the diff rule
+- **AND** the output lists no pair with the method rule or the class rule
+
+### Requirement: A long config file is not checked
+A config file piece SHALL be paired with a file rule only when the file's line count is within the rule's size limit, or the shared one when the rule has none, so a config file longer than the limit is not checked.
+
+#### Scenario: A config file over the size limit is not paired
+- **GIVEN** a git repository whose last commit changes a YAML file of 30 lines
+- **AND** a file rule for YAML with a size limit of 1 to 20 lines
+- **WHEN** the user asks for a dry run of the last commit
+- **THEN** the output lists no pair with that rule

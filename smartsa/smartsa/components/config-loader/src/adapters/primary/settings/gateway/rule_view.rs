@@ -47,7 +47,6 @@ pub struct RulePromptView {
 pub struct RuleView {
     pub id: String,
     pub name: String,
-    pub enabled: bool,
     /// The severity as the settings file writes it: `error`, `warning`, `hint`.
     pub severity: String,
     /// The scope as the settings file writes it: `method`, `class`, `file`, `diff`.
@@ -108,7 +107,6 @@ impl From<&Rule> for RuleView {
         Self {
             id: rule.id.clone(),
             name: rule.name.clone(),
-            enabled: rule.enabled,
             severity: rule.severity.as_str().to_owned(),
             scope: rule.scope.as_str().to_owned(),
             lines: rule.lines.map(LineLimitView::from),

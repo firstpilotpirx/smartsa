@@ -14,14 +14,13 @@ const CONFIG_VAR: &str = "SMARTSA_CONFIG";
 const DEFAULT_KEY_VAR: &str = "SMARTSA_LLM_API_KEY";
 const COLOR_VAR: &str = "SMARTSA_COLOR";
 const NO_COLOR_VAR: &str = "NO_COLOR";
-const RULES: &str = "RULES";
 /// `llm_api_key_env` has no variable of its own (cli-io board).
 const KEY_VAR_SETTING: &str = "llm_api_key_env";
 const KEY_VAR_SET: &str = "settings.llm_api_key_env=";
 
 /// The `SMARTSA_<KEY>` variables of the environment snapshot in the request;
-/// `__` goes one level down, `RULES__<ID>__<FIELD>` reaches a rule by its id,
-/// a set `NO_COLOR` turns colour off.
+/// `__` goes one level down, only to a settings key (no rule field), a set
+/// `NO_COLOR` turns colour off.
 #[derive(Debug, Default)]
 pub struct EnvLayer;
 
@@ -69,27 +68,14 @@ fn key_path(suffix: &str) -> Option<KeyPath> {
     if parts.iter().any(|part| part.is_empty()) {
         return None;
     }
-    if let [RULES, id, fields @ ..] = parts.as_slice() {
-        if fields.is_empty() {
-            return None;
-        }
-        let rule = KeyPath::root().key("rules").key(id);
-        return Some(
-            fields
-                .iter()
-                .fold(rule, |path, f| path.key(&f.to_lowercase())),
-        );
-    }
-    let top = parts.first()?.to_lowercase();
-    if top == KEY_VAR_SETTING || !DefaultsLayer::settings_keys().contains(&top.as_str()) {
+    let names: Vec<String> = parts.iter().map(|part| part.to_lowercase()).collect();
+    if names.first().is_some_and(|top| top == KEY_VAR_SETTING)
+        || !DefaultsLayer::is_settings_path(&names.join("."))
+    {
         return None;
     }
     let settings = KeyPath::root().key("settings");
-    Some(
-        parts
-            .iter()
-            .fold(settings, |path, p| path.key(&p.to_lowercase())),
-    )
+    Some(names.iter().fold(settings, |path, name| path.key(name)))
 }
 
 /// The variable the file or a `--set` names in `llm_api_key_env`: it holds

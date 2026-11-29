@@ -20,11 +20,13 @@ pub fn verify(answer: &Answer, pair: &CheckPair, only_changed_lines: bool) -> Op
         return None;
     }
     let text = &pair.piece.text;
-    let quote = answer.quote.as_deref().map_or("", str::trim);
+    let quote = answer.quote.as_deref().map(strip_number_prefixes);
+    let quote = quote.as_deref().map_or("", str::trim);
+    let model_line = piece_line(pair, answer.line);
     let spot = if pair.rule.quote_required {
-        quote_spot(text, quote, answer.line)?
+        quote_spot(text, quote, model_line)?
     } else {
-        let line = clamp_line(text, answer.line);
+        let line = model_line.unwrap_or(1);
         let column = if quote.is_empty() {
             1
         } else {
@@ -45,6 +47,7 @@ pub fn verify(answer: &Answer, pair: &CheckPair, only_changed_lines: bool) -> Op
         path: pair.piece.path.clone(),
         line,
         column: spot.column,
+        place: pair.piece.place.clone(),
         quote: quote.to_owned(),
         reason: answer.reason.clone().unwrap_or_default(),
     })
@@ -81,10 +84,37 @@ fn spot_at(text: &str, offset: usize) -> Spot {
     }
 }
 
-/// The model's line kept inside the piece; a missing line is the first.
-fn clamp_line(text: &str, line: Option<u32>) -> u32 {
-    let last = count(text.lines().count()).max(1);
-    line.unwrap_or(1).clamp(1, last)
+/// The quote with the line-number prefix (`> 43 | `, `  42 | `) the model may
+/// have copied from the code taken off each of its lines.
+fn strip_number_prefixes(quote: &str) -> String {
+    quote
+        .split('\n')
+        .map(strip_number_prefix)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// One line without a leading `[> ]* <digits> | `; the line as it is when it
+/// has no such prefix.
+fn strip_number_prefix(line: &str) -> &str {
+    let rest = line.trim_start_matches(['>', ' ']);
+    let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if digits == 0 {
+        return line;
+    }
+    match rest[digits..].trim_start_matches(' ').strip_prefix('|') {
+        Some(code) => code.strip_prefix(' ').unwrap_or(code),
+        None => line,
+    }
+}
+
+/// The piece line of the model's file line; `None` when the model named no
+/// line or a line outside the piece.
+fn piece_line(pair: &CheckPair, file_line: Option<u32>) -> Option<u32> {
+    let piece = &pair.piece;
+    file_line
+        .filter(|line| (piece.first_line..=piece.last_line).contains(line))
+        .map(|line| line - piece.first_line + 1)
 }
 
 fn count(n: usize) -> u32 {

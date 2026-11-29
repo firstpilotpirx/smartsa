@@ -13,6 +13,9 @@ use super::world::E2eWorld;
 
 const ESC: &str = "\x1b[";
 const SETTINGS: &str = "smartsa.yaml";
+const RULE_PATH: &str = ".smartsa/rules";
+/// The rule a scenario makes available but leaves off.
+const OFF_RULE: &str = "X01";
 const DIFF_FILE: &str = "change.diff";
 const GO_FILE: &str = "app/shop.go";
 const JAVA_FILE: &str = "src/Shop.java";
@@ -24,7 +27,7 @@ const UNTRACKED_GO_FILE: &str = "app/fresh.go";
 const FIVE_FILES: [&str; 5] = [JAVA_FILE, GO_FILE, RUST_FILE, PYTHON_FILE, TS_FILE];
 const ALL_LANGUAGES: [&str; 5] = ["java", "go", "rust", "python", "typescript"];
 
-/// One rule of the scenario's settings file.
+/// One rule file of the scenario's rule path.
 #[derive(Debug, Clone)]
 pub struct RuleDef {
     id: String,
@@ -34,6 +37,8 @@ pub struct RuleDef {
     votes: u32,
     name_regex: Option<String>,
     skip_regex: Option<String>,
+    /// Whether the settings turn the rule on.
+    on: bool,
 }
 
 impl RuleDef {
@@ -46,9 +51,11 @@ impl RuleDef {
             votes: 1,
             name_regex: None,
             skip_regex: None,
+            on: true,
         }
     }
 
+    /// The text of the rule's own file.
     fn yaml(&self) -> String {
         let quoted = |value: &Option<String>| {
             value
@@ -56,7 +63,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "  - id: {id}\n    name: {name}\n    enabled: true\n    severity: error\n    scope: {scope}\n    lines: null\n    votes: {votes}\n    quote_required: false\n    callee_signatures: false\n    prompt:\n      question: Is this code wrong?\n      violation_if:\n        - it is wrong\n      not_violation:\n        - it is right\n    language_sets:\n      - languages: [{languages}]\n        paths: null\n        name_regex: {name_regex}\n        body_regex: null\n        skip_if_regex: {skip}\n        examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -79,6 +86,8 @@ pub struct CodeState {
     diff: String,
     /// The methods a Then step names, by the words the step uses.
     roles: BTreeMap<String, Vec<String>>,
+    /// A prompt template that replaces the default one.
+    template: Option<String>,
 }
 
 /// One pair line of the listing, under its file path.
@@ -231,6 +240,13 @@ pub fn init_repo(world: &E2eWorld) {
     git(world, &["config", "user.name", "Test Author"]);
     git(world, &["config", "user.email", "author@example.invalid"]);
     git(world, &["config", "commit.gpgsign", "false"]);
+    // The settings file and the rule files are written untracked at the dry
+    // run; they are YAML, a config language, so git must ignore them or the
+    // uncommitted mode would cut them too.
+    world.write_file(
+        ".git/info/exclude",
+        &format!("/{SETTINGS}\n/{RULE_PATH}/\n"),
+    );
 }
 
 /// Commits every change of the folder and records the commit id.
@@ -262,17 +278,26 @@ fn settings_text(code: &CodeState) -> String {
         .map(|glob| format!("\"{glob}\""))
         .collect::<Vec<_>>()
         .join(", ");
+    let on = code
+        .rules
+        .iter()
+        .filter(|rule| rule.on)
+        .map(|rule| rule.id.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
     let mut text = format!(
-        "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n\nprompt_template: |\n  RULE: {{name}}\n  {{question}}\n  CODE ({{language}}):\n  {{code}}\n  Answer with JSON only: {{\"violation\": true|false}}\n\nrules:\n"
+        "# Invented test settings: fake model name, no secrets.\nsettings:\n  model: fake-model:1b\n  temperature: 0\n  exclude_paths: [{exclude}]\n  lines: {{min: 1, max: 500}}\n  parallel: 1\n  rule_paths: [{RULE_PATH}]\n  rules: [{on}]\n"
     );
-    for rule in &code.rules {
-        text.push_str(&rule.yaml());
+    if let Some(template) = &code.template {
+        text.push_str("\nprompt_template: |\n");
+        text.push_str(template);
     }
     text
 }
 
-/// Writes the settings file (a method rule for all five languages when the
-/// scenario named no rule) and runs a dry run with `args`.
+/// Writes the settings file and one rule file per rule (a method rule for
+/// all five languages when the scenario named no rule) and runs a dry run
+/// with `args`.
 fn dry_run(world: &mut E2eWorld, args: &[String]) {
     if world.code.rules.is_empty() {
         world
@@ -281,6 +306,9 @@ fn dry_run(world: &mut E2eWorld, args: &[String]) {
             .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
     }
     world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
     let mut all = vec!["--dry-run".to_owned()];
     all.extend_from_slice(args);
     world.run(&all);
@@ -526,7 +554,9 @@ fn name_regex_get(world: &mut E2eWorld) {
     world.code.rules.push(rule);
 }
 
-#[given("a git repository whose last commit changes a Go method that two method rules fit")]
+#[given(
+    "a git repository whose last commit changes a Go method that two turned-on method rules fit"
+)]
 fn go_method_two_rules(world: &mut E2eWorld) {
     go_last_commit(world);
     world
@@ -537,6 +567,37 @@ fn go_method_two_rules(world: &mut E2eWorld) {
         .code
         .rules
         .push(RuleDef::new("R02", "Second rule", "method", &["go"]));
+}
+
+#[given(
+    "a git repository whose last commit changes a Go method that the method rules P01, P02 and Q01 fit"
+)]
+fn go_method_three_rules(world: &mut E2eWorld) {
+    go_last_commit(world);
+    for (id, name) in [
+        ("P01", "First rule"),
+        ("P02", "Second rule"),
+        ("Q01", "Third rule"),
+    ] {
+        world
+            .code
+            .rules
+            .push(RuleDef::new(id, name, "method", &["go"]));
+    }
+}
+
+#[given(expr = "settings that turn on only the rule {word}")]
+fn settings_turn_on_only(world: &mut E2eWorld, id: String) {
+    for rule in &mut world.code.rules {
+        rule.on = rule.id == id;
+    }
+}
+
+#[given("an available method rule for Go that the settings do not turn on")]
+fn rule_not_turned_on(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new(OFF_RULE, "Rule left off", "method", &["go"]);
+    rule.on = false;
+    world.code.rules.push(rule);
 }
 
 #[given(regex = r"^a git repository whose last commit changes (?:one|a) Go method$")]
@@ -592,14 +653,14 @@ fn hand_made_diff(world: &mut E2eWorld) {
 }
 
 #[given(
-    "a git repository whose settings file holds a rule N01 with a name regex that does not compile"
+    "a git repository whose settings turn on a rule B01 with a name regex that does not compile"
 )]
 fn bad_regex(world: &mut E2eWorld) {
     go_repo(world);
     git(world, &["checkout", "-q", "-b", "feature"]);
     change_method(world, GO_FILE, "first");
     commit(world, "change first");
-    let mut rule = RuleDef::new("N01", "Broken rule", "method", &["go"]);
+    let mut rule = RuleDef::new("B01", "Broken rule", "method", &["go"]);
     rule.name_regex = Some("(".to_owned());
     world.code.rules.push(rule);
 }
@@ -668,25 +729,28 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             Vec::new()
         }
         "a class rule and a file rule for Java" => {
-            rules.push(RuleDef::new("C01", "Class rule", "class", &["java"]));
+            rules.push(RuleDef::new("Y01", "Class rule", "class", &["java"]));
             rules.push(RuleDef::new("F01", "File rule", "file", &["java"]));
             Vec::new()
         }
         "a method rule and a diff rule for Rust" => {
             rules.push(RuleDef::new("M01", "Method rule", "method", &["rust"]));
-            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["rust"]));
+            rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["rust"]));
             Vec::new()
         }
         "a method rule and a diff rule for Python" => {
             rules.push(RuleDef::new("M01", "Method rule", "method", &["python"]));
-            rules.push(RuleDef::new("D01", "Diff rule", "diff", &["python"]));
+            rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["python"]));
             Vec::new()
         }
         "only the first rule" => {
             let first = rules.first().expect("a rule").id.clone();
             vec!["--rule".into(), first]
         }
-        other => panic!("no dry run part {other:?}"),
+        other => match other.strip_prefix("only the prefix ") {
+            Some(prefix) => vec!["--rule".into(), prefix.to_owned()],
+            None => panic!("no dry run part {other:?}"),
+        },
     }
 }
 
@@ -775,13 +839,20 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "the class from its first line to its last line with the class rule" => {
             let lines = read(world, JAVA_FILE).lines().count();
-            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "class", "Shop", "C01");
+            let expected = pair(JAVA_FILE, &format!("1-{lines}"), "class", "Shop", "Y01");
             assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
         }
         "the whole file with the file rule" => {
             let lines = read(world, JAVA_FILE).lines().count();
             let expected = pair(JAVA_FILE, &format!("1-{lines}"), "file", "Shop.java", "F01");
             assert!(all.contains(&expected), "no {expected:?}:\n{stdout}");
+        }
+        "no pair with that rule" => {
+            assert!(stdout.contains(" piece"), "no summary:\n{stdout}");
+            assert!(
+                all.iter().all(|p| p.id != OFF_RULE),
+                "a pair with the rule left off:\n{stdout}"
+            );
         }
         "no pair of that method with the rule" => {
             assert!(!stdout.contains(" 0 pieces"), "nothing was cut:\n{stdout}");
@@ -802,7 +873,7 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "one diff piece from the first line of the file to its last line" => {
             let lines = read(world, PYTHON_FILE).lines().count();
-            let diff: Vec<&Pair> = all.iter().filter(|p| p.id == "D01").collect();
+            let diff: Vec<&Pair> = all.iter().filter(|p| p.id == "Z01").collect();
             assert_eq!(diff.len(), 1, "diff pairs:\n{stdout}");
             assert_eq!(
                 (diff[0].path.as_str(), diff[0].range.as_str()),
@@ -812,7 +883,7 @@ fn output_lists(world: &mut E2eWorld, what: String) {
         }
         "no pair with the diff rule" => {
             assert!(
-                all.iter().all(|p| p.id != "D01"),
+                all.iter().all(|p| p.id != "Z01"),
                 "a pair with the diff rule:\n{stdout}"
             );
         }
@@ -903,6 +974,16 @@ fn pairs_only(world: &mut E2eWorld, what: String) {
     assert_eq!(got, expected, "pairs:\n{stdout}");
 }
 
+#[then(regex = r"^the output pairs the method with ([A-Z]+[0-9]+) and ([A-Z]+[0-9]+) only$")]
+fn pairs_two_only(world: &mut E2eWorld, first: String, second: String) {
+    let ids: Vec<String> = pairs(world)
+        .into_iter()
+        .filter(|p| p.scope == "method" && p.name == "first")
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, [first, second], "pairs:\n{}", world.output().stdout);
+}
+
 #[then(regex = r"^the output pairs the method with the second rule only$")]
 fn pairs_second_only(world: &mut E2eWorld) {
     let ids: Vec<String> = pairs(world)
@@ -957,14 +1038,14 @@ fn stdout_coloured(world: &mut E2eWorld) {
 }
 
 #[then(
-    regex = r"^the error output (says the folder is not a git repository|names develop|names the rule N01 and its name regex key) and has a hint line$"
+    regex = r"^the error output (says the folder is not a git repository|names develop|names the rule B01 and its name regex key) and has a hint line$"
 )]
 fn error_and_hint(world: &mut E2eWorld, what: String) {
     let stderr = &world.output().stderr;
     let needles: &[&str] = match what.as_str() {
         "says the folder is not a git repository" => &["not a git repository"],
         "names develop" => &["develop"],
-        _ => &["N01", "name_regex"],
+        _ => &["B01", "name_regex"],
     };
     let error = stderr
         .lines()
@@ -980,4 +1061,180 @@ fn error_and_hint(world: &mut E2eWorld, what: String) {
         stderr.lines().any(|line| line.starts_with("hint: ")),
         "no hint line:\n{stderr}"
     );
+}
+
+// ---------------------------------------------------------------- piece facts
+
+/// One method of a type and the facts the cutter must find for it.
+struct FactCase {
+    path: &'static str,
+    text: &'static str,
+    function: &'static str,
+    package: &'static str,
+    class: &'static str,
+    signature: &'static str,
+    place: &'static str,
+}
+
+/// Invented code: one method of a type per language; each mark line holds
+/// `mark-<function>`.
+const FACT_CASES: [FactCase; 5] = [
+    FactCase {
+        path: "src/main/java/com/acme/shop/Shop.java",
+        text: "package com.acme.shop;\n\npublic class Shop {\n    private int count;\n\n    public int total() {\n        int value = 1; // mark-total\n        return value;\n    }\n}\n",
+        function: "total",
+        package: "com.acme.shop",
+        class: "Shop",
+        signature: "public int total()",
+        place: "com.acme.shop.Shop.total",
+    },
+    FactCase {
+        path: "app/shop.go",
+        text: "package shop\n\ntype Shop struct{}\n\nfunc (s *Shop) Total() int {\n\tvalue := 1 // mark-Total\n\treturn value\n}\n",
+        function: "Total",
+        package: "shop",
+        class: "Shop",
+        signature: "func (s *Shop) Total() int",
+        place: "shop.Shop.Total",
+    },
+    FactCase {
+        path: "src/shop/order.rs",
+        text: "pub struct Order;\n\nimpl Order {\n    pub fn total(&self) -> i32 {\n        let value = 1; // mark-total\n        value\n    }\n}\n",
+        function: "total",
+        package: "shop::order",
+        class: "Order",
+        signature: "pub fn total(&self) -> i32",
+        place: "shop::order::Order::total",
+    },
+    FactCase {
+        path: "src/acme/shop.py",
+        text: "class Shop:\n    def total(self) -> int:\n        value = 1  # mark-total\n        return value\n",
+        function: "total",
+        package: "acme.shop",
+        class: "Shop",
+        signature: "def total(self) -> int",
+        place: "acme.shop.Shop.total",
+    },
+    FactCase {
+        path: "web/shop.ts",
+        text: "export class Shop {\n  total(): number {\n    const value = 1; // mark-total\n    return value;\n  }\n}\n",
+        function: "total",
+        package: "web/shop",
+        class: "Shop",
+        signature: "total(): number",
+        place: "Shop.total",
+    },
+];
+
+/// A template naming each piece fact on its own line.
+const FACT_TEMPLATE: &str = "  RULE: {name}\n  File: {path}\n  Package: {package}\n  Class: {class}\n  Function: {function}\n  Signature: {signature}\n  CODE ({language}):\n  {code}\n  Answer with JSON only: {\"violation\": true|false, \"line\": 1}\n";
+
+#[given(
+    "a git repository with one Java, Go, Rust, Python and TypeScript file, each holding a method of a type"
+)]
+fn five_typed_methods(world: &mut E2eWorld) {
+    init_repo(world);
+    for case in &FACT_CASES {
+        world.write_file(case.path, case.text);
+    }
+    commit(world, "add five typed methods");
+}
+
+#[given("a commit that changes one line inside that method in each file")]
+fn change_each_typed_method(world: &mut E2eWorld) {
+    for case in &FACT_CASES {
+        change_method(world, case.path, case.function);
+    }
+    commit(world, "change every method");
+}
+
+#[given("a stub model server that reports a violation in each method")]
+fn stub_violation_each(world: &mut E2eWorld) {
+    let answers: Vec<(String, String)> = FACT_CASES
+        .iter()
+        .map(|case| {
+            let line = mark_line(&read(world, case.path), case.function);
+            (
+                format!("File: {}", case.path),
+                format!(
+                    "{{\"violation\": true, \"line\": {line}, \"quote\": \"\", \"reason\": \"the {} method breaks the rule\"}}",
+                    case.function
+                ),
+            )
+        })
+        .collect();
+    let stub = super::rule_check::stub(world);
+    for (needle, answer) in &answers {
+        stub.answer_when(needle, answer);
+    }
+}
+
+#[when("the user checks the last commit with a method rule for all five languages")]
+fn check_facts(world: &mut E2eWorld) {
+    world
+        .code
+        .rules
+        .push(RuleDef::new("M01", "Method rule", "method", &ALL_LANGUAGES));
+    world.code.template = Some(FACT_TEMPLATE.to_owned());
+    world.write_file(SETTINGS, &settings_text(&world.code));
+    for rule in &world.code.rules {
+        world.write_file(&format!("{RULE_PATH}/{}.yaml", rule.id), &rule.yaml());
+    }
+    world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
+    world.run(&["--last-commit".to_owned()]);
+}
+
+fn run_text(world: &E2eWorld) -> String {
+    let out = world.output();
+    format!("stdout:\n{}\nstderr:\n{}", out.stdout, out.stderr)
+}
+
+#[then(
+    "for each method the model receives its path, its package, its type as the class, its name as the function and its signature"
+)]
+fn prompts_hold_facts(world: &mut E2eWorld) {
+    let all = run_text(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    for case in &FACT_CASES {
+        let prompt = chats
+            .iter()
+            .map(|r| r.body.as_str())
+            .find(|body| body.contains(&format!("File: {}", case.path)))
+            .unwrap_or_else(|| panic!("no prompt names {}:\n{all}", case.path));
+        for fact in [
+            format!("Package: {}", case.package),
+            format!("Class: {}", case.class),
+            format!("Function: {}", case.function),
+            format!("Signature: {}", case.signature),
+        ] {
+            assert!(
+                prompt.contains(&fact),
+                "the prompt for {} has no {fact:?}:\n{prompt}",
+                case.path
+            );
+        }
+    }
+}
+
+#[then("the report shows each finding with the place of its method")]
+fn report_shows_places(world: &mut E2eWorld) {
+    let all = run_text(world);
+    let lines: Vec<&str> = world.output().stdout.lines().collect();
+    for case in &FACT_CASES {
+        let at = lines
+            .iter()
+            .position(|line| *line == case.path)
+            .unwrap_or_else(|| panic!("no line {}:\n{all}", case.path));
+        let head = lines.get(at + 1).copied().unwrap_or_default();
+        let place = format!("  in {}", case.place);
+        assert!(
+            head.ends_with(&place),
+            "the finding of {} does not end with {place:?}:\n{all}",
+            case.path
+        );
+    }
 }

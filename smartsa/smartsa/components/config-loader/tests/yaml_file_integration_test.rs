@@ -47,10 +47,7 @@ fn a_valid_file_gives_its_leaves_with_the_file_as_origin() {
     let parallel = find(&entries, "settings.parallel").unwrap();
     assert_eq!(parallel.value, Value::Number("1".into()));
     assert_eq!(parallel.origin, Origin::File("smartsa.yaml".into()));
-    assert!(find(&entries, "rules.N01.severity").is_some());
-    assert!(find(&entries, "rules.D01.language_sets[0].languages").is_some());
-    let template = find(&entries, "prompt_template").unwrap();
-    assert!(matches!(&template.value, Value::Str(t) if t.starts_with("RULE: {name}\n")));
+    assert!(find(&entries, "settings.lines.max").is_some());
 }
 
 #[test]
@@ -99,19 +96,6 @@ fn a_missing_named_file_fails_with_its_path() {
 }
 
 #[test]
-fn a_duplicate_rule_id_fails() {
-    let dir = folder_with("smartsa.yaml", &VALID.replace("  - id: D01", "  - id: N01")).unwrap();
-    let error = load(&request(dir.path())).unwrap_err();
-    assert_eq!(
-        error,
-        ConfigError::DuplicateRuleId {
-            id: "N01".into(),
-            origin: Origin::File("smartsa.yaml".into()),
-        }
-    );
-}
-
-#[test]
 fn an_api_key_in_the_file_fails() {
     let text = VALID.replace(
         "  parallel: 1\n",
@@ -134,8 +118,8 @@ fn an_api_key_in_the_file_fails() {
 #[test]
 fn an_api_key_deep_in_the_file_fails_too() {
     let text = VALID.replace(
-        "    votes: 1\n",
-        "    votes: 1\n    api_key: fake-key-in-rule\n",
+        "  lines: {min: 3, max: 120}\n",
+        "  lines: {min: 3, max: 120, api_key: fake-key-in-lines}\n",
     );
     let dir = folder_with("smartsa.yaml", &text).unwrap();
     let error = load(&request(dir.path())).unwrap_err();

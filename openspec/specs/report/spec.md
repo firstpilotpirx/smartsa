@@ -20,6 +20,21 @@ The text report SHALL start with a header line: the name and version, the check 
 - **WHEN** the report is written
 - **THEN** the severities of both findings start in the same column
 
+### Requirement: The place of a finding
+The first line of each finding SHALL end with the place it stands in. The place SHALL be the package, class and function joined by the language's separator (`::` for Rust, `.` else), without missing parts and, for TypeScript, without the package; with no part, no place.
+
+#### Scenario: A finding shows its place
+- **GIVEN** a finished check with a finding in the Java method total of the class Order in the package com.acme.billing
+- **AND** a finding in the Rust method total of the type Order in the module billing::order
+- **WHEN** the report is written
+- **THEN** the Java finding shows the place com.acme.billing.Order.total
+- **AND** the Rust finding shows the place billing::order::Order::total
+
+#### Scenario: A file finding shows its package only
+- **GIVEN** a finished check with a finding in a Java file piece of the package com.acme.billing
+- **WHEN** the report is written
+- **THEN** the finding shows the place com.acme.billing
+
 ### Requirement: Summary and exit line
 The report SHALL end with a separator line, then a summary line with the counts of errors, warnings and hints, the counts of files with findings and model calls, the count of cache hits and of unchecked pairs when there are any, and the run time; then one line with the exit code and why.
 

@@ -8,6 +8,7 @@ use config_loader::core::application::load_config::LoadConfig;
 use config_loader::core::application::load_request::LoadRequest;
 use config_loader::core::application::loaded::Loaded;
 use config_loader::core::domain::config_error::ConfigError;
+use config_loader::core::domain::origin::Origin;
 use config_loader::{
     ColorChoice, ConfigLoaderConfig, FailOn, LanguageSetView, LineLimitView, SettingsFlag,
     SettingsGateway, SettingsRequest, TextSource,
@@ -83,13 +84,14 @@ fn the_request_reaches_the_use_case_field_by_field() {
         .returning(|_| {
             Err(ConfigError::UnknownRuleId {
                 id: "X99".into(),
+                origin: Origin::Flag("--rule".into()),
                 known: vec!["N01".into(), "D01".into()],
             })
         });
     let gateway = SettingsGateway::new(Arc::new(loader));
     let error = gateway.load(&settings_request()).unwrap_err();
-    assert_eq!(error.text(), "unknown rule X99");
-    assert_eq!(error.hint(), "use one of: N01, D01");
+    assert_eq!(error.text(), "unknown rule or prefix X99 (from --rule)");
+    assert_eq!(error.hint(), "use one of: D01, N01");
 }
 
 #[test]

@@ -62,7 +62,181 @@ fn turn_on(world: &mut SettingsWorld, ids: &[&str]) {
     );
 }
 
+/// The settings file names `paths` as its rule paths.
+fn name_rule_paths(world: &mut SettingsWorld, paths: &[&str]) {
+    world.edit_file(
+        PARALLEL_LINE,
+        &format!("{PARALLEL_LINE}  rule_paths: [{}]\n", paths.join(", ")),
+    );
+}
+
+/// The invented rule P01 as a rule file of rule `id`.
+fn rule_text(id: &str) -> String {
+    P01_RULE.replacen("id: P01\n", &format!("id: {id}\n"), 1)
+}
+
+/// The rule P01 text with the line that starts with `prefix` replaced by
+/// `line` (no line: removed).
+fn rule_with_line(prefix: &str, line: Option<&str>) -> String {
+    let mut found = false;
+    let mut text = String::new();
+    for current in P01_RULE.lines() {
+        if !found && current.starts_with(prefix) {
+            found = true;
+            if let Some(line) = line {
+                text.push_str(line);
+                text.push('\n');
+            }
+            continue;
+        }
+        text.push_str(current);
+        text.push('\n');
+    }
+    assert!(found, "the rule P01 holds no line {prefix:?}");
+    text
+}
+
+/// The rule folder the steps call "that folder".
+const RULE_FOLDER: &str = "rules";
+/// The two rule folders of "two folders of rule files".
+const TWO_FOLDERS: [&str; 2] = ["rules-a", "rules-b"];
+
+/// The lines of the merged view that hold a field of rule `id`.
+fn rule_field_lines(world: &SettingsWorld, id: &str) -> Vec<String> {
+    let start = format!("rules.{id}.");
+    world
+        .view()
+        .lines()
+        .filter(|line| line.starts_with(&start))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Asserts that rule `id` is on and every field line shows `origin`.
+fn assert_rule_from(world: &SettingsWorld, id: &str, origin: &str) {
+    let lines = rule_field_lines(world, id);
+    assert!(!lines.is_empty(), "rule {id} is not on:\n{}", world.view());
+    for line in lines {
+        assert!(
+            line.ends_with(&format!("# from {origin}")),
+            "{line:?} is not from {origin}"
+        );
+    }
+}
+
 // ---- Given ----
+
+#[given(expr = "a folder of rule files with the rule {word} in a subfolder")]
+fn folder_with_rule_in_subfolder(world: &mut SettingsWorld, id: String) {
+    world.add_rule_file(&format!("{RULE_FOLDER}/team/{id}.yaml"), &rule_text(&id));
+}
+
+#[given(expr = "a folder of rule files that holds the rule {word}")]
+fn folder_holds_rule(world: &mut SettingsWorld, id: String) {
+    world.add_rule_file(&format!("{RULE_FOLDER}/{id}.yaml"), &rule_text(&id));
+}
+
+#[given(expr = "a folder of rule files with its own rule {word}")]
+fn folder_with_own_rule(world: &mut SettingsWorld, id: String) {
+    folder_holds_rule(world, id);
+}
+
+#[given(expr = "a folder of rule files with the rules {word} and {word}")]
+fn folder_with_two_rules(world: &mut SettingsWorld, first: String, second: String) {
+    folder_holds_rule(world, first);
+    folder_holds_rule(world, second);
+}
+
+#[given(expr = "two folders of rule files that each hold the rule {word}")]
+fn two_folders_with_rule(world: &mut SettingsWorld, id: String) {
+    for folder in TWO_FOLDERS {
+        world.add_rule_file(&format!("{folder}/{id}.yaml"), &rule_text(&id));
+    }
+}
+
+#[given(expr = "a rule file of the rule {word} with no severity")]
+fn rule_file_without_severity(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file("rules/P01.yaml", &rule_with_line("severity: ", None));
+}
+
+#[given(expr = "a rule file of the rule {word} with the severity {word}")]
+fn rule_file_with_severity(world: &mut SettingsWorld, id: String, severity: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file(
+        "rules/P01.yaml",
+        &rule_with_line("severity: ", Some(&format!("severity: {severity}"))),
+    );
+    world.expected = vec![severity];
+}
+
+#[given(expr = "a rule file of the rule {word} that lists {word} in two language sets")]
+fn rule_file_language_in_two_sets(world: &mut SettingsWorld, id: String, language: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    let set = format!(
+        "  - languages: [{language}]\n    paths: null\n    name_regex: null\n    body_regex: null\n    skip_if_regex: null\n    examples: []"
+    );
+    world.add_rule_file(
+        "rules/P01.yaml",
+        &rule_with_line("language_sets:", Some(&format!("language_sets:\n{set}"))),
+    );
+}
+
+#[given(expr = "a rule file named for the rule {word} that holds the id {word}")]
+fn rule_file_with_other_id(world: &mut SettingsWorld, name: String, id: String) {
+    world.add_rule_file(&format!("rules/{name}.yaml"), &rule_text(&id));
+    world.expected = vec![format!("rules/{name}.yaml"), name, id];
+}
+
+#[given("a settings file that names it as a rule path")]
+fn file_names_the_rule_file(world: &mut SettingsWorld) {
+    let path = world
+        .rule_files
+        .keys()
+        .next()
+        .cloned()
+        .expect("a rule file to name");
+    world.valid_file();
+    name_rule_paths(world, &[&path]);
+}
+
+#[given("a settings file that names that folder as a rule path")]
+fn file_names_the_folder(world: &mut SettingsWorld) {
+    world.valid_file();
+    name_rule_paths(world, &[RULE_FOLDER]);
+}
+
+#[given("a settings file that names both folders as rule paths")]
+fn file_names_both_folders(world: &mut SettingsWorld) {
+    world.valid_file();
+    name_rule_paths(world, &TWO_FOLDERS);
+}
+
+#[given(expr = "a settings file that names that folder as a rule path and turns on the rule {word}")]
+fn file_names_folder_and_rule(world: &mut SettingsWorld, id: String) {
+    file_names_the_folder(world);
+    turn_on(world, &[&id]);
+}
+
+#[given(expr = "a settings file that names that folder as a rule path and turns on the prefix {word}")]
+fn file_names_folder_and_prefix(world: &mut SettingsWorld, prefix: String) {
+    file_names_folder_and_rule(world, prefix);
+}
+
+#[given(
+    expr = "a settings file that names that folder as a rule path and turns on the rules {word} and {word}"
+)]
+fn file_names_folder_and_rules(world: &mut SettingsWorld, first: String, second: String) {
+    file_names_the_folder(world);
+    turn_on(world, &[&first, &second]);
+}
+
+#[given("a settings file that names a rule path that does not exist")]
+fn file_names_missing_path(world: &mut SettingsWorld) {
+    world.valid_file();
+    name_rule_paths(world, &["rules/missing"]);
+    world.expected = vec!["rules/missing".into()];
+}
 
 #[given("a valid settings file")]
 fn valid_file(world: &mut SettingsWorld) {
@@ -287,15 +461,22 @@ fn value_from_layer(world: &mut SettingsWorld, name: String, value: String, laye
     assert_layer(world, &origin, &layer);
 }
 
-#[then(regex = r"^the rule ([A-Z]+[0-9]+) is on, from (the environment|its built-in rule file)$")]
+#[then(
+    regex = r"^the rule ([A-Z]+[0-9]+) is on, from (the environment|its built-in rule file|its file in that subfolder|its file in that folder)$"
+)]
 fn rule_on_from(world: &mut SettingsWorld, id: String, source: String) {
     assert!(
         rules_shown(world).contains(&id),
         "rule {id} is not on:\n{}",
         world.view()
     );
+    let expected = if source.starts_with("its file in") {
+        world.rule_path_of(&id)
+    } else {
+        format!("built-in {id}.yaml")
+    };
     let (_, rule_origin) = world.shown(&format!("rules.{id}.name"));
-    assert_eq!(rule_origin, format!("built-in {id}.yaml"));
+    assert_eq!(rule_origin, expected);
     if source == "the environment" {
         let (list, origin) = world.shown("settings.rules");
         assert!(list.contains(&id), "settings.rules is {list}");
@@ -316,6 +497,119 @@ fn rule_off(world: &mut SettingsWorld, id: String) {
 fn no_other_rule(world: &mut SettingsWorld) {
     let shown = rules_shown(world);
     assert_eq!(shown.len(), 1, "rules on: {shown:?}");
+}
+
+#[then(expr = "the rules {word} and {word} are on")]
+fn two_rules_on(world: &mut SettingsWorld, first: String, second: String) {
+    let shown = rules_shown(world);
+    for id in [first, second] {
+        assert!(shown.contains(&id), "rule {id} is not on: {shown:?}");
+    }
+}
+
+#[then("no built-in rule is on")]
+fn no_built_in_rule(world: &mut SettingsWorld) {
+    let view = world.view();
+    assert!(
+        !view.contains("# from built-in "),
+        "a built-in rule is on:\n{view}"
+    );
+}
+
+#[then(expr = "the output shows the fields of {word} from its built-in rule file")]
+fn fields_from_built_in(world: &mut SettingsWorld, id: String) {
+    assert_rule_from(world, &id, &format!("built-in {id}.yaml"));
+}
+
+#[then(expr = "the output shows the fields of {word} from its file in that folder")]
+fn fields_from_folder(world: &mut SettingsWorld, id: String) {
+    let path = world.rule_path_of(&id);
+    assert_rule_from(world, &id, &path);
+}
+
+#[then("the output shows no field of any other rule")]
+fn no_field_of_other_rules(world: &mut SettingsWorld) {
+    let mut shown = rules_shown(world);
+    shown.sort();
+    assert_eq!(shown, ["N01", "P01"], "rules shown");
+    let view = world.view();
+    assert!(!view.contains(".enabled:"), "a rule shows enabled:\n{view}");
+}
+
+#[then("the error output names the missing path and its layer")]
+fn names_missing_rule_path(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains(world.expected[0].as_str()), "{text:?}");
+    assert!(text.contains(&world.file_name()), "{text:?}");
+}
+
+#[then("the error output names the severity as missing and the rule file")]
+fn names_missing_rule_field(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains("severity"), "{text:?}");
+    assert!(text.contains("missing"), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
+}
+
+#[then("the error output names the bad value and lists error, warning and hint")]
+fn names_bad_rule_value(world: &mut SettingsWorld) {
+    let error = world.error();
+    let text = error.text().to_owned();
+    assert!(text.contains(world.expected[0].as_str()), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
+    assert!(
+        error.hint().contains("error, warning, hint"),
+        "{}",
+        error.hint()
+    );
+}
+
+#[then(expr = "the error output names the rule {word} and {word}")]
+fn names_rule_and_language(world: &mut SettingsWorld, id: String, language: String) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains(&id), "{text:?}");
+    assert!(text.contains(&language), "{text:?}");
+    assert!(text.contains(&world.rule_path_of(&id)), "{text:?}");
+}
+
+#[then("the error output names the file and both ids")]
+fn names_file_and_both_ids(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    for part in &world.expected {
+        assert!(text.contains(part.as_str()), "{text:?} names no {part}");
+    }
+}
+
+#[then(expr = "the error output names the id {word}, the built-in rule file and the external one")]
+fn names_clash_with_built_in(world: &mut SettingsWorld, id: String) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains(&id), "{text:?}");
+    assert!(text.contains(&format!("built-in {id}.yaml")), "{text:?}");
+    assert!(text.contains(&world.rule_path_of(&id)), "{text:?}");
+}
+
+#[then(expr = "the error output names the id {word} and both files")]
+fn names_clash_of_two_files(world: &mut SettingsWorld, id: String) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains(&format!("the id {id}")), "{text:?}");
+    for folder in TWO_FOLDERS {
+        assert!(text.contains(&format!("{folder}/{id}.yaml")), "{text:?}");
+    }
+}
+
+#[then(expr = "the error output names {word} and lists the available ids")]
+fn names_entry_and_available_ids(world: &mut SettingsWorld, entry: String) {
+    let error = world.error();
+    let text = error.text().to_owned();
+    assert!(
+        text.contains(&format!("unknown rule or prefix {entry}")),
+        "{text:?}"
+    );
+    assert!(text.contains(&world.file_name()), "{text:?}");
+    assert_eq!(
+        error.hint(),
+        "use one of: C01, C06, D01, L01, L05, N01, S01, S03, T02, U02"
+    );
 }
 
 #[then("the lower line limit keeps its file value")]

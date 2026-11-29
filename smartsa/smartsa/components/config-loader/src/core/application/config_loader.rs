@@ -13,6 +13,7 @@ use crate::core::domain::config_error::ConfigError;
 use crate::core::domain::key_path::KeyPath;
 use crate::core::domain::origin::Origin;
 use crate::core::domain::rule::Rule;
+use crate::core::domain::rule_match::{self, NoMatch, is_rule_id};
 use crate::core::domain::secret::Secret;
 use crate::core::domain::value::Value;
 
@@ -32,6 +33,8 @@ pub struct ConfigLoader {
 struct Available {
     rule: Rule,
     entries: Vec<Entry>,
+    /// The rule file it came from.
+    origin: Origin,
 }
 
 impl ConfigLoader {
@@ -64,15 +67,38 @@ impl ConfigLoader {
     }
 
     /// Every rule of every rule file, decoded and checked, in source order.
+    ///
+    /// # Errors
+    ///
+    /// A missing rule path, with the layer that set the rule paths; a bad
+    /// rule file; two rule files with one id.
     fn available(
         &self,
         request: &LoadRequest,
         config: &Config,
+        entries: &[Entry],
     ) -> Result<Vec<Available>, ConfigError> {
-        let mut available = Vec::new();
+        let mut available: Vec<Available> = Vec::new();
         for source in &self.rule_files {
-            for file in source.files(&request.cwd, &config.settings.rule_paths)? {
-                available.push(self.read_rule(&file)?);
+            let files = source
+                .files(&request.cwd, &config.settings.rule_paths)
+                .map_err(|error| match error {
+                    ConfigError::RulePathNotFound { path, .. } => ConfigError::RulePathNotFound {
+                        path,
+                        origin: origin_near(&rule_paths_key(), entries),
+                    },
+                    other => other,
+                })?;
+            for file in files {
+                let rule = self.read_rule(&file)?;
+                if let Some(known) = available.iter().find(|a| a.rule.id == rule.rule.id) {
+                    return Err(ConfigError::RuleIdClash {
+                        id: rule.rule.id,
+                        first: known.origin.clone(),
+                        second: rule.origin,
+                    });
+                }
+                available.push(rule);
             }
         }
         Ok(available)
@@ -86,6 +112,20 @@ impl ConfigLoader {
                 origin: origin.clone(),
             });
         };
+        if !is_rule_id(id) {
+            return Err(ConfigError::BadRuleId {
+                file: origin.clone(),
+                id: id.clone(),
+            });
+        }
+        let stem = file_stem(origin);
+        if stem != *id {
+            return Err(ConfigError::RuleIdMismatch {
+                file: origin.clone(),
+                id: id.clone(),
+                stem,
+            });
+        }
         let key = KeyPath::root().key(RULES).key(id);
         let rule = self
             .decoder
@@ -106,8 +146,28 @@ impl ConfigLoader {
                 origin: origin.clone(),
             })
             .collect();
-        Ok(Available { rule, entries })
+        Ok(Available {
+            rule,
+            entries,
+            origin: origin.clone(),
+        })
     }
+}
+
+fn rule_paths_key() -> KeyPath {
+    KeyPath::root().key("settings").key("rule_paths")
+}
+
+/// The file name of a rule file without its extension.
+fn file_stem(origin: &Origin) -> String {
+    let shown = match origin {
+        Origin::BuiltInRule(name) => name.clone(),
+        other => other.to_string(),
+    };
+    let name = shown.rsplit('/').next().unwrap_or(&shown);
+    name.rsplit_once('.')
+        .map_or(name, |(stem, _)| stem)
+        .to_owned()
 }
 
 impl LoadConfig for ConfigLoader {
@@ -125,12 +185,15 @@ impl LoadConfig for ConfigLoader {
         config
             .check()
             .map_err(|failure| check_failure(&failure, origin_near(failure.key(), &entries)))?;
-        let available = self.available(request, &config)?;
-        for on in turned_on(available, &config.settings.rules)? {
+        let available = self.available(request, &config, &entries)?;
+        let rules_origin = entries
+            .iter()
+            .find(|entry| entry.key == rules_key())
+            .map_or(Origin::Default, |entry| entry.origin.clone());
+        for on in turned_on(available, &config.settings.rules, rules_origin, request)? {
             config.rules.push(on.rule);
             entries.extend(on.entries);
         }
-        check_rule_ids(&config, request)?;
         let api_key_var = config.settings.llm_api_key_env.clone();
         let api_key = request
             .env
@@ -166,24 +229,47 @@ fn refuse_rules_outside_settings(entries: &[Entry]) -> Result<(), ConfigError> {
     })
 }
 
-/// The available rules the `settings.rules` ids name, in available order.
+fn rules_key() -> KeyPath {
+    KeyPath::root().key("settings").key("rules")
+}
+
+/// The available rules the entries of `settings.rules` select (or of
+/// `--rule`, which replaces them for the run), minus those `--skip-rule`
+/// selects, in available order.
 ///
 /// # Errors
 ///
-/// `UnknownRuleId` for an id no available rule has.
-fn turned_on(available: Vec<Available>, named: &[String]) -> Result<Vec<Available>, ConfigError> {
-    if let Some(unknown) = named
-        .iter()
-        .find(|id| !available.iter().any(|a| a.rule.id == **id))
-    {
-        return Err(ConfigError::UnknownRuleId {
-            id: unknown.clone(),
-            known: available.iter().map(|a| a.rule.id.clone()).collect(),
-        });
-    }
+/// `UnknownRuleId` for an entry that selects no available rule, with the
+/// layer or flag it came from.
+fn turned_on(
+    available: Vec<Available>,
+    rules: &[String],
+    rules_origin: Origin,
+    request: &LoadRequest,
+) -> Result<Vec<Available>, ConfigError> {
+    let (on, on_origin) = if request.only_rules.is_empty() {
+        (rules, rules_origin)
+    } else {
+        (
+            request.only_rules.as_slice(),
+            Origin::Flag("--rule".to_owned()),
+        )
+    };
+    let ids: Vec<String> = available.iter().map(|a| a.rule.id.clone()).collect();
+    let chosen = rule_match::turned_on(&ids, on, &request.skip_rules).map_err(|no_match| {
+        let (id, origin) = match no_match {
+            NoMatch::On(id) => (id, on_origin),
+            NoMatch::Skip(id) => (id, Origin::Flag("--skip-rule".to_owned())),
+        };
+        ConfigError::UnknownRuleId {
+            id,
+            origin,
+            known: ids.clone(),
+        }
+    })?;
     Ok(available
         .into_iter()
-        .filter(|a| named.contains(&a.rule.id))
+        .filter(|a| chosen.contains(&a.rule.id))
         .collect())
 }
 
@@ -232,22 +318,6 @@ fn check_failure(failure: &CheckFailure, origin: Origin) -> ConfigError {
                 what: failure.what(),
             }
         }
-    }
-}
-
-fn check_rule_ids(config: &Config, request: &LoadRequest) -> Result<(), ConfigError> {
-    let known = config.rule_ids();
-    match request
-        .only_rules
-        .iter()
-        .chain(&request.skip_rules)
-        .find(|id| !known.contains(id))
-    {
-        Some(id) => Err(ConfigError::UnknownRuleId {
-            id: id.clone(),
-            known,
-        }),
-        None => Ok(()),
     }
 }
 

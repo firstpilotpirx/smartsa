@@ -15,24 +15,24 @@ Needs: none
 - [x] 1.10 Green: the defaults layer gives `prompt_template` from the embedded text
 - [x] 1.11 Red: component scenario "A built-in rule is turned on by its id"; unit tests for the built-in order of `Config.rules`
 - [x] 1.12 Green: the `RuleFiles` port with the built-in adapter; decode each rule file under `rules.<id>` with the `BuiltInRule` origin; `Config.rules` holds only the rules `settings.rules` names; drop `enabled` from the rule
-- [ ] 1.13 Commit the group (`kit ship`)
+- [x] 1.13 Commit the group (`kit ship`)
 
 ## 2. Rule paths, rule file checks and the rule view
 
 Files: smartsa/smartsa/components/config-loader
 Needs: 1
 
-- [ ] 2.1 Red: component scenarios "A rule from a rule path folder runs", "A missing rule path fails"; unit tests for the folder walk (subfolders, `.yaml`/`.yml` only, sorted)
-- [ ] 2.2 Green: the file-system `RuleFiles` adapter; `RuleFile` origin; `RulePathNotFound`
-- [ ] 2.3 Red: slice and component scenarios "A missing rule field fails", "A bad rule value fails", "A language in two sets fails"; component scenario "An id that differs from the file name fails"
-- [ ] 2.4 Green: map rule decode and check errors to the rule file; `BadRuleId` and `RuleIdMismatch`
-- [ ] 2.5 Red: component scenarios "An external rule with a built-in id fails", "Two external rules with one id fail"
-- [ ] 2.6 Green: `RuleIdClash` over all available rules, naming both files
-- [ ] 2.7 Red: component scenario "A prefix turns on a group"; slice and component scenario "An unknown entry fails"; unit tests for id and prefix matching and `--skip-rule` removal
-- [ ] 2.8 Green: prefix matching; `UnknownRuleId` with the entry's origin and the available ids; `--skip-rule` matches by id or prefix
-- [ ] 2.9 Red: slice, component scenario "Each value shows its layer" with rules on; component scenario "Each rule shows its file"
-- [ ] 2.10 Green: `print_merged` prints the turned-on rules' fields with their file origins, without `enabled`
-- [ ] 2.11 Commit the group (`kit ship`)
+- [x] 2.1 Red: component scenarios "A rule from a rule path folder runs", "A missing rule path fails"; unit tests for the folder walk (subfolders, `.yaml`/`.yml` only, sorted)
+- [x] 2.2 Green: the file-system `RuleFiles` adapter; `RuleFile` origin; `RulePathNotFound`
+- [x] 2.3 Red: slice and component scenarios "A missing rule field fails", "A bad rule value fails", "A language in two sets fails"; component scenario "An id that differs from the file name fails"
+- [x] 2.4 Green: map rule decode and check errors to the rule file; `BadRuleId` and `RuleIdMismatch`
+- [x] 2.5 Red: component scenarios "An external rule with a built-in id fails", "Two external rules with one id fail"
+- [x] 2.6 Green: `RuleIdClash` over all available rules, naming both files
+- [x] 2.7 Red: component scenario "A prefix turns on a group"; slice and component scenario "An unknown entry fails"; unit tests for id and prefix matching and `--skip-rule` removal
+- [x] 2.8 Green: prefix matching; `UnknownRuleId` with the entry's origin and the available ids; `--skip-rule` matches by id or prefix
+- [x] 2.9 Red: slice, component scenario "Each value shows its layer" with rules on; component scenario "Each rule shows its file"
+- [x] 2.10 Green: `print_merged` prints the turned-on rules' fields with their file origins, without `enabled`
+- [x] 2.11 Commit the group (`kit ship`)
 
 ## 3. Rule selector and command line
 

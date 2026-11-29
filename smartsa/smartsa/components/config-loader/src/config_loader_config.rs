@@ -6,6 +6,7 @@ use crate::adapters::secondary::defaults::built_in::defaults_layer::DefaultsLaye
 use crate::adapters::secondary::env::snapshot::env_layer::EnvLayer;
 use crate::adapters::secondary::flags::args::flags_layer::FlagsLayer;
 use crate::adapters::secondary::rule_files::built_in::built_in_rule_files::BuiltInRuleFiles;
+use crate::adapters::secondary::rule_files::fs::fs_rule_files::FsRuleFiles;
 use crate::adapters::secondary::yaml_file::yaml_serde::fs_text_source::FsTextSource;
 use crate::adapters::secondary::yaml_file::yaml_serde::text_source::TextSource;
 use crate::adapters::secondary::yaml_file::yaml_serde::yaml_file_layer::YamlFileLayer;
@@ -49,10 +50,23 @@ impl ConfigLoaderConfig {
         SettingsGateway::new(Self::loader(source))
     }
 
+    /// The gateway with the settings file read from `source`, the built-in
+    /// rule files and the rule files `external` finds under the rule paths.
+    #[must_use]
+    pub fn gateway_with(
+        source: Box<dyn TextSource>,
+        external: Box<dyn RuleFiles>,
+    ) -> SettingsGateway {
+        SettingsGateway::new(Self::loader_with(
+            source,
+            vec![Box::new(BuiltInRuleFiles::new()), external],
+        ))
+    }
+
     /// The gateway that reads the settings file from the disk.
     #[must_use]
     pub fn real_gateway() -> SettingsGateway {
-        Self::gateway(Box::new(FsTextSource::new()))
+        Self::gateway_with(Box::new(FsTextSource::new()), Box::new(FsRuleFiles::new()))
     }
 }
 

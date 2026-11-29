@@ -78,6 +78,37 @@ Feature: Settings
       Then the run fails with exit code 2
       And the hint says that rules go into rule files and are turned on by the rules setting
 
+  Rule: Rule file format
+
+    Scenario: A missing rule field fails
+      Given a rule file of the rule P01 with no severity
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the severity as missing and the rule file
+
+    Scenario: A bad rule value fails
+      Given a rule file of the rule P01 with the severity fatal
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the bad value and lists error, warning and hint
+
+    Scenario: A language in two sets fails
+      Given a rule file of the rule P01 that lists java in two language sets
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the rule P01 and java
+
+  Rule: Turning rules on
+
+    Scenario: An unknown entry fails
+      Given a settings file that turns on the rule X99
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names X99 and lists the available ids
+
   Rule: Built-in prompt template
 
     Scenario: The built-in prompt template is used

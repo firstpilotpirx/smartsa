@@ -30,6 +30,14 @@ fn built_in_rule_names_its_file() {
 }
 
 #[test]
+fn rule_file_reads_the_path_as_given() {
+    assert_eq!(
+        Origin::RuleFile("rules/team/P01.yaml".into()).to_string(),
+        "rules/team/P01.yaml"
+    );
+}
+
+#[test]
 fn flag_names_the_flag() {
     assert_eq!(
         Origin::Flag("--llm-retries".into()).to_string(),

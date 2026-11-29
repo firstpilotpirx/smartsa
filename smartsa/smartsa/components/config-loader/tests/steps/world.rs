@@ -2,6 +2,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use config_loader::adapters::secondary::yaml_value::yaml_serde::yaml_value::parse_yaml;
+use config_loader::core::application::rule_file::RuleFile;
+use config_loader::core::application::rule_files::RuleFiles;
+use config_loader::core::domain::config_error::ConfigError;
+use config_loader::core::domain::origin::Origin;
 use config_loader::{
     ConfigLoaderConfig, MergedSettings, SettingsError, SettingsFlag, SettingsRequest, TextSource,
 };
@@ -25,6 +30,42 @@ struct MemorySource(BTreeMap<PathBuf, String>);
 impl TextSource for MemorySource {
     fn read(&self, path: &Path) -> Result<Option<String>, String> {
         Ok(self.0.get(path).cloned())
+    }
+}
+
+/// Rule files in memory, by path relative to the project folder: each rule
+/// path lists the files at it or under it, sorted by path.
+struct MemoryRuleFiles(BTreeMap<String, String>);
+
+impl RuleFiles for MemoryRuleFiles {
+    fn files(&self, _cwd: &Path, rule_paths: &[String]) -> Result<Vec<RuleFile>, ConfigError> {
+        let mut files = Vec::new();
+        for rule_path in rule_paths {
+            let folder = format!("{}/", rule_path.trim_end_matches('/'));
+            let found: Vec<(&String, &String)> = self
+                .0
+                .iter()
+                .filter(|(path, _)| *path == rule_path || path.starts_with(&folder))
+                .collect();
+            if found.is_empty() {
+                return Err(ConfigError::RulePathNotFound {
+                    path: rule_path.clone(),
+                    origin: Origin::Default,
+                });
+            }
+            for (path, text) in found {
+                if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
+                    continue;
+                }
+                let origin = Origin::RuleFile(path.clone());
+                let tree = parse_yaml(text).map_err(|message| ConfigError::Parse {
+                    origin: origin.clone(),
+                    message,
+                })?;
+                files.push(RuleFile { origin, tree });
+            }
+        }
+        Ok(files)
     }
 }
 
@@ -104,6 +145,16 @@ impl SettingsWorld {
         self.rule_files.insert(path.to_owned(), text.to_owned());
     }
 
+    /// The path of the scenario's rule file of rule `id`.
+    pub fn rule_path_of(&self, id: &str) -> String {
+        let names = [format!("/{id}.yaml"), format!("/{id}.yml")];
+        self.rule_files
+            .keys()
+            .find(|path| names.iter().any(|name| path.ends_with(name.as_str())))
+            .cloned()
+            .unwrap_or_else(|| panic!("the scenario has no rule file of {id}"))
+    }
+
     /// The settings file text of the scenario.
     pub fn file_text(&self) -> &str {
         self.file.as_ref().map_or("", |(_, text)| text.as_str())
@@ -146,7 +197,10 @@ impl SettingsWorld {
                 if let Some((name, text)) = &self.file {
                     files.insert(cwd.join(name), text.clone());
                 }
-                ConfigLoaderConfig::gateway(Box::new(MemorySource(files)))
+                ConfigLoaderConfig::gateway_with(
+                    Box::new(MemorySource(files)),
+                    Box::new(MemoryRuleFiles(self.rule_files.clone())),
+                )
             }
             Level::Component => {
                 if let Some(text) = &self.folder_file {

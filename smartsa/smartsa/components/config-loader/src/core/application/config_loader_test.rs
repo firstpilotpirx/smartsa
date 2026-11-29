@@ -361,6 +361,7 @@ fn an_unknown_rules_entry_lists_the_available_ids() {
         error,
         ConfigError::UnknownRuleId {
             id: "X99".into(),
+            origin: Origin::Default,
             known: vec!["N01".into(), "D01".into()],
         }
     );
@@ -400,6 +401,7 @@ fn an_unknown_rule_id_lists_the_known_ids() {
         error,
         ConfigError::UnknownRuleId {
             id: "X99".into(),
+            origin: Origin::Flag("--rule".into()),
             known: vec!["N01".into(), "D01".into()],
         }
     );
@@ -414,7 +416,11 @@ fn an_unknown_skip_rule_id_fails_too() {
     let error = loader(defaults_and_file(), decoder_ok())
         .load(&request)
         .unwrap_err();
-    assert!(matches!(error, ConfigError::UnknownRuleId { ref id, .. } if id == "Z00"));
+    assert!(matches!(
+        error,
+        ConfigError::UnknownRuleId { ref id, ref origin, .. }
+            if id == "Z00" && *origin == Origin::Flag("--skip-rule".into())
+    ));
 }
 
 #[test]

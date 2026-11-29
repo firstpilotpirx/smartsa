@@ -2,32 +2,43 @@
 
 With the real local model (`qwen2.5-coder-14b-instruct-mlx` in LM Studio), the five-language start-rules samples gave 15 of 50 near misses as false findings (manual run of five-language-e2e: `openspec/changes/archive/2026-11-28-five-language-e2e/manual-run.md`). Two rules cause most of them, in all five languages: L01 (error message contradicts the condition) reports a correct guard (`withdrawUnits` and its peers), and C01 (swapped arguments) reports arguments in the right order (`refillShelf` and its peers).
 
+Three rounds of sharper L01 and C01 prompts alone did not move these verdicts (`manual-run.md`). Direct calls to the model with nine prompt strategies showed why and what helps: the model sets `"violation"` before it writes its reason, so a correct reason comes too late. Asking for the reason first fixed C01 on the 14B model (0 of 5 near misses, 0 of 76 other pieces); a reasoning model (`qwen3-30b-a3b-thinking-2507-mlx`) with the reason first answered all 20 L01 and C01 samples right.
+
 ## What Changes
 
-- Sharper L01 and C01 prompts and examples in `docs/smartsa.example.yaml`, so the model stops reporting correct guards and correctly ordered arguments.
-- A new manual run with the real local model on the five sample sets in `smartsa/e2e/tests/fixtures/start-rules/`, its result recorded in the change.
+- The sharper L01 and C01 prompts and a second `ok` example per language set (rule files `L01.yaml` and `C01.yaml`).
+- The answer format asks for the reason first: the built-in prompt template lists `reason` before `violation` and asks the model to set the verdict from its reason; each example's sample answer gives its reason before the verdict.
+- The example settings file sets `llm_timeout_seconds: 180`, since a reasoning model thinks about a minute per call.
+- The project instructions name `qwen3-30b-a3b-thinking-2507-mlx` as the model for manual runs.
+- A manual run with the reasoning model on the L01 and C01 samples, recorded in `manual-run.md`, beside the strategy comparison.
 
 Current stage: PoC. Target stage: PoC.
-Scope: the L01 and C01 prompt texts and examples in the example settings file, and the manual run.
-Acceptance bar: in the manual run, the L01 and C01 near misses are no longer reported and the planted violations are still found; the E2E start-rules scenarios still pass.
-Out of scope: the other eight start rules; precision on real open-source code; new rules.
+Scope: the answer format (built-in template and sample answers), the L01 and C01 rule texts, the example timeout, the manual-run model in the project instructions, and the manual run.
+Acceptance bar: in the manual run with the reasoning model, the L01 and C01 near misses are not reported and the planted L01 and C01 violations are found; every automated test passes.
+Out of scope: tuning the other eleven start rules; structured output (JSON schema), which turned the model's reasoning off and lost accuracy in a test; voting; precision on real open-source code; new rules.
 Interface: none.
 
 ## Capabilities
 
-None. The `start-rules` requirement already says a near miss is never reported; this change only makes the real model meet it for L01 and C01. The stub-based E2E scenarios cannot see prompt quality, so the change has no delta spec (`skip_specs: true`) and the manual run is the proof.
+### Modified Capabilities
+
+- `rule-check`: each example's sample answer gives its reason before the verdict.
+- `settings`: the built-in prompt template asks for the reason first.
 
 ## Impact
 
-- `docs/smartsa.example.yaml` (rules L01 and C01).
-- `openspec/changes/start-rules-near-miss-precision/manual-run.md` (new).
+- `smartsa/smartsa/components/config-loader/rules/prompt_template.txt`, `L01.yaml`, `C01.yaml`.
+- `smartsa/smartsa/components/rule-checker/src/core/application/prompt_builder.rs` and the tests that hold sample answers.
+- `docs/smartsa.example.yaml` (`llm_timeout_seconds`).
+- `AGENTS.md` / `CLAUDE.md` (§ Local LLM for manual runs).
+- `openspec/changes/start-rules-near-miss-precision/manual-run.md`.
 
 ## Decided points
 
-- No spec change: `skip_specs: true`, the manual run is the proof.
-- Only L01 and C01 are tuned; the other rules' false reports stay out of scope.
+- Strategy set, from the direct-call comparison: reason first (kept), a reasoning model (kept), sharper L01 and C01 texts (kept); a separate "describe the code" call, a chain of sub-questions, check steps in the prompt, step-by-step example reasons and structured output (all dropped: no gain, lost planted findings, or much slower).
+- Only L01 and C01 texts are tuned; the answer-format change reaches every rule.
 
 ## Release
 
-SemVer: PATCH — better example prompts, no new feature.
-Target version: 0.4.2.
+SemVer: MINOR — the prompt asks for a new answer order, which changes what every rule's model call returns first.
+Target version: 0.12.0.

@@ -2,43 +2,65 @@
 
 ## Context
 
-The manual run of `five-language-e2e` (real model `qwen2.5-coder-14b-instruct-mlx`) reported 15 of 50 near misses. L01 and C01 report their near miss in all five languages:
+The manual run of `five-language-e2e` (real model `qwen2.5-coder-14b-instruct-mlx`) reported 15 of 50 near misses; L01 and C01 report their near miss in all five languages. Three rounds of sharper L01 and C01 texts (task groups 1 and 2, `manual-run.md`) left L01 at 5 of 5 near misses reported and C01 at 4 of 5.
 
-- L01 `withdrawUnits` and peers: `if (units > shelf.units()) throw "units must not exceed the units on the shelf"`. The message states a negative requirement ("must not exceed"); the guard fires exactly when it is broken. The rule's only `ok` example is a positive requirement ("must be positive"), so the model has no anchor for "must not".
-- C01 `refillShelf` and peers: `moveUnits(reserve, target, units)` against `moveUnits(Shelf source, Shelf target, int units)`. The argument `reserve` is not named like `source`, but means the source; `target` matches. The rule's `ok` example and `not_violation` items do not cover an argument whose name differs from the parameter but fits its meaning.
+The answers showed the cause: the answer format puts `"violation"` first, so the model decides before it reasons; its reasons were often right while the verdict was already `true`. A direct-call harness (scratch script, not in the repo) then sent the real prompts for the 111 L01 and C01 pairs of the five sample sets to the model under nine strategies:
 
-The rules live only in `docs/smartsa.example.yaml`; the E2E start-rules scenarios and the config-loader tests read that file, so its shape must stay valid. The stub model in the E2E tests answers when the prompt body contains both the rule id and a sample piece's name, so a new example must never contain a name or code from the E2E sample sets: it would make the stub report a near miss, and the manual run would measure a memorised answer.
+| Strategy | L01 planted / near / other | C01 planted / near / other |
+|---|---|---|
+| A: today's format | 5/5 · 5/5 · 6/15 | 5/5 · 4/5 · 2/76 |
+| B: reason first (template and sample answers) | 0/5 · 0/5 · 0/15 | 5/5 · 0/5 · 0/76 |
+| B3: B, allowed examples with a generic reason | 5/5 · 5/5 · 5/15 | 5/5 · 2/5 · 1/76 |
+| C: separate "describe the code" call first | 5/5 · 5/5 · 6/15 | 5/5 · 4/5 · 2/76 |
+| D: chain of sub-questions | 5/5 · 5/5 · 12/15 | 5/5 · 5/5 · 2/76 |
+| E: B3 plus check steps in the prompt | 5/5 · 5/5 · 5/15 | 5/5 · 2/5 · 16/76 |
+| F0: B plus step-by-step example reasons | 3/5 · 0/5 · 7/15 | 5/5 · 2/5 · 8/76 |
+| B on `qwen3-30b-a3b-thinking-2507-mlx` (20 planted and near pieces) | 5/5 · 0/5 · – | 5/5 · 0/5 · – |
+| B with JSON-schema output on the same model (8 pieces) | 1/2 · 1/2 · – | 2/2 · 1/2 · – |
+
+On the 14B model, B leaves L01 answering a bare `{"violation": false}` for every piece; the reasoning model reasons in a separate channel (LM Studio returns it apart from the content) and gets every piece right. It takes about 68 seconds per call. One of its 20 answers had a broken quote escape (an unreadable answer: the pair stays unchecked, it is not a false finding).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- L01 and C01 report none of their five near misses with the real model, and still find their five planted violations.
+- Ask for the reason before the verdict, in the built-in template and in every sample answer.
+- Keep the sharper L01 and C01 texts.
+- Make a reasoning model usable: a timeout that fits it, and the project's manual-run model.
 
 **Non-Goals:**
-- Other rules' false reports (L05, C06, S01, S03).
-- Precision on real open-source code.
-- Any code change in smartsa.
+- Other rules' texts; votes; structured output; a retry of unreadable answers.
 
 ## Decisions
 
 | Question | Chosen | Why | Rejected |
 |---|---|---|---|
-| How to fix L01 | ask the model to first restate the message as a requirement, then check that the condition is true exactly when that requirement is broken; add `not_violation` items for negative requirements ("must not exceed", "cannot be empty") whose guard checks the opposite; add a second `ok` example with a "must not exceed" message, in each language set | the near miss is a negative requirement, the one shape the prompt does not show | a new rule option or code change (out of scope); raising `votes` (slower, hides the cause) |
-| How to fix C01 | ask the model to pair each argument with the parameter at its position and report only when an argument clearly means a different parameter of the same signature; add `not_violation` items: an argument whose name differs from the parameter but fits its meaning (a reserve passed as source), and the case where only one argument's name can be matched; add a second `ok` example with such a call, in each language set | the near miss passes a correct but differently named argument | turning C01 off; adding real callee signatures (`callee_signatures` is not built) |
-| How to check | a manual run with the real model on the five sample sets, as `five-language-e2e` did, recorded in `manual-run.md` with the same count table plus L01 and C01 rows | the stub E2E tests cannot see prompt quality | an automated test against a real model (tests never call a real model) |
-| How many prompt rounds | at most 3 rounds of edit → run; if the bar still fails, record the best round and what remains in `manual-run.md` | bounds the time of a PoC tuning task | unbounded tuning |
-| Spec change | none (`skip_specs: true`) | the `start-rules` requirement already says a near miss is never reported | a manual-only requirement no test can hold |
+| Answer order | built-in template shows `{"reason": "...", "violation": true\|false, "line": number, "quote": "..."}`; its requirements line says "reason: write it first, one or two short sentences checking the code against the rule; then set violation from it" | strategy B: the only change that fixed C01 on the 14B model, and the base of the 20-of-20 result on the reasoning model | verdict first (today); a `"thinking"` field (one more key to parse, no gain shown) |
+| Sample answers | violation: `{"reason": …, "violation": true, "line": …, "quote": …}`; allowed: `{"violation": false}` as today | B used exactly this; a generic reason on allowed examples (B3) made L01 worse | reasons on allowed examples (B2, B3) |
+| Reading the answer | unchanged: JSON keys in any order are read | the answer reader already takes a JSON object by keys | |
+| Model for manual runs | `qwen3-30b-a3b-thinking-2507-mlx` (LM Studio, MLX 4-bit, loaded with a context of at least 16384) in the project instructions; the 14B model stays for comparison | 20 of 20 right against 11 of 20 | Qwen3-32B (about 4 times slower); a 70B model (slower still, memory tight) |
+| Timeout | `llm_timeout_seconds: 180` in the example settings file | the reasoning model takes about 68 s per call; 60 s would leave pairs unchecked | a new default in code (the example file is where users copy it from) |
+| Structured output | not used | with a JSON schema, LM Studio turned the model's reasoning off; 3 of 8 answers went wrong | `response_format: json_schema` |
+| Manual run | L01 and C01 only (other rules off in a copied settings file), with the reasoning model, on the five sample sets | the whole start-rule set would take hours at ~68 s per call | all thirteen rules |
 
 ### Test levels
 
-No delta spec. The existing E2E scenarios of `start-rules` (both requirements) keep passing at E2E level; the real-model behavior is checked by the manual run.
+| Scenario | Level |
+|---|---|
+| rule-check: Examples carry sample answers | unit (`prompt_builder_test.rs`) |
+| rule-check: The reason comes before the verdict | unit (`prompt_builder_test.rs`) |
+| rule-check: Example lines are numbered | unit (`prompt_builder_test.rs`) |
+| settings: The built-in prompt template is used | existing component scenario, unchanged |
+| settings: The settings file replaces the prompt template | existing component scenario, unchanged |
+| settings: The built-in template asks for the reason first | unit (config-loader test on the built-in template text) |
+
+The E2E start-rules scenarios keep passing unchanged: the stub answers by rule id and piece name. The real-model effect is shown by the manual run.
 
 ### Peers
 
-`piece-context` also edits `docs/smartsa.example.yaml`, but only the `prompt_template`; this change edits only the L01 and C01 rule entries. `rule-sets` splits the example file into a settings example and rule files. No dependency on either: the one merged second resolves the text conflict and keeps the new L01 and C01 entries.
+`rule-sets` (merged) moved the rules into `components/config-loader/rules/`; this change's L01 and C01 edits now live in `L01.yaml` and `C01.yaml`. `piece-context` (merged) owns the facts block of `prompt_template.txt`; this change edits only its answer lines. `diff-rules` and `two-file-rules` target the same next version; the one merged second takes the next free one.
 
 ## Risks / Trade-offs
 
-- A sharper "not a violation" pull may make the model miss planted L01 or C01 pieces → the manual run counts planted pieces too; the bar requires them still found.
-- A 14B model is noisy between runs → each round runs all five languages; the result is one run, stated as such.
-- Longer prompts make each call slower → accepted; the run time is recorded.
+- A reasoning model is about 30 times slower per call → a full run of all rules takes much longer; the 14B model stays usable with the same template.
+- Reason first could change other rules' verdicts on the 14B model → the E2E tests cannot see it; the manual run covers L01 and C01 only, and the change states this in `manual-run.md`.
+- A cached verdict from the old template is never reused: the cache key holds the full prompt, which changes.

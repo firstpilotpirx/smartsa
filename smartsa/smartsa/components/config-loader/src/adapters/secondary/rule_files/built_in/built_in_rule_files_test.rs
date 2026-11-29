@@ -6,7 +6,7 @@ use crate::core::domain::origin::Origin;
 use crate::core::domain::value::Value;
 
 #[test]
-fn the_thirteen_start_rules_come_in_the_start_rule_order() {
+fn the_fourteen_start_rules_come_in_the_start_rule_order() {
     let files = BuiltInRuleFiles::new()
         .files(Path::new("/project"), &[])
         .unwrap();
@@ -14,8 +14,8 @@ fn the_thirteen_start_rules_come_in_the_start_rule_order() {
     assert_eq!(
         origins,
         [
-            "N01", "D01", "L01", "L05", "C01", "C06", "U02", "S01", "S03", "T02", "K06", "K09",
-            "K14"
+            "N01", "D01", "L01", "L05", "C01", "C06", "U02", "S01", "S03", "T02", "T17", "K06",
+            "K09", "K14"
         ]
         .map(|id| format!("built-in {id}.yaml"))
     );

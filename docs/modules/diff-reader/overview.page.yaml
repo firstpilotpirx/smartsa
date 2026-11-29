@@ -7,7 +7,7 @@ sub: "the code elements of the Diff reader component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Diff reader component turns the chosen mode into the changed files and lines, picks the revision the mode checks and returns each file with its text; it drops the files of exclude_paths, deleted and binary files. The git modes run the git command; a ready diff from a file or stdin runs no git."
+    text: "The Diff reader component turns the chosen mode into the changed files and lines, picks the revision the mode checks and returns each file with its text; it drops the files of exclude_paths, deleted and binary files. The git modes run the git command; a ready diff from a file or stdin runs no git. worktree_file reads one file of the working tree, the pair file of a two-file rule: in a git mode the file under the git top level, with a ready diff the file under the run folder, running no git; a missing file or a file that is not UTF-8 gives none."
     blocks:
       - kind: notation
         notation: class
@@ -15,7 +15,7 @@ blocks:
           title: L4 Code — Diff reader
           caption: "The main types, traits and functions of Diff reader, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
-            - {id: gw, at: [0, 0], name: "DiffGateway", stereotype: "struct · primary adapter", methods: ["+ read(request: &DiffRequest): Result<Vec<ChangedFileView>, DiffError>"]}
+            - {id: gw, at: [0, 0], name: "DiffGateway", stereotype: "struct · primary adapter", methods: ["+ read(request: &DiffRequest): Result<Vec<ChangedFileView>, DiffError>", "+ worktree_file(cwd: &Path, path: &str, git: bool): Option<String>"]}
             - {id: rd, at: [0, 1], name: "ReadChanges", stereotype: "struct · use case", methods: ["+ read(cwd: &Path, mode: &DiffMode, exclude: &[String]): Result<Vec<ChangedFile>, DiffFailure>"]}
             - {id: src, at: [1, 0], name: "DiffSource", stereotype: "trait · port", methods: ["+ diff(cwd: &Path, mode: &DiffMode): Result<SourceDiff, DiffFailure>"]}
             - {id: txt, at: [1, 2], name: "TextSource", stereotype: "trait · port", methods: ["+ text(revision: &Revision, path: &str): Result<Option<Vec<u8>>, DiffFailure>"]}

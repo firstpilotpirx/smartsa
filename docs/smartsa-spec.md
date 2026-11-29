@@ -6,8 +6,8 @@ Project name: **Smart Static Analyzer**; short name and command: `smartsa`. The 
 
 Related files:
 
-- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 13 start rules.
-- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 13 built-in start rules, one rule file each, and the built-in prompt template.
+- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 14 start rules.
+- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 14 built-in start rules, one rule file each, and the built-in prompt template and pair prompt template.
 - [rule-catalog.md](rule-catalog.md) — the catalog of candidate rules (short statements, not ready prompts).
 
 ## 1. Goal
@@ -18,21 +18,21 @@ A small local model (about 7–14B parameters) does the check.
 
 ## 2. Decisions taken
 
-1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request.
+1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request. A two-file rule (`pair: tested_code`) gets two pieces in one call: the test and the method it tests. Code finds the tested method, never the model (the owner's decision, 2026-11-29).
 2. **Everything in English**: the prompt template, the rule texts, the examples, the model's answers.
-3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`. Each rule lives in its own rule file. The 13 start rules and the prompt template are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
+3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template` and `pair_prompt_template`. Each rule lives in its own rule file. The 14 start rules and both prompt templates are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
 4. **Every rule has the same set of fields.** An unused field is `null`.
 5. **Regular expressions on the name and on the text of the piece decide whether a rule applies.** The rule format has no AST queries.
 6. **Language differences go into `language_sets`**: the meaning of a rule is written once; the regexes, paths and examples are given per set of languages. Within one rule, a language belongs to one set only.
 7. **No external reference.** Glossary, invariants and project conventions are written straight into the rule text.
 8. **No `confidence` field.** A rule's reliability is not stored in its description.
-9. **Start with the 13 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02 and the 3 config rules K06, K09, K14; the rest are added later.
+9. **Start with the 14 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the two-file rule T17 and the 3 config rules K06, K09, K14; the rest are added later.
 
 ## 3. Config format
 
 Two kinds of files:
 
-- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
+- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template` and `pair_prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
 - **A rule file** holds one rule (§ 3.3). Its name is the rule id plus `.yaml` or `.yml`. The built-in rule files are in [config-loader/rules](../smartsa/smartsa/components/config-loader/rules/).
 
 The available rules are the built-in ones and the rule files under every path of `settings.rule_paths`. A path is a folder or a file; a relative path is taken from the folder of the run; a folder is read with its subfolders, and only `*.yaml` and `*.yml` files are read. A missing path fails the run. Two rule files with one id fail the run.
@@ -75,6 +75,8 @@ The prompt text shared by all rules. It is built into the binary; a top-level `p
 
 A fact the piece does not have is filled with an empty text.
 
+A two-file rule uses the pair prompt template instead. It is also built in; a top-level `pair_prompt_template` replaces it. It takes every placeholder above for the test, and `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}` for the tested method. The answer may hold `"piece": 1` (the quote is from the test) or `2` (from the tested method); a missing value is 1.
+
 The linter turns the examples into text itself: the example code with its lines numbered from 1, and under it a sample answer in the same JSON the model must return. For `verdict: violation` the answer is built from `quote` and `reason`; for `verdict: ok` it is `{"violation": false}`.
 
 ### 3.3. Rule
@@ -91,6 +93,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 | `votes` | number | How many times to run the rule; the result is the majority |
 | `quote_required` | bool | Whether the answer must hold a quote |
 | `callee_signatures` | bool | Whether to put the signatures of called methods before the code |
+| `pair` | `tested_code` or `null` | `tested_code` makes a two-file rule: the model gets a test and the method it tests. Needs `scope: method`; `null` — a one-piece rule |
 | `prompt.question` | text | The question to the model |
 | `prompt.violation_if` | list | Concrete signs of a violation |
 | `prompt.not_violation` | list | Similar cases that are allowed |
@@ -105,6 +108,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 | `name_regex` | The rule runs if the method or class name matches |
 | `body_regex` | The rule runs if the text of the piece has a match |
 | `skip_if_regex` | The rule does not run if the text of the piece has a match |
+| `pair_paths` | Only in a two-file rule: candidate pair files as patterns with `{dir}`, `{stem}` and `{ext}`; they replace the built-in file name conventions. `null` — the built-in ones |
 | `examples` | Examples: `verdict`, `code`, `quote`, `reason` |
 
 `body_regex` and `skip_if_regex` apply to the text of the piece together with its doc comment and annotations. If the file's language is in no set, the rule does not run for that file.
@@ -144,7 +148,7 @@ These items came up as ideas. Each needs a decision before or during the impleme
 ## 6. Postponed
 
 - **Diff rules** (`scope: diff`, group X of the catalog). They need a second prompt template with "before", "after" and the commit message.
-- **Rules on two files at once**: comparing config profiles, the second half of a paired operation, a test and the method it tests. They do not fit the current format.
+- **More kinds of two-file rules**: comparing config profiles, the second half of a paired operation (open and close, encode and decode). A test and the method it tests are done (`pair: tested_code`, T17); the field leaves room for these kinds.
 - **Several violations in one piece.** The answer holds one violation now; `scope: class` and `file` will need a list.
 - **More config rules** (group K of the catalog). The start config rules K06, K09 and K14 are built in; the others, a secret in any config (K03) and checks across two config files among them, wait.
 
@@ -165,7 +169,7 @@ These items came up as ideas. Each needs a decision before or during the impleme
 
 ## 9. State now
 
-- The config format is agreed; the 13 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
+- The config format is agreed; the 14 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
 - The example is checked for form only: the YAML parses, the fields are uniform, the regexes compile, the example quotes are in their code.
 - No rule has run on a model yet. Rule texts and the `not_violation` bounds will need tuning after the first runs.
 

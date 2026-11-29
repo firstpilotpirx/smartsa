@@ -1,8 +1,9 @@
 @start_rules @e2e
 Feature: Start rules
-  The thirteen start rules built into smartsa, turned on by the example settings file, and what each one
-  reports: the ten code start rules on Java, Go, Rust, Python and TypeScript code, and the three config
-  start rules on a Cargo manifest, a Dockerfile and a CI pipeline file. The model is a stub
+  The fourteen start rules built into smartsa, turned on by the example settings file, and what each one
+  reports: the ten code start rules on Java, Go, Rust, Python and TypeScript code, the two-file rule T17
+  on a test and its tested method in each of those languages, and the three config start rules on a
+  Cargo manifest, a Dockerfile and a CI pipeline file. The model is a stub
   OpenAI-compatible server on a local port: no real model is called.
 
   Rule: Planted violations are reported in each language
@@ -56,6 +57,40 @@ Feature: Start rules
       And a stub model server
       When smartsa checks every file
       Then the model server was asked only with the rule K09
+
+  Rule: The start two-file rule reports in each language
+
+    Scenario Outline: A test that does not check its method is reported in each language
+      Given a git repository holding, for <language>, a source file, a planted test that does not check its method's result and a near miss that checks it
+      And a settings file that turns on the rule T17
+      And a stub model server that reports a violation only for the planted test
+      When smartsa checks every file
+      Then the report lists one finding of T17 at the planted test, with its quote and the tested method's path
+      And the report lists no other finding
+      And the run exits with code 1
+
+      Examples:
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
+
+    Scenario Outline: Both tests reach the model with their pair
+      Given a git repository holding, for <language>, a source file, a planted test that does not check its method's result and a near miss that checks it
+      And a settings file that turns on the rule T17
+      And a stub model server
+      When smartsa checks every file
+      Then the model server was asked about the planted test and the near miss, each with the code of its tested method
+
+      Examples:
+        | language   |
+        | java       |
+        | go         |
+        | rust       |
+        | python     |
+        | typescript |
 
   Rule: Planted config violations are reported
 

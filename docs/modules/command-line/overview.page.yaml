@@ -22,8 +22,10 @@ blocks:
             - {id: uc, at: [0, 2], name: "RunCheck", stereotype: "struct · use case", fields: ["- settings: Arc<dyn SettingsSource>"], methods: ["+ run(command: RunCommand): RunOutcome (with notes)"]}
             - {id: src, at: [0, 3], name: "SettingsSource", stereotype: "trait · port", methods: ["+ load(command: RunCommand): Result<SettingsView, RunFailure>"]}
             - {id: gws, at: [1, 3], name: "GatewaySettingsSource", stereotype: "struct · secondary gateway", fields: ["- gateway: config_loader::SettingsGateway"]}
+            - {id: pf, at: [1, 1], name: "PairFiles", stereotype: "trait · port", methods: ["+ read(cwd: &Path, mode: &Mode, path: &str): Option<String>"]}
           rels:
             - {from: "cli", to: "mode", type: "composes"}
+            - {from: "uc", to: "pf", type: "depends", text: "reads a pair file"}
             - {from: "run", to: "cli", type: "depends", text: "reads"}
             - {from: "run", to: "uc", type: "depends", text: "calls"}
             - {from: "run", to: "exit", type: "depends", text: "returns"}

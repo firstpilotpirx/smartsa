@@ -16,7 +16,7 @@ blocks:
           caption: "The main types, traits and functions of Report writer, as a UML class diagram. Only what tells how it works; helpers and tests are left out."
           classes:
             - {id: gw, at: [0, 0], name: "ReportGateway", stereotype: "struct · primary gateway", methods: ["+ write(r: &ReportRequest, out: &mut dyn Write): io::Result<ReportExit>", "+ exit(findings: &[Finding], fail_on: FailOn): ReportExit", "+ progress(stderr_is_terminal: bool): ProgressHandle"]}
-            - {id: req, at: [1, 0], name: "ReportRequest", stereotype: "struct", fields: ["+ facts: RunFacts", "+ findings: Vec<Finding>", "+ counts: RunCounts", "+ calls: Vec<Call>", "+ duration: Duration", "+ fail_on: FailOn", "+ color: ColorChoice", "+ env: BTreeMap<String, String>", "+ stdout_is_terminal: bool", "+ verbosity: Verbosity"]}
+            - {id: req, at: [1, 0], name: "ReportRequest", stereotype: "struct", fields: ["+ facts: RunFacts", "+ findings: Vec<Finding> (Finding.pair: Option<PairPlace>)", "+ counts: RunCounts", "+ calls: Vec<Call>", "+ duration: Duration", "+ fail_on: FailOn", "+ color: ColorChoice", "+ env: BTreeMap<String, String>", "+ stdout_is_terminal: bool", "+ verbosity: Verbosity"]}
             - {id: ex, at: [2, 0], name: "ReportExit", stereotype: "enum", fields: ["Passed: code 0", "Findings: code 1"]}
             - {id: rw, at: [0, 1], name: "ReportWriter", stereotype: "trait · port", methods: ["+ write(report: &Report, out: &mut dyn Write): io::Result<()>"]}
             - {id: tw, at: [1, 1], name: "TextWriter", stereotype: "struct · adapter", fields: ["- painter: Box<dyn SpanPainter>"], methods: ["+ plain(): TextWriter", "+ ansi(): TextWriter"]}

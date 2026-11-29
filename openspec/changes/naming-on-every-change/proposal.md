@@ -23,7 +23,8 @@ What is missing, found in the discussion (board: `docs/discussions/2026-11-29-ja
 - A large class is still checked for naming. Ways to reach it, chosen at design: a higher line limit for naming rules, a larger model context, and a short form of a class over the limit (class name, package, field and method signatures only).
 - A class whose file only changed its `package` line, as in a move, still gives a class piece.
 - A rule can keep a finding on an unchanged line, such as the name, even when `settings.only_changed_lines` is true, for example through a per-rule field.
-- Two kinds of naming rules use these pieces: narrow rules by name pattern (`get`, `find`, `is`, `validate` must not change data) and general rules with no pattern ("is this name logical for what the code does") per level: method, class, file, package, plus before/after (the meaning changed, the name did not).
+- A rule can target a method (a function inside a type) or a free function apart, since a naming rule reads each differently: a method's name is judged with its class, a function's with its module or package.
+- Two kinds of naming rules use these pieces: narrow rules by name pattern (`get`, `find`, `is`, `validate` must not change data) and general rules with no pattern ("is this name logical for what the code does") per entity, one rule each: method, function, class, package or module, variable, plus before/after (the meaning changed, the name did not).
 
 Current stage: PoC. Target stage: PoC.
 Scope: the pieces and the rule-check behavior that naming rules need at the method, class, file and package levels.
@@ -37,7 +38,7 @@ Interface: CLI/TUI (the dry run output shows the new pieces).
 
 - `code-pieces`: package pieces, class change pieces, the short class form, and a class piece for a moved class.
 - `rule-check`: a per-rule exception to the changed-line check.
-- `settings`: the rule file field for that exception.
+- `settings`: the rule file field for that exception, and the rule filter for a method or a function.
 
 ## Impact
 

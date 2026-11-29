@@ -23,6 +23,7 @@ prompt:
     - the class does the job its name says, also through calls to other classes
     - a plain data class with a noun name holds data
     - small helper work any reader expects, such as logging or argument checks
+    - a Sender or Mailer that first creates and stores the record its message is about, then sends that message
 language_sets:
   - languages: [java]
     paths: null

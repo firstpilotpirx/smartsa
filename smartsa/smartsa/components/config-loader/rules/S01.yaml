@@ -14,7 +14,7 @@ prompt:
   question: >
     Does a secret leave this method in a log line, an exception message or
     a response body? A secret is a password, a token, an API or signing key,
-    a verification code, a card or document number, or a whole request, form,
+    a verification code, a card number, a passport or ID document number, or a whole request, form,
     user, pass or credentials object that holds one of them. Judge by the
     meaning of the value, not by the spelling of its name.
   violation_if:
@@ -22,7 +22,7 @@ prompt:
     - a value that by its meaning is a secret (a key, a token, a code, a password) is passed to a log call or joined into an exception message, even when its variable name hides it
     - a response returns an entity that holds a password hash, a token or a key
   not_violation:
-    - only an identifier, a count or a technical field is logged or put into the message
+    - only an identifier, a count or a technical field is logged or put into the message, such as an order id, a badge or member number or a user id
     - the value is masked, hashed for display or cut to its last digits before it is printed
     - only the fact of an event is logged, without values
     - the response is a separate view object that leaves the secret fields out

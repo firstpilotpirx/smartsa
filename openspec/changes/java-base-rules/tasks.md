@@ -67,10 +67,10 @@ Needs: 6
 Files: `docs/smartsa.example.yaml`, `docs/smartsa-spec.md`, `openspec/changes/java-base-rules/measurement.md`, `smartsa/smartsa/components/config-loader/rules/`
 Needs: 7
 
-- [ ] 8.1 Name `qwen3-30b-a3b-thinking-2507-mlx` and the LM Studio URL in `docs/smartsa.example.yaml` and fix its "fifteen start rules" comment; in `docs/smartsa-spec.md` record the chosen model, replace decision 9 and the "15 start rules" of decision 3 with the 35 base rules, and update the header links, the built-in id groups (§ rule ids) and every place that names K06, K09 or the 15 start rules
-- [ ] 8.2 Run the base samples and the change samples against LM Studio with the chosen model, in the background; write `measurement.md`: per rule, found, missed and false findings
-- [ ] 8.3 For each rule with a miss or a false finding, fix its question, lists or examples once, run that rule again and add the second result to `measurement.md`
-- [ ] 8.4 Commit the group
+- [x] 8.1 Name `qwen3-30b-a3b-thinking-2507-mlx` and the LM Studio URL in `docs/smartsa.example.yaml` and fix its "fifteen start rules" comment; in `docs/smartsa-spec.md` record the chosen model, replace decision 9 and the "15 start rules" of decision 3 with the 35 base rules, and update the header links, the built-in id groups (§ rule ids) and every place that names K06, K09 or the 15 start rules
+- [x] 8.2 Run the base samples and the change samples against LM Studio with the chosen model, in the background; write `measurement.md`: per rule, found, missed and false findings
+- [x] 8.3 For each rule with a miss or a false finding, fix its question, lists or examples once, run that rule again and add the second result to `measurement.md`
+- [x] 8.4 Commit the group
 
 ## 9. Release
 

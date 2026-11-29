@@ -20,6 +20,7 @@ prompt:
     - the name promises a state, such as Active, Unused, Enabled or Published, and the query has no condition on that state
     - the name promises a comparison, such as Before, After, Below or Since, and the query compares the other way
     - the name names a field after By and the query filters on another field
+    - a count or find name holds a state word before By, such as countUnusedBy or findActiveBy, and the where clause checks only the By field
   not_violation:
     - every condition of the name is in the query, in any order or form
     - the query has more conditions than the name, such as a soft-delete filter

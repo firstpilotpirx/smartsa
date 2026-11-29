@@ -23,6 +23,7 @@ prompt:
     - the event is published inside a transaction and its listener runs only after the commit, such as a TransactionalEventListener with AFTER_COMMIT, when the code shows it
     - the flag marks that the work started, such as started or in progress, not that it ended
     - the event reports an attempt, not a result
+    - the work has run, and the done flag is set on the object in memory right before the save that stores the flag with the result
 language_sets:
   - languages: [java]
     paths: null

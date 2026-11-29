@@ -111,7 +111,8 @@ fn the_valid_fixture_decodes() {
 #[test]
 fn the_example_file_decodes() {
     let config = decode(EXAMPLE).unwrap().unwrap();
-    assert_eq!(config.settings.model, "qwen3:30b-a3b-thinking-2507-q4_K_M");
+    assert_eq!(config.settings.model, "qwen3-30b-a3b-thinking-2507-mlx");
+    assert_eq!(config.settings.llm_url, "http://127.0.0.1:1234/v1");
     assert_eq!(config.settings.llm_timeout_seconds, 180);
     assert_eq!(config.settings.temperature, "0");
 }

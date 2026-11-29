@@ -22,6 +22,7 @@ prompt:
     - the name is short but honest about the main work
     - helper work that any reader expects, such as logging, validation of arguments or mapping
     - a name that is vague but not wrong, such as handle or process, for work that matches it
+    - a step that is a usual part of the named business action, such as charging the card when an order is submitted or placed
 language_sets:
   - languages: [java]
     paths: null

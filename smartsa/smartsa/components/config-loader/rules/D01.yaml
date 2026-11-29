@@ -24,6 +24,7 @@ prompt:
     - the doc describes the method in general words
     - the difference is only in style or wording
     - only a tag is wrong or missing, such as a parameter tag with a name the method does not have
+    - the code throws for an empty or missing input that the doc does not mention, while the returned value fits the doc
 language_sets:
   - languages: [java]
     paths: null

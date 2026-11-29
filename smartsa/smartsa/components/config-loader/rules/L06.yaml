@@ -23,7 +23,8 @@ prompt:
   not_violation:
     - the exception type or status matches the cause, such as a not-found exception for a missing record or 400 for invalid input
     - a general exception that wraps a caught cause and passes it on
-    - the cause cannot be seen from the method's code
+    - the cause cannot be seen from the method's code, such as a 400 status for a request that a called service rejected for a reason the code does not show
+    - do not assume a record is missing unless the code checks for a missing record
 language_sets:
   - languages: [java]
     paths: null

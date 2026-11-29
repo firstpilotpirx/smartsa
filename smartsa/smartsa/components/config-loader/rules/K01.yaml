@@ -19,6 +19,7 @@ prompt:
     - "a key names a ratio or percent and the value is out of its range, such as `ratio: 75` or `percent: 0.75`"
     - "a key names a boolean switch (`enabled`, `disabled`) and the value says the opposite of a nearby comment or key name, such as `cache.disabled: true` under a comment that turns the cache on"
     - a key names one thing and the value is another kind of thing, such as a URL under `-host`, a port under `-path` or a file path under `-url`
+    - a request timeout or delay in seconds with a value of thousands of seconds, which is a value in milliseconds; check every key of the file, not only the first suspicious one
   not_violation:
     - "a value with a unit suffix that Spring converts and that fits the key, such as `timeout: 30s` or `max-file-size: 10MB`"
     - "a large or small value that still fits the key's unit, such as `retry-delay-ms: 5000` or `ttl-days: 365`"

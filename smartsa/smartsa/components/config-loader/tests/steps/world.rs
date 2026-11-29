@@ -202,7 +202,8 @@ impl SettingsWorld {
             }
             Level::Component => {
                 if let Some(text) = &self.folder_file {
-                    fs::write(cwd.join("smartsa.yaml"), text).expect("folder settings file written");
+                    fs::write(cwd.join("smartsa.yaml"), text)
+                        .expect("folder settings file written");
                 }
                 if let Some((name, text)) = &self.file {
                     let path = cwd.join(name);

@@ -64,9 +64,9 @@ fn settings_only() -> Config {
 fn decoder_ok() -> MockConfigDecoder {
     let mut decoder = MockConfigDecoder::new();
     decoder.expect_decode().returning(|_| Ok(settings_only()));
-    decoder.expect_decode_rule().returning(|key, _| {
-        Ok(rule(key.segments().last().map_or("", String::as_str)))
-    });
+    decoder
+        .expect_decode_rule()
+        .returning(|key, _| Ok(rule(key.segments().last().map_or("", String::as_str))));
     decoder
 }
 
@@ -151,7 +151,10 @@ fn the_decoder_gets_the_merged_tree() {
         .load(&LoadRequest::default())
         .unwrap();
     let tree = seen.lock().unwrap().clone().unwrap();
-    assert!(tree.flatten().contains(&(path("settings.parallel"), num("4"))));
+    assert!(
+        tree.flatten()
+            .contains(&(path("settings.parallel"), num("4")))
+    );
 }
 
 #[test]
@@ -335,7 +338,12 @@ fn only_the_rules_the_settings_name_are_on() {
         .load(&LoadRequest::default())
         .unwrap();
     assert_eq!(merged.config.rule_ids(), ["D01"]);
-    assert!(merged.entries.iter().all(|e| !e.key.to_string().starts_with("rules.N01")));
+    assert!(
+        merged
+            .entries
+            .iter()
+            .all(|e| !e.key.to_string().starts_with("rules.N01"))
+    );
     assert_eq!(
         merged.origin_of(&path("rules.D01.name")),
         Some(&built_in("D01"))
@@ -376,9 +384,13 @@ fn a_rule_file_with_no_id_fails() {
             tree: Value::Map(vec![("name".into(), s("a"))]),
         }])
     });
-    let error = ConfigLoader::new(defaults_and_file(), Box::new(decoder_ok()), vec![Box::new(files)])
-        .load(&LoadRequest::default())
-        .unwrap_err();
+    let error = ConfigLoader::new(
+        defaults_and_file(),
+        Box::new(decoder_ok()),
+        vec![Box::new(files)],
+    )
+    .load(&LoadRequest::default())
+    .unwrap_err();
     assert_eq!(
         error,
         ConfigError::MissingKey {

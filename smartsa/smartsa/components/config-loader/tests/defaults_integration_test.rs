@@ -55,10 +55,7 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
 fn the_prompt_template_is_the_built_in_text() {
     let all = leaves().unwrap();
     let (_, template, _) = all.last().unwrap();
-    assert_eq!(
-        *template,
-        s(include_str!("../rules/prompt_template.txt"))
-    );
+    assert_eq!(*template, s(include_str!("../rules/prompt_template.txt")));
 }
 
 #[test]

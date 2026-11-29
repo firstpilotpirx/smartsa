@@ -52,12 +52,7 @@ fn run(world: &mut E2eWorld, args: &[&str]) {
 
 #[given("a project with a broken settings file")]
 fn broken_settings_file(world: &mut E2eWorld) {
-    world.write_fixture_with(
-        SETTINGS,
-        "smartsa.yaml",
-        "fail_on: error",
-        "fail_on: fatal",
-    );
+    world.write_fixture_with(SETTINGS, "smartsa.yaml", "fail_on: error", "fail_on: fatal");
 }
 
 #[when("the user starts a run with two check modes at once")]

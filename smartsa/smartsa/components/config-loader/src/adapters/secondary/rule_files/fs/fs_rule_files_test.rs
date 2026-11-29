@@ -49,10 +49,7 @@ fn a_path_to_a_file_reads_that_file() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "rules/P01.yaml", "id: P01\n");
     write(dir.path(), "rules/P02.yaml", "id: P02\n");
-    assert_eq!(
-        origins(dir.path(), &["rules/P02.yaml"]),
-        ["rules/P02.yaml"]
-    );
+    assert_eq!(origins(dir.path(), &["rules/P02.yaml"]), ["rules/P02.yaml"]);
 }
 
 #[test]

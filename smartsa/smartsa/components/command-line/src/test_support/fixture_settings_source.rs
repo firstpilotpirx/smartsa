@@ -98,8 +98,8 @@ impl FixtureSettingsSource {
             .filter(|setting| setting.key == "settings.rules")
             .flat_map(|setting| list_items(&setting.value))
             .collect();
-        let (entry, origin) = unknown(&named, "--rule")
-            .or_else(|| unknown(&command.skip_rules, "--skip-rule"))?;
+        let (entry, origin) =
+            unknown(&named, "--rule").or_else(|| unknown(&command.skip_rules, "--skip-rule"))?;
         let mut known = self.rules.clone();
         known.sort();
         known.dedup();

@@ -172,7 +172,11 @@ fn unknown_rule_id_from_a_layer_names_it() {
         origin: file(),
         known: strings(&["N01"]),
     };
-    assert!(error.text().ends_with(&format!("prefix X (from {})", file())));
+    assert!(
+        error
+            .text()
+            .ends_with(&format!("prefix X (from {})", file()))
+    );
 }
 
 #[test]
@@ -243,8 +247,5 @@ fn rule_path_not_found_names_the_path_and_its_layer() {
         error.text(),
         "rule path rules/missing does not exist (from smartsa.yaml)"
     );
-    assert_eq!(
-        error.hint(),
-        "create the folder or fix settings.rule_paths"
-    );
+    assert_eq!(error.hint(), "create the folder or fix settings.rule_paths");
 }

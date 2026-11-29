@@ -134,7 +134,11 @@ impl ConfigLoader {
         rule.check()
             .map_err(|failure| check_failure(&failure, origin.clone()))?;
         let fields = match &file.tree {
-            Value::Map(pairs) => pairs.iter().filter(|(name, _)| name != ID).cloned().collect(),
+            Value::Map(pairs) => pairs
+                .iter()
+                .filter(|(name, _)| name != ID)
+                .cloned()
+                .collect(),
             _ => Vec::new(),
         };
         let entries = Value::Map(fields)

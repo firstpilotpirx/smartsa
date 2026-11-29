@@ -212,13 +212,17 @@ fn file_names_both_folders(world: &mut SettingsWorld) {
     name_rule_paths(world, &TWO_FOLDERS);
 }
 
-#[given(expr = "a settings file that names that folder as a rule path and turns on the rule {word}")]
+#[given(
+    expr = "a settings file that names that folder as a rule path and turns on the rule {word}"
+)]
 fn file_names_folder_and_rule(world: &mut SettingsWorld, id: String) {
     file_names_the_folder(world);
     turn_on(world, &[&id]);
 }
 
-#[given(expr = "a settings file that names that folder as a rule path and turns on the prefix {word}")]
+#[given(
+    expr = "a settings file that names that folder as a rule path and turns on the prefix {word}"
+)]
 fn file_names_folder_and_prefix(world: &mut SettingsWorld, prefix: String) {
     file_names_folder_and_rule(world, prefix);
 }
@@ -311,7 +315,10 @@ fn misspelled_key(world: &mut SettingsWorld) {
 #[given(expr = "a settings file whose failure level is {word}")]
 fn file_sets_fail_on(world: &mut SettingsWorld, level: String) {
     world.valid_file();
-    world.edit_file(PARALLEL_LINE, &format!("{PARALLEL_LINE}  fail_on: {level}\n"));
+    world.edit_file(
+        PARALLEL_LINE,
+        &format!("{PARALLEL_LINE}  fail_on: {level}\n"),
+    );
     world.expected = vec![level];
 }
 
@@ -336,7 +343,9 @@ fn file_without_template(world: &mut SettingsWorld) {
 #[given("a settings file with its own prompt template")]
 fn file_with_template(world: &mut SettingsWorld) {
     world.valid_file();
-    world.append_file("prompt_template: |\n  RULE: {name}\n  {question}\n  CODE ({language}):\n  {code}\n");
+    world.append_file(
+        "prompt_template: |\n  RULE: {name}\n  {question}\n  CODE ({language}):\n  {code}\n",
+    );
 }
 
 #[given("a settings file that holds an API key")]

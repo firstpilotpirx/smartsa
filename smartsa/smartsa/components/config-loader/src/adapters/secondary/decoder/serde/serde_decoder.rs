@@ -48,9 +48,8 @@ impl ConfigDecoder for SerdeDecoder {
     }
 
     fn decode_rule(&self, key: &KeyPath, tree: &Value) -> Result<Rule, DecodeError> {
-        let dto: RuleDto = serde_path_to_error::deserialize(to_yaml(tree)).map_err(|error| {
-            decode_error(tree, key, error.path(), &error.inner().to_string())
-        })?;
+        let dto: RuleDto = serde_path_to_error::deserialize(to_yaml(tree))
+            .map_err(|error| decode_error(tree, key, error.path(), &error.inner().to_string()))?;
         to_rule(dto, key)
     }
 }

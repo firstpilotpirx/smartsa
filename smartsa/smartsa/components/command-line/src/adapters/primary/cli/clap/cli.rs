@@ -255,11 +255,7 @@ impl Cli {
                 switch(self.no_cache, "false"),
             ),
             ("--cache-dir", "settings.cache_dir", text(&self.cache_dir)),
-            (
-                "--rule-path",
-                "settings.rule_paths",
-                list(&self.rule_paths),
-            ),
+            ("--rule-path", "settings.rule_paths", list(&self.rule_paths)),
             ("--rule", "settings.rules", list(&self.rules)),
         ];
         named

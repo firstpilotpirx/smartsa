@@ -560,7 +560,11 @@ fn go_method_two_rules(world: &mut E2eWorld) {
 )]
 fn go_method_three_rules(world: &mut E2eWorld) {
     go_last_commit(world);
-    for (id, name) in [("P01", "First rule"), ("P02", "Second rule"), ("Q01", "Third rule")] {
+    for (id, name) in [
+        ("P01", "First rule"),
+        ("P02", "Second rule"),
+        ("Q01", "Third rule"),
+    ] {
         world
             .code
             .rules

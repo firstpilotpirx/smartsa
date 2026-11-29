@@ -150,11 +150,19 @@ fn merged_with_path(world: &mut E2eWorld) {
     run(world, &["--print-config", "-c", OTHER_PATH]);
 }
 
-#[when("the user asks for the merged settings with that folder as a rule path and only the rule P01")]
+#[when(
+    "the user asks for the merged settings with that folder as a rule path and only the rule P01"
+)]
 fn merged_with_rule_path(world: &mut E2eWorld) {
     run(
         world,
-        &["--print-config", "--rule-path", RULE_FOLDER, "--rule", "P01"],
+        &[
+            "--print-config",
+            "--rule-path",
+            RULE_FOLDER,
+            "--rule",
+            "P01",
+        ],
     );
 }
 
@@ -239,12 +247,16 @@ fn assert_rule_from(world: &E2eWorld, id: &str, origin: &str) {
     );
 }
 
-#[then(regex = r"^the (?:output shows the fields of|rule) N01 (?:is on, )?from its built-in rule file$")]
+#[then(
+    regex = r"^the (?:output shows the fields of|rule) N01 (?:is on, )?from its built-in rule file$"
+)]
 fn n01_built_in(world: &mut E2eWorld) {
     assert_rule_from(world, "N01", "built-in N01.yaml");
 }
 
-#[then(regex = r"^the (?:output shows the fields of|rule) P01 (?:is on, )?from its file in that folder$")]
+#[then(
+    regex = r"^the (?:output shows the fields of|rule) P01 (?:is on, )?from its file in that folder$"
+)]
 fn p01_from_folder(world: &mut E2eWorld) {
     assert_rule_from(world, "P01", &format!("{RULE_FOLDER}/P01.yaml"));
 }

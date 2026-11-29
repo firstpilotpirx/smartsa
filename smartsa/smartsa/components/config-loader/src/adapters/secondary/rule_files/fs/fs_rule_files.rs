@@ -85,7 +85,8 @@ fn read_file(cwd: &Path, shown: &str) -> Result<RuleFile, ConfigError> {
         origin: origin.clone(),
         message,
     };
-    let text = fs::read_to_string(cwd.join(shown)).map_err(|error| parse_error(error.to_string()))?;
+    let text =
+        fs::read_to_string(cwd.join(shown)).map_err(|error| parse_error(error.to_string()))?;
     let tree = parse_yaml(&text).map_err(parse_error)?;
     Ok(RuleFile { origin, tree })
 }

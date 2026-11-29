@@ -1,5 +1,5 @@
 use super::UnifiedDiff;
-use crate::core::domain::file_diff::{FileStatus, Hunk};
+use crate::core::domain::file_diff::FileStatus;
 
 type Summary = (String, FileStatus, Vec<u32>);
 
@@ -11,6 +11,17 @@ fn changed(path: &str, lines: &[u32]) -> Summary {
     file(path, FileStatus::Changed, lines)
 }
 
+/// A diff that renames `old/a.py` to `new/a.py` and changes its line 3.
+const RENAMED: &str = "diff --git a/old/a.py b/new/a.py\n\
+                       similarity index 90%\n\
+                       rename from old/a.py\n\
+                       rename to new/a.py\n\
+                       --- a/old/a.py\n\
+                       +++ b/new/a.py\n\
+                       @@ -3 +3 @@\n\
+                       -x\n\
+                       +y\n";
+
 /// The path, status and changed lines of each file of `text`.
 fn summary(text: &str) -> Vec<Summary> {
     UnifiedDiff::parse(text)
@@ -18,14 +29,6 @@ fn summary(text: &str) -> Vec<Summary> {
         .into_iter()
         .map(|file| (file.path, file.status, file.lines))
         .collect()
-}
-
-fn hunk(new_start: u32, new_count: u32, old_lines: &[&str]) -> Hunk {
-    Hunk {
-        new_start,
-        new_count,
-        old_lines: old_lines.iter().map(|line| (*line).to_owned()).collect(),
-    }
 }
 
 #[test]
@@ -72,16 +75,7 @@ fn a_removal_at_the_top_of_the_file_marks_line_one() {
 
 #[test]
 fn a_renamed_file_keeps_its_new_path() {
-    let text = "diff --git a/old/a.py b/new/a.py\n\
-                similarity index 90%\n\
-                rename from old/a.py\n\
-                rename to new/a.py\n\
-                --- a/old/a.py\n\
-                +++ b/new/a.py\n\
-                @@ -3 +3 @@\n\
-                -x\n\
-                +y\n";
-    assert_eq!(summary(text), [changed("new/a.py", &[3])]);
+    assert_eq!(summary(RENAMED), [changed("new/a.py", &[3])]);
 }
 
 #[test]
@@ -158,15 +152,7 @@ fn an_empty_diff_has_no_files() {
 
 #[test]
 fn a_renamed_file_keeps_its_old_path() {
-    let text = "diff --git a/old/a.py b/new/a.py\n\
-                rename from old/a.py\n\
-                rename to new/a.py\n\
-                --- a/old/a.py\n\
-                +++ b/new/a.py\n\
-                @@ -3 +3 @@\n\
-                -x\n\
-                +y\n";
-    let files = UnifiedDiff::parse(text).files;
+    let files = UnifiedDiff::parse(RENAMED).files;
     assert_eq!(files[0].old_path.as_deref(), Some("old/a.py"));
 }
 
@@ -191,8 +177,19 @@ fn the_hunks_keep_their_old_side_lines() {
                 +x\n\
                 +y\n";
     let files = UnifiedDiff::parse(text).files;
+    let sides: Vec<(u32, u32, Vec<&str>)> = files[0]
+        .hunks
+        .iter()
+        .map(|h| {
+            (
+                h.new_start,
+                h.new_count,
+                h.old_lines.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
     assert_eq!(
-        files[0].hunks,
-        [hunk(3, 3, &["keep", "a", "b", "end"]), hunk(20, 2, &[])]
+        sides,
+        [(3, 3, vec!["keep", "a", "b", "end"]), (20, 2, vec![])]
     );
 }

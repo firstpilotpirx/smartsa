@@ -995,22 +995,22 @@ fn pairs_only(world: &mut E2eWorld, what: String) {
 
 #[then(regex = r"^the output pairs the method with ([A-Z]+[0-9]+) and ([A-Z]+[0-9]+) only$")]
 fn pairs_two_only(world: &mut E2eWorld, first: String, second: String) {
-    let ids: Vec<String> = pairs(world)
-        .into_iter()
-        .filter(|p| p.scope == "method" && p.name == "first")
-        .map(|p| p.id)
-        .collect();
-    assert_eq!(ids, [first, second], "pairs:\n{}", world.output().stdout);
+    assert_first_method_rules(world, &[first, second]);
 }
 
 #[then(regex = r"^the output pairs the method with the second rule only$")]
 fn pairs_second_only(world: &mut E2eWorld) {
+    assert_first_method_rules(world, &["R02".to_owned()]);
+}
+
+/// Checks the method `first` is paired with `expected` rule ids only, in order.
+fn assert_first_method_rules(world: &E2eWorld, expected: &[String]) {
     let ids: Vec<String> = pairs(world)
         .into_iter()
         .filter(|p| p.scope == "method" && p.name == "first")
         .map(|p| p.id)
         .collect();
-    assert_eq!(ids, ["R02"], "pairs:\n{}", world.output().stdout);
+    assert_eq!(ids, expected, "pairs:\n{}", world.output().stdout);
 }
 
 fn counted(number: u32, word: &str) -> String {

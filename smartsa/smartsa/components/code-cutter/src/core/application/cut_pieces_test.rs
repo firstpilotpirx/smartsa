@@ -159,13 +159,19 @@ fn a_typescript_place_leaves_out_the_package() {
     assert_eq!(piece.place, "Order.total");
 }
 
-#[test]
-fn a_diff_piece_takes_its_methods_facts() {
-    let pieces = cut_in_package(
+/// The pieces of `src/Order.java` in `com.acme`, line 4 changed inside the
+/// method `int total()` of the class `Order`.
+fn cut_signed_order() -> Vec<Piece> {
+    cut_in_package(
         vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
         "com.acme",
         &[file("src/Order.java", vec![4])],
-    );
+    )
+}
+
+#[test]
+fn a_diff_piece_takes_its_methods_facts() {
+    let pieces = cut_signed_order();
     assert_eq!(
         facts(only(&pieces, Scope::Diff)),
         (
@@ -202,11 +208,7 @@ fn a_diff_piece_outside_any_unit_has_only_the_package() {
 
 #[test]
 fn a_file_piece_has_no_class_or_function() {
-    let pieces = cut_in_package(
-        vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
-        "com.acme",
-        &[file("src/Order.java", vec![4])],
-    );
+    let pieces = cut_signed_order();
     let whole = only(&pieces, Scope::File);
     assert_eq!(whole.path, "src/Order.java");
     assert_eq!(facts(whole), ("com.acme", "", "", "", "com.acme"));
@@ -358,15 +360,21 @@ fn a_whole_file_cuts_every_method_and_makes_no_diff_piece() {
     assert_eq!(spans(&pieces, Scope::File), [span("shop.rs", 1, 10)]);
 }
 
+/// The first line and scope of each piece, in order.
+fn order(pieces: &[Piece]) -> Vec<(u32, Scope)> {
+    pieces.iter().map(|p| (p.first_line, p.scope)).collect()
+}
+
+/// A class `Shop` of lines 1..=5 with a method `total` of lines 2..=4.
+fn shop() -> Vec<CodeUnit> {
+    vec![class("Shop", 1, 5), method("total", 2, 4)]
+}
+
 #[test]
 fn pieces_come_by_first_line_then_scope() {
-    let pieces = cut_with(
-        vec![class("Shop", 1, 5), method("total", 2, 4)],
-        &[file("src/Shop.java", vec![2])],
-    );
-    let order: Vec<(u32, Scope)> = pieces.iter().map(|p| (p.first_line, p.scope)).collect();
+    let pieces = cut_with(shop(), &[file("src/Shop.java", vec![2])]);
     assert_eq!(
-        order,
+        order(&pieces),
         [
             (1, Scope::Class),
             (1, Scope::File),
@@ -499,13 +507,12 @@ fn a_whole_file_has_no_change_piece() {
 #[test]
 fn a_change_piece_comes_right_after_its_method_piece() {
     let pieces = cut_changed(
-        vec![class("Shop", 1, 5), method("total", 2, 4)],
+        shop(),
         vec![method("total", 2, 4)],
         &[changed_since("src/Shop.java", vec![2], None)],
     );
-    let order: Vec<(u32, Scope)> = pieces.iter().map(|p| (p.first_line, p.scope)).collect();
     assert_eq!(
-        order,
+        order(&pieces),
         [
             (1, Scope::Class),
             (1, Scope::File),

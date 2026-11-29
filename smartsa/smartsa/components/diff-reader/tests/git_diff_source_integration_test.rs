@@ -69,12 +69,31 @@ impl Repo {
         self.git(&["rev-parse", "HEAD"])
     }
 
-    /// `a.go` committed as `code(1, 1)`, staged as `code(2, 1)` and on the
-    /// disk as `code(3, 1)`.
-    fn with_staged_and_unstaged() -> Self {
+    /// `a.go` committed as `code(1, 1)` in the commit `base`.
+    fn with_base() -> Self {
         let repo = Self::new();
         repo.write("a.go", &code(1, 1));
         repo.commit("base");
+        repo
+    }
+
+    /// `a.go` as `code(0, 0)`, then two commits `first` and `second` that
+    /// change it; also the hashes of `base` and `second`.
+    fn with_range() -> (Self, String, String) {
+        let repo = Self::new();
+        repo.write("a.go", &code(0, 0));
+        let from = repo.commit("base");
+        repo.write("a.go", &code(1, 0));
+        repo.commit("first");
+        repo.write("a.go", &code(1, 2));
+        let to = repo.commit("second");
+        (repo, from, to)
+    }
+
+    /// `a.go` committed as `code(1, 1)`, staged as `code(2, 1)` and on the
+    /// disk as `code(3, 1)`.
+    fn with_staged_and_unstaged() -> Self {
+        let repo = Self::with_base();
         repo.write("a.go", &code(2, 1));
         repo.git(&["add", "a.go"]);
         repo.write("a.go", &code(3, 1));
@@ -137,22 +156,14 @@ fn the_branch_is_compared_with_its_merge_base() {
 
 #[test]
 fn a_range_is_compared_with_its_first_ref() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(0, 0));
-    let from = repo.commit("base");
-    repo.write("a.go", &code(1, 0));
-    repo.commit("first");
-    repo.write("a.go", &code(1, 2));
-    let to = repo.commit("second");
+    let (repo, from, to) = Repo::with_range();
     let files = read(&repo, DiffModeSpec::Range { from, to });
     assert_eq!(file(&files, "a.go").before_text, Some(code(0, 0)));
 }
 
 #[test]
 fn the_last_commit_is_compared_with_its_parent() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(1, 1));
-    repo.commit("base");
+    let repo = Repo::with_base();
     repo.write("a.go", &code(2, 1));
     repo.commit("change");
     let files = read(&repo, DiffModeSpec::LastCommit);
@@ -191,9 +202,7 @@ fn unstaged_changes_are_compared_with_the_staged_text() {
 
 #[test]
 fn an_untracked_file_has_no_code_before_it() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(1, 1));
-    repo.commit("base");
+    let repo = Repo::with_base();
     repo.write("new.go", &code(1, 1));
     let files = read(&repo, DiffModeSpec::Uncommitted);
     assert_eq!(file(&files, "new.go").before_text, None);
@@ -201,9 +210,7 @@ fn an_untracked_file_has_no_code_before_it() {
 
 #[test]
 fn a_new_file_has_no_code_before_it() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(1, 1));
-    repo.commit("base");
+    let repo = Repo::with_base();
     repo.write("new.go", &code(1, 1));
     repo.commit("add new");
     let files = read(&repo, DiffModeSpec::LastCommit);
@@ -224,9 +231,7 @@ fn a_renamed_file_is_read_at_its_old_path() {
 
 #[test]
 fn every_file_has_no_code_before_it() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(1, 1));
-    repo.commit("base");
+    let repo = Repo::with_base();
     let files = read(&repo, DiffModeSpec::AllFiles);
     assert_eq!(file(&files, "a.go").before_text, None);
 }
@@ -249,13 +254,7 @@ fn the_branch_gives_the_messages_that_touch_the_file_oldest_first() {
 
 #[test]
 fn a_range_gives_the_messages_of_its_commits() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(0, 0));
-    let from = repo.commit("base");
-    repo.write("a.go", &code(1, 0));
-    repo.commit("first");
-    repo.write("a.go", &code(1, 2));
-    let to = repo.commit("second");
+    let (repo, from, to) = Repo::with_range();
     repo.write("a.go", &code(3, 3));
     repo.commit("after the range");
     let files = read(&repo, DiffModeSpec::Range { from, to });
@@ -267,9 +266,7 @@ fn a_range_gives_the_messages_of_its_commits() {
 
 #[test]
 fn the_last_commit_gives_its_message() {
-    let repo = Repo::new();
-    repo.write("a.go", &code(1, 1));
-    repo.commit("base");
+    let repo = Repo::with_base();
     repo.write("a.go", &code(2, 1));
     repo.commit("Return two\n\nBecause two is right.");
     let files = read(&repo, DiffModeSpec::LastCommit);

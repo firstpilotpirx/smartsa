@@ -63,46 +63,55 @@ impl PromptBuilder {
         if piece.is_change {
             return self.build_change(piece, rule);
         }
-        let mut out = String::with_capacity(self.template.len() + piece.text.len());
-        let mut rest = self.template.as_str();
-        while let Some(start) = rest.find('{') {
-            out.push_str(&rest[..start]);
-            let tail = &rest[start..];
-            if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
-                out.push_str(&value(name, piece, rule));
-                rest = &tail[name.len()..];
-            } else {
-                out.push('{');
-                rest = &tail[1..];
-            }
-        }
-        out.push_str(rest);
-        Prompt::new(out)
+        fill(
+            &self.template,
+            piece.text.len(),
+            |tail| PLACEHOLDERS.into_iter().find(|name| tail.starts_with(name)),
+            |name| value(name, piece, rule),
+        )
     }
 
     /// The prompt of a change piece from the change template: the shared
     /// placeholders and the code before, the code after and the message.
     fn build_change(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
-        let mut out = String::with_capacity(self.change_template.len() + 2 * piece.text.len());
-        let mut rest = self.change_template.as_str();
-        while let Some(start) = rest.find('{') {
-            out.push_str(&rest[..start]);
-            let tail = &rest[start..];
-            if let Some(name) = CHANGE_PLACEHOLDERS
-                .iter()
-                .chain(&PLACEHOLDERS)
-                .find(|name| tail.starts_with(**name))
-            {
-                out.push_str(&change_value(name, piece, rule));
-                rest = &tail[name.len()..];
-            } else {
-                out.push('{');
-                rest = &tail[1..];
-            }
-        }
-        out.push_str(rest);
-        Prompt::new(out)
+        fill(
+            &self.change_template,
+            2 * piece.text.len(),
+            |tail| {
+                CHANGE_PLACEHOLDERS
+                    .into_iter()
+                    .chain(PLACEHOLDERS)
+                    .find(|name| tail.starts_with(name))
+            },
+            |name| change_value(name, piece, rule),
+        )
     }
+}
+
+/// `template` with each placeholder that `find` names at the start of the
+/// rest replaced by its `value`, in one pass; `extra` is the room reserved
+/// beyond the template's length.
+fn fill(
+    template: &str,
+    extra: usize,
+    find: impl Fn(&str) -> Option<&'static str>,
+    value: impl Fn(&str) -> String,
+) -> Prompt {
+    let mut out = String::with_capacity(template.len() + extra);
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        if let Some(name) = find(tail) {
+            out.push_str(&value(name));
+            rest = &tail[name.len()..];
+        } else {
+            out.push('{');
+            rest = &tail[1..];
+        }
+    }
+    out.push_str(rest);
+    Prompt::new(out)
 }
 
 fn change_value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {

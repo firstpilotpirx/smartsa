@@ -78,8 +78,12 @@ fn lists_other(world: &mut DiffWorld) {
 }
 
 #[then(expr = "the output lists only the function of the file outside {word}")]
-fn lists_only_outside(world: &mut DiffWorld, _folder: String) {
+fn lists_only_outside(world: &mut DiffWorld, folder: String) {
     let other = world.other.clone().expect("another file is untracked");
+    assert!(
+        !other.contains(&format!("/{folder}/")),
+        "{other} is outside {folder}"
+    );
     assert_eq!(world.listed(), [other]);
 }
 

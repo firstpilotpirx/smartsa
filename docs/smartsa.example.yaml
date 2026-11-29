@@ -27,6 +27,7 @@ settings:
   color: auto           # auto | always | never
   cache: true
   cache_dir: .smartsa/cache
+  # A check run appends one JSON Lines record per fitting piece and rule to <stats_dir>/YYYY-MM.jsonl.
   stats: true
   stats_dir: .smartsa/stats
   # Folders or files of rule files; subfolders are read too. Each *.yaml or *.yml file is one rule.

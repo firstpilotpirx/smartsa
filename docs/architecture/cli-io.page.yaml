@@ -36,6 +36,8 @@ blocks:
           - ["settings.color", "auto", "SMARTSA_COLOR (and NO_COLOR)", "--color, --no-color", "new"]
           - ["settings.cache", "true", "SMARTSA_CACHE", "--no-cache", "new"]
           - ["settings.cache_dir", ".smartsa/cache", "SMARTSA_CACHE_DIR", "--cache-dir", "new"]
+          - ["settings.stats", "true", "SMARTSA_STATS", "--no-stats", "new (rule-prefilters)"]
+          - ["settings.stats_dir", ".smartsa/stats", "SMARTSA_STATS_DIR", "--set settings.stats_dir=…", "new (rule-prefilters)"]
           - ["settings.rule_paths", "[]", "SMARTSA_RULE_PATHS", "--rule-path (repeat)", "new (rule-sets)"]
           - ["settings.rules", "[] (no rule on)", "SMARTSA_RULES", "--rule (repeat)", "new (rule-sets)"]
           - ["prompt_template", "built into smartsa", "—", "—", "new (rule-sets)"]
@@ -106,7 +108,9 @@ blocks:
           - ["stderr", "the progress bar", "only when stderr is a terminal"]
           - ["stderr", "warnings, e.g. 3 pairs unchecked after retries", "when it happens"]
           - ["stderr", "note: no rule is on; turn rules on with settings.rules, e.g. rules: [N01] or rules: [N]", "a check run or dry run with no rule on; exit 0"]
+          - ["stderr", "warning: cannot write stats file <path>: <reason>", "the stats file cannot be written; the report and exit code stay"]
           - ["stderr", "error: <what> · hint: <what to do>", "on exit 2"]
+          - ["file", "<stats_dir>/YYYY-MM.jsonl: one JSON object per fitting piece and rule, appended", "every check run, unless --no-stats; never a dry run"]
       - kind: table
         columns: ["Rule error (exit 2)", "Example"]
         rows:

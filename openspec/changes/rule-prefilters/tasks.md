@@ -72,6 +72,6 @@ Needs: 4
 Files: `docs/smartsa-spec.md`, `docs/smartsa.example.yaml`, `docs/architecture/cli-io.page.yaml`, `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`
 Needs: 1, 2, 3, 4, 5
 
-- [ ] 6.1 Describe the stats file, the two settings and `--no-stats` in `docs/smartsa-spec.md`, `docs/smartsa.example.yaml` and the settings and output tables of `docs/architecture/cli-io.page.yaml`
+- [x] 6.1 Describe the stats file, the two settings and `--no-stats` in `docs/smartsa-spec.md`, `docs/smartsa.example.yaml` and the settings and output tables of `docs/architecture/cli-io.page.yaml`
 - [ ] 6.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.14.0
 - [ ] 6.3 Commit the group

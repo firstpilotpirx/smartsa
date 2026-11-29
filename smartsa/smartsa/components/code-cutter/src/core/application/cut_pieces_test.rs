@@ -10,6 +10,7 @@ mockall::mock! {
     Parser {}
     impl UnitParser for Parser {
         fn units(&self, language: Language, text: &str) -> Vec<CodeUnit>;
+        fn package(&self, language: Language, text: &str) -> String;
     }
 }
 
@@ -27,11 +28,20 @@ fn unit(kind: UnitKind, name: &str, start: u32, end: u32) -> CodeUnit {
         end_line: end,
         start_byte,
         end_byte,
+        signature: String::new(),
+        receiver: String::new(),
     }
 }
 
 fn method(name: &str, start: u32, end: u32) -> CodeUnit {
     unit(UnitKind::Method, name, start, end)
+}
+
+fn signed(name: &str, start: u32, end: u32, signature: &str) -> CodeUnit {
+    CodeUnit {
+        signature: signature.into(),
+        ..method(name, start, end)
+    }
 }
 
 fn class(name: &str, start: u32, end: u32) -> CodeUnit {
@@ -48,9 +58,166 @@ fn file(path: &str, changed_lines: Vec<u32>) -> ChangedFile {
 }
 
 fn cut_with(units: Vec<CodeUnit>, files: &[ChangedFile]) -> Vec<Piece> {
+    cut_in_package(units, "", files)
+}
+
+/// Cuts with a parser that reads `package` from the file's text.
+fn cut_in_package(units: Vec<CodeUnit>, package: &str, files: &[ChangedFile]) -> Vec<Piece> {
     let mut parser = MockParser::new();
     parser.expect_units().returning(move |_, _| units.clone());
+    let package = package.to_owned();
+    parser
+        .expect_package()
+        .returning(move |_, _| package.clone());
     CutPieces::new(Box::new(parser)).cut(files)
+}
+
+fn only(pieces: &[Piece], scope: Scope) -> &Piece {
+    let found: Vec<&Piece> = pieces.iter().filter(|p| p.scope == scope).collect();
+    assert_eq!(found.len(), 1, "{pieces:?}");
+    found[0]
+}
+
+/// `(package, class, function, signature, place)` of a piece.
+fn facts(piece: &Piece) -> (&str, &str, &str, &str, &str) {
+    (
+        &piece.package,
+        &piece.class,
+        &piece.function,
+        &piece.signature,
+        &piece.place,
+    )
+}
+
+#[test]
+fn a_nested_class_gives_the_full_chain() {
+    let pieces = cut_in_package(
+        vec![
+            class("Outer", 1, 9),
+            class("Inner", 2, 8),
+            signed("total", 3, 5, "int total()"),
+        ],
+        "com.acme",
+        &[file("src/Outer.java", vec![4])],
+    );
+    assert_eq!(
+        facts(only(&pieces, Scope::Method)),
+        (
+            "com.acme",
+            "Outer.Inner",
+            "total",
+            "int total()",
+            "com.acme.Outer.Inner.total"
+        )
+    );
+}
+
+#[test]
+fn a_go_methods_class_is_its_receiver() {
+    let total = CodeUnit {
+        receiver: "Order".into(),
+        ..signed("Total", 3, 5, "func (o *Order) Total() int")
+    };
+    let pieces = cut_in_package(vec![total], "billing", &[file("billing/order.go", vec![4])]);
+    assert_eq!(
+        facts(only(&pieces, Scope::Method)),
+        (
+            "billing",
+            "Order",
+            "Total",
+            "func (o *Order) Total() int",
+            "billing.Order.Total"
+        )
+    );
+}
+
+#[test]
+fn a_rust_place_joins_with_two_colons_and_takes_the_path_package() {
+    let pieces = cut_in_package(
+        vec![class("Order", 1, 9), signed("total", 3, 5, "fn total(&self) -> u32")],
+        "ignored",
+        &[file("src/billing/order.rs", vec![4])],
+    );
+    let piece = only(&pieces, Scope::Method);
+    assert_eq!(piece.package, "billing::order");
+    assert_eq!(piece.place, "billing::order::Order::total");
+}
+
+#[test]
+fn a_typescript_place_leaves_out_the_package() {
+    let pieces = cut_with(
+        vec![class("Order", 1, 9), method("total", 3, 5)],
+        &[file("src/billing/order.ts", vec![4])],
+    );
+    let piece = only(&pieces, Scope::Method);
+    assert_eq!(piece.package, "src/billing/order");
+    assert_eq!(piece.place, "Order.total");
+}
+
+#[test]
+fn a_diff_piece_takes_its_methods_facts() {
+    let pieces = cut_in_package(
+        vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
+        "com.acme",
+        &[file("src/Order.java", vec![4])],
+    );
+    assert_eq!(
+        facts(only(&pieces, Scope::Diff)),
+        ("com.acme", "Order", "total", "int total()", "com.acme.Order.total")
+    );
+}
+
+#[test]
+fn a_diff_piece_in_a_class_takes_its_chain() {
+    let pieces = cut_in_package(
+        vec![class("Order", 1, 9), method("total", 3, 5)],
+        "com.acme",
+        &[file("src/Order.java", vec![7])],
+    );
+    assert_eq!(
+        facts(only(&pieces, Scope::Diff)),
+        ("com.acme", "Order", "", "", "com.acme.Order")
+    );
+}
+
+#[test]
+fn a_diff_piece_outside_any_unit_has_only_the_package() {
+    let pieces = cut_in_package(Vec::new(), "com.acme", &[file("src/Order.java", vec![4])]);
+    assert_eq!(
+        facts(only(&pieces, Scope::Diff)),
+        ("com.acme", "", "", "", "com.acme")
+    );
+}
+
+#[test]
+fn a_file_piece_has_no_class_or_function() {
+    let pieces = cut_in_package(
+        vec![class("Order", 1, 9), signed("total", 3, 5, "int total()")],
+        "com.acme",
+        &[file("src/Order.java", vec![4])],
+    );
+    let whole = only(&pieces, Scope::File);
+    assert_eq!(whole.path, "src/Order.java");
+    assert_eq!(facts(whole), ("com.acme", "", "", "", "com.acme"));
+}
+
+#[test]
+fn a_class_piece_chain_ends_with_itself() {
+    let pieces = cut_in_package(
+        vec![class("Order", 1, 9), method("total", 3, 5)],
+        "com.acme",
+        &[file("src/Order.java", vec![4])],
+    );
+    assert_eq!(
+        facts(only(&pieces, Scope::Class)),
+        ("com.acme", "Order", "", "", "com.acme.Order")
+    );
+}
+
+#[test]
+fn a_piece_with_no_facts_has_no_place() {
+    let pieces = cut_with(Vec::new(), &[file("src/Order.java", vec![4])]);
+    assert_eq!(only(&pieces, Scope::File).place, "");
 }
 
 /// `(name, first line, last line)` of the pieces of `scope`.

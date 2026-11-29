@@ -9,6 +9,8 @@ fn unit(start_line: u32, end_line: u32, start_byte: usize, end_byte: usize) -> C
         end_line,
         start_byte,
         end_byte,
+        signature: String::new(),
+        receiver: String::new(),
     }
 }
 

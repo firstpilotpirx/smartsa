@@ -7,4 +7,9 @@ pub trait UnitParser: Send + Sync {
     /// before the units they hold. A text that does not parse cleanly still
     /// gives the units found.
     fn units(&self, language: Language, text: &str) -> Vec<CodeUnit>;
+
+    /// The package `text` declares (a Java package declaration, a Go package
+    /// clause); empty when it declares none or the language has no such
+    /// declaration.
+    fn package(&self, language: Language, text: &str) -> String;
 }

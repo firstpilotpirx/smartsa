@@ -3,20 +3,20 @@
 Files: `smartsa/smartsa/components/code-cutter/src/` (domain `piece.rs`, `code_unit.rs`, `language.rs`; `core/application/cut_pieces.rs`; `adapters/secondary/parser/tree_sitter/*.rs`; `adapters/primary/cut/gateway/piece_view.rs`, `cut_gateway.rs`)
 Needs: none
 
-- [ ] 1.1 Red: unit tests for "Package per language" (one per language: Java package declaration, Go package clause, Rust `src/billing/order.rs` → `billing::order` and `src/lib.rs` → `crate`, Python `src/acme/billing/order.py` → `acme.billing.order`, TypeScript `src/billing/order.ts` → `src/billing/order`)
-- [ ] 1.2 Green: the parser returns the file's package (Java, Go) and core builds it from the path (Rust, Python, TypeScript); `Language::separator()`
-- [ ] 1.3 Red: unit tests for each grammar's signature (Java with an annotation, Go method, Rust fn in an impl with an attribute, Python with a decorator and a return type, TypeScript method and arrow-function variable)
-- [ ] 1.4 Green: `CodeUnit` gains `signature` (header without body, annotations, attributes or decorators, white space collapsed) and `receiver` (Go)
-- [ ] 1.5 Red: unit test for "A nested class gives the full chain" (Java `Outer.Inner.total`)
-- [ ] 1.6 Green: `Piece` gains `package`, `class` (chain joined by the separator), `function`, `signature`, `place`; a method piece takes the chain of the class units that hold it
-- [ ] 1.7 Red: unit test for "A Go method's class is its receiver"
-- [ ] 1.8 Green: a Go method's chain is its receiver type with `*` and type arguments stripped
-- [ ] 1.9 Red: unit test for "A diff piece takes its method's facts"
-- [ ] 1.10 Green: a diff piece takes the facts of the innermost kept unit holding its first line
-- [ ] 1.11 Red: unit test for "A file piece has no class or function" (and a class piece's chain ends with itself, no function)
-- [ ] 1.12 Green: file and class pieces fill only their facts; `place` leaves out empty parts and, for TypeScript, the package
-- [ ] 1.13 `PieceView` gains `package`, `class`, `function`, `signature`, `place`; the gateway maps them
-- [ ] 1.14 Commit the group
+- [x] 1.1 Red: unit tests for "Package per language" (one per language: Java package declaration, Go package clause, Rust `src/billing/order.rs` → `billing::order` and `src/lib.rs` → `crate`, Python `src/acme/billing/order.py` → `acme.billing.order`, TypeScript `src/billing/order.ts` → `src/billing/order`)
+- [x] 1.2 Green: the parser returns the file's package (Java, Go) and core builds it from the path (Rust, Python, TypeScript); `Language::separator()`
+- [x] 1.3 Red: unit tests for each grammar's signature (Java with an annotation, Go method, Rust fn in an impl with an attribute, Python with a decorator and a return type, TypeScript method and arrow-function variable)
+- [x] 1.4 Green: `CodeUnit` gains `signature` (header without body, annotations, attributes or decorators, white space collapsed) and `receiver` (Go)
+- [x] 1.5 Red: unit test for "A nested class gives the full chain" (Java `Outer.Inner.total`)
+- [x] 1.6 Green: `Piece` gains `package`, `class` (chain joined by the separator), `function`, `signature`, `place`; a method piece takes the chain of the class units that hold it
+- [x] 1.7 Red: unit test for "A Go method's class is its receiver"
+- [x] 1.8 Green: a Go method's chain is its receiver type with `*` and type arguments stripped
+- [x] 1.9 Red: unit test for "A diff piece takes its method's facts"
+- [x] 1.10 Green: a diff piece takes the facts of the innermost kept unit holding its first line
+- [x] 1.11 Red: unit test for "A file piece has no class or function" (and a class piece's chain ends with itself, no function)
+- [x] 1.12 Green: file and class pieces fill only their facts; `place` leaves out empty parts and, for TypeScript, the package
+- [x] 1.13 `PieceView` gains `package`, `class`, `function`, `signature`, `place`; the gateway maps them
+- [x] 1.14 Commit the group
 
 ## 2. Rule checker: placeholders and numbered code
 

@@ -15,6 +15,16 @@ pub struct Grammar {
     /// The outermost node that stands for the unit (a wrapper such as an
     /// export statement or a decorated definition), else the node itself.
     pub anchor: fn(Node<'_>) -> Node<'_>,
+    /// The package the file declares, read from its root node; empty when none.
+    pub package: fn(Node<'_>, &[u8]) -> String,
+    /// Where a method's header starts and where its body starts, if it has one.
+    pub header: fn(Node<'_>) -> (Node<'_>, Option<Node<'_>>),
+    /// The node kinds inside a header that the signature leaves out:
+    /// annotations, attributes, decorators.
+    pub skipped_kinds: &'static [&'static str],
+    /// The receiver type of a method, `*` and type arguments stripped; empty
+    /// when the method has none.
+    pub receiver: fn(Node<'_>, &[u8]) -> String,
 }
 
 /// The source text of `node`.
@@ -60,6 +70,84 @@ pub fn wrapped<'a>(node: Node<'a>, wrappers: &[&str]) -> Node<'a> {
 #[must_use]
 pub fn itself(node: Node<'_>) -> Node<'_> {
     node
+}
+
+/// No package declaration, for a language whose package comes from the path.
+#[must_use]
+pub fn no_package(_root: Node<'_>, _source: &[u8]) -> String {
+    String::new()
+}
+
+/// The node itself up to its `body` child.
+#[must_use]
+pub fn body_header(node: Node<'_>) -> (Node<'_>, Option<Node<'_>>) {
+    (node, node.child_by_field_name("body"))
+}
+
+/// No receiver, for a language without receivers.
+#[must_use]
+pub fn no_receiver(_node: Node<'_>, _source: &[u8]) -> String {
+    String::new()
+}
+
+/// The text of the first named child of a `kind` child of `root`, the child
+/// of kind `skip` left out.
+#[must_use]
+pub fn declared_name(root: Node<'_>, kind: &str, skip: &[&str], source: &[u8]) -> String {
+    let mut cursor = root.walk();
+    let found = root
+        .named_children(&mut cursor)
+        .find(|child| child.kind() == kind);
+    let Some(declaration) = found else {
+        return String::new();
+    };
+    let mut cursor = declaration.walk();
+    let name = declaration
+        .named_children(&mut cursor)
+        .find(|child| !skip.contains(&child.kind()));
+    name.map(|child| text(child, source)).unwrap_or_default()
+}
+
+/// The header of a method: from the start of `start` to the start of `body`
+/// (or the end of `start`), the nodes of `skipped` kinds left out, a trailing
+/// `{` or `:` dropped, white space collapsed to one space, trimmed.
+#[must_use]
+pub fn signature(start: Node<'_>, body: Option<Node<'_>>, skipped: &[&str], source: &[u8]) -> String {
+    let from = start.start_byte();
+    let to = body.map_or(start.end_byte(), |body| body.start_byte());
+    let mut gaps = Vec::new();
+    skipped_ranges(start, skipped, to, &mut gaps);
+    let mut bytes = Vec::new();
+    let mut at = from;
+    for (gap_start, gap_end) in gaps {
+        if gap_start > at {
+            bytes.extend_from_slice(&source[at..gap_start.min(to)]);
+        }
+        at = at.max(gap_end);
+    }
+    if at < to {
+        bytes.extend_from_slice(&source[at..to]);
+    }
+    let header = String::from_utf8_lossy(&bytes);
+    let collapsed = header.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = collapsed.trim_end_matches(['{', ':']);
+    trimmed.trim().to_owned()
+}
+
+/// The byte ranges, in order, of the descendants of `node` of a `skipped`
+/// kind that start before `to`.
+fn skipped_ranges(node: Node<'_>, skipped: &[&str], to: usize, gaps: &mut Vec<(usize, usize)>) {
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        if child.start_byte() >= to {
+            break;
+        }
+        if skipped.contains(&child.kind()) {
+            gaps.push((child.start_byte(), child.end_byte()));
+        } else {
+            skipped_ranges(child, skipped, to, gaps);
+        }
+    }
 }
 
 #[cfg(test)]

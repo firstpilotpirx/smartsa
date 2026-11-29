@@ -38,6 +38,16 @@ impl Language {
             Self::TypeScript | Self::Tsx => "typescript",
         }
     }
+
+    /// What joins the package, class and function names: `::` for Rust,
+    /// `.` for the other languages.
+    #[must_use]
+    pub fn separator(self) -> &'static str {
+        match self {
+            Self::Rust => "::",
+            _ => ".",
+        }
+    }
 }
 
 #[cfg(test)]

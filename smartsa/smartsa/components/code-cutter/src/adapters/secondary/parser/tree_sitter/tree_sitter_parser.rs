@@ -1,9 +1,9 @@
-use tree_sitter::{Node, Parser};
+use tree_sitter::{Node, Parser, Tree};
 
-use super::grammar::Grammar;
+use super::grammar::{Grammar, signature};
 use super::{go, java, python, rust, typescript};
 use crate::core::application::unit_parser::UnitParser;
-use crate::core::domain::code_unit::CodeUnit;
+use crate::core::domain::code_unit::{CodeUnit, UnitKind};
 use crate::core::domain::language::Language;
 
 /// Finds method and class units with the tree-sitter grammar of each language.
@@ -64,6 +64,15 @@ fn start_row(grammar: &Grammar, node: Node<'_>) -> usize {
 
 fn unit_of(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Option<CodeUnit> {
     let (kind, name) = (grammar.unit)(node, source)?;
+    let (signature, receiver) = if kind == UnitKind::Method {
+        let (start, body) = (grammar.header)(node);
+        (
+            signature(start, body, grammar.skipped_kinds, source),
+            (grammar.receiver)(node, source),
+        )
+    } else {
+        (String::new(), String::new())
+    };
     Some(CodeUnit {
         kind,
         node_kind: node.kind().to_owned(),
@@ -72,17 +81,28 @@ fn unit_of(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Option<CodeUnit>
         end_line: line(last_row(node)),
         start_byte: node.start_byte(),
         end_byte: node.end_byte(),
+        signature,
+        receiver,
     })
 }
 
+fn parse(grammar: &Grammar, text: &str) -> Option<Tree> {
+    let mut parser = Parser::new();
+    parser.set_language(&grammar.language).ok()?;
+    parser.parse(text, None)
+}
+
 impl UnitParser for TreeSitterParser {
+    fn package(&self, language: Language, text: &str) -> String {
+        let grammar = grammar(language);
+        parse(&grammar, text).map_or_else(String::new, |tree| {
+            (grammar.package)(tree.root_node(), text.as_bytes())
+        })
+    }
+
     fn units(&self, language: Language, text: &str) -> Vec<CodeUnit> {
         let grammar = grammar(language);
-        let mut parser = Parser::new();
-        if parser.set_language(&grammar.language).is_err() {
-            return Vec::new();
-        }
-        let Some(tree) = parser.parse(text, None) else {
+        let Some(tree) = parse(&grammar, text) else {
             return Vec::new();
         };
         let source = text.as_bytes();

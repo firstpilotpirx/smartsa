@@ -1,0 +1,3 @@
+# kind	rule	file	piece	line	quote
+planted	X01	web/calc.ts	grossTotal	2	const sum = price - tax;
+near	X01	web/calc.ts	refundNote

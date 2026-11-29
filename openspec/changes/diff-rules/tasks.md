@@ -29,7 +29,7 @@ Needs: 2
 
 - [x] 3.1 Red: component scenarios "A changed method is a change piece in each language", "A new method is not a change piece" and "Every-file mode makes no change pieces" in `code-cutter/tests/features/component/code_pieces.feature`; unit tests in `cut_pieces_test.rs` for matching methods of one name by order; run them and see them fail
 - [x] 3.2 Green: `Scope::Change` (order diff, method, change, class, file); `ChangedFile` gains `before_text` and `message`; `CutPieces` parses the old text, matches outermost methods by name and order, and makes a change piece with the old method's text and first line and the message; the scenarios and unit tests pass
-- [ ] 3.3 Commit the group (`kit ship`)
+- [x] 3.3 Commit the group (`kit ship`)
 
 ## 4. Rules that need a message
 
@@ -56,16 +56,16 @@ Needs: 1, 2, 3, 4, 5
 
 - [x] 6.1 Red: E2E scenarios "A new file has no change piece", "The last commit is compared with its parent", "Unstaged changes are compared with the staged text", "The branch gives every message that touches the file" and "Uncommitted changes have no message" in `e2e/tests/features/code_pieces.feature`, with a test change rule from a rule path; run them and see them fail
 - [x] 6.2 Green: command-line maps `before_text`, `message`, the `change` scope word, `needs_message` and `change_prompt_template` through its gateways and the dry run; the scenarios pass
-- [ ] 6.3 Commit the group (`kit ship`)
+- [x] 6.3 Commit the group (`kit ship`)
 
 ## 7. The start rule X01
 
 Files: `smartsa/smartsa/components/config-loader/rules/X01.yaml`, `docs/smartsa.example.yaml`, `docs/modules/`, `docs/design-progress.md`, `openspec/specs/start-rules/spec.md` (Purpose), `smartsa/e2e/tests/fixtures/diff-rules/`, `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/steps/start_rules.rs`, `docs/smartsa-spec.md`, `docs/rule-catalog.md`
 Needs: 6
 
-- [ ] 7.1 Red: E2E scenarios "A contradicting message is reported in each language" (an outline over the five languages) and "X01 does not run with no commit message" in `e2e/tests/features/start_rules.feature`, with samples in `e2e/tests/fixtures/diff-rules/<lang>/` (two methods before and after, a marker in the planted method); run them and see them fail
-- [ ] 7.2 Green: built-in `X01.yaml` (scope change, `needs_message: true`, one language set for all five languages with one violation and one allowed example each), embedded with the other built-in rules; `docs/smartsa.example.yaml` turns X01 on; the scenarios pass
-- [ ] 7.3 Update `docs/smartsa-spec.md` (§ 2 and § 3 rule fields, scopes and the built-in groups gaining X, § 4 step 4 filters gaining `needs_message`, § 6 no longer postpones diff rules, the "10 start rules" counts), `docs/rule-catalog.md` (X01 built in), `docs/design-progress.md` (start rule count) and the module overviews `docs/modules/{config-loader,diff-reader,code-cutter,rule-selector,rule-checker,command-line}/overview.page.yaml` (`Scope::Change`, `Piece` before and message, `ChangedFile` `before_text` and `message`, `needs_message`/`has_message`, `change_template`); `kit page check` passes on every page file touched
+- [x] 7.1 Red: E2E scenarios "A contradicting message is reported in each language" (an outline over the five languages) and "X01 does not run with no commit message" in `e2e/tests/features/start_rules.feature`, with samples in `e2e/tests/fixtures/diff-rules/<lang>/` (two methods before and after, a marker in the planted method); run them and see them fail
+- [x] 7.2 Green: built-in `X01.yaml` (scope change, `needs_message: true`, one language set for all five languages with one violation and one allowed example each), embedded with the other built-in rules; `docs/smartsa.example.yaml` turns X01 on; the scenarios pass
+- [x] 7.3 Update `docs/smartsa-spec.md` (§ 2 and § 3 rule fields, scopes and the built-in groups gaining X, § 4 step 4 filters gaining `needs_message`, § 6 no longer postpones diff rules, the "10 start rules" counts), `docs/rule-catalog.md` (X01 built in), `docs/design-progress.md` (start rule count) and the module overviews `docs/modules/{config-loader,diff-reader,code-cutter,rule-selector,rule-checker,command-line}/overview.page.yaml` (`Scope::Change`, `Piece` before and message, `ChangedFile` `before_text` and `message`, `needs_message`/`has_message`, `change_template`); `kit page check` passes on every page file touched
 - [ ] 7.4 Commit the group (`kit ship`)
 
 ## 8. Release

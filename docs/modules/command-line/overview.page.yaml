@@ -7,7 +7,7 @@ sub: "the code elements of the Command line component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code. --rule and --rule-path are named settings (settings.rules, settings.rule_paths); --skip-rule goes to the Config loader. A check run or dry run with no rule on writes a note line to the error stream and exits 0."
+    text: "The Command line component parses the mode and the flags with clap, runs the steps in order and turns the result into the exit code. --rule and --rule-path are named settings (settings.rules, settings.rule_paths); --skip-rule goes to the Config loader. A check run or dry run with no rule on writes a note line to the error stream and exits 0. The gateways map a file's before_text and message, the change scope word, needs_message and change_prompt_template between the components."
     blocks:
       - kind: notation
         notation: class

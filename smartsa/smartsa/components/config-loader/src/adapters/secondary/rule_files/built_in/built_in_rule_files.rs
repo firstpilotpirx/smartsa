@@ -7,7 +7,7 @@ use crate::core::domain::config_error::ConfigError;
 use crate::core::domain::origin::Origin;
 
 /// The start rules built into the binary, in the start-rule order.
-const BUILT_IN: [(&str, &str); 13] = [
+const BUILT_IN: [(&str, &str); 14] = [
     ("N01.yaml", include_str!("../../../../../rules/N01.yaml")),
     ("D01.yaml", include_str!("../../../../../rules/D01.yaml")),
     ("L01.yaml", include_str!("../../../../../rules/L01.yaml")),
@@ -21,6 +21,7 @@ const BUILT_IN: [(&str, &str); 13] = [
     ("K06.yaml", include_str!("../../../../../rules/K06.yaml")),
     ("K09.yaml", include_str!("../../../../../rules/K09.yaml")),
     ("K14.yaml", include_str!("../../../../../rules/K14.yaml")),
+    ("X01.yaml", include_str!("../../../../../rules/X01.yaml")),
 ];
 
 /// The rule files embedded in the binary; the rule paths do not reach them.

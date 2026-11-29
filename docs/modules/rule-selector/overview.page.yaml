@@ -7,7 +7,7 @@ sub: "the code elements of the Rule selector component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Rule selector component compiles every rule's globs and regexes once, then for each piece keeps the rules whose checks all pass. It pairs every rule it is given: the Config loader hands it only the turned-on rules, so it has no enabled field and no filter by rule id."
+    text: "The Rule selector component compiles every rule's globs and regexes once, then for each piece keeps the rules whose checks all pass. It pairs every rule it is given: the Config loader hands it only the turned-on rules, so it has no enabled field and no filter by rule id. A rule with needs_message skips a piece whose has_message is false."
     blocks:
       - kind: notation
         notation: class

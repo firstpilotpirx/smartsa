@@ -7,7 +7,7 @@ sub: "the code elements of the Diff reader component"
 blocks:
   - kind: box
     title: "L4 Code"
-    text: "The Diff reader component turns the chosen mode into the changed files and lines, picks the revision the mode checks and returns each file with its text; it drops the files of exclude_paths, deleted and binary files. The git modes run the git command; a ready diff from a file or stdin runs no git."
+    text: "The Diff reader component turns the chosen mode into the changed files and lines, picks the revision the mode checks and returns each file with its text; it drops the files of exclude_paths, deleted and binary files. The git modes run the git command; a ready diff from a file or stdin runs no git. Each file also gets its text before the change (git show at the old revision, or rebuilt from a ready diff) and, in the commit modes, the messages of the commits that touch it, oldest first."
     blocks:
       - kind: notation
         notation: class
@@ -23,7 +23,7 @@ blocks:
             - {id: patch, at: [2, 1], name: "PatchDiffSource", stereotype: "struct · adapter", fields: ["a diff file or the stdin text, no git"]}
             - {id: gtxt, at: [2, 2], name: "GitTextSource", stereotype: "struct · adapter", fields: ["git show for a commit or the index, the disk for the working tree"]}
             - {id: ud, at: [1, 1], name: "UnifiedDiff", stereotype: "struct", methods: ["+ parse(text: &str): UnifiedDiff"]}
-            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool"]}
+            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool", "+ before_text: Option<String>", "+ message: Option<String>"]}
             - {id: rev, at: [3, 2], name: "Revision", stereotype: "enum", fields: ["Commit", "Index", "WorkingTree"]}
           rels:
             - {from: "gw", to: "rd", type: "depends", text: "calls"}

@@ -39,9 +39,18 @@ const REASON: &str = "the planted piece breaks the rule";
 /// The folder of the sample config files.
 const CONFIG: &str = "config";
 
-/// The thirteen start rules of the example settings file, in its order: id
+/// The X01 samples: per language folder `before/` and `after/` hold the
+/// sample sources before and after the last commit, and `expected.tsv` the
+/// planted method (kind `planted`) and the other changed method (kind `near`).
+const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/diff-rules");
+
+/// The message of the X01 samples' last commit: it names only the change
+/// of the second method.
+const X01_MESSAGE: &str = "Fix the typo in the refund note";
+
+/// The fourteen start rules of the example settings file, in its order: id
 /// and name.
-const RULES: [(&str, &str); 13] = [
+const RULES: [(&str, &str); 14] = [
     ("N01", "Query method with a side effect"),
     ("D01", "Documentation contradicts the code"),
     ("L01", "Error message contradicts the condition"),
@@ -55,6 +64,7 @@ const RULES: [(&str, &str); 13] = [
     ("K06", "Dependency version left open"),
     ("K09", "Unsafe Dockerfile"),
     ("K14", "CI step that does not do what it says"),
+    ("X01", "The commit message does not match the change"),
 ];
 
 /// The config language of a sample config file, by its name.
@@ -248,6 +258,67 @@ fn load_samples(world: &mut E2eWorld, language: String) {
     world.start.language = language;
 }
 
+#[given(expr = "a git repository holding the X01 sample code of {word}")]
+fn x01_samples(world: &mut E2eWorld, language: String) {
+    let folder = Path::new(X01_SAMPLES).join(&language);
+    let manifest = fs::read_to_string(folder.join(MANIFEST))
+        .unwrap_or_else(|_| panic!("no X01 samples of {language} in {}", folder.display()));
+    init_repo(world);
+    write_tree(world, &folder.join("before"));
+    world.start.pieces = parse_manifest(&manifest);
+    world.start.language = language;
+}
+
+/// Writes every file under `dir` into the repository at its path from `dir`.
+fn write_tree(world: &E2eWorld, dir: &Path) {
+    let mut files = Vec::new();
+    files_under(dir, dir, &mut files);
+    for file in files {
+        let text = fs::read_to_string(dir.join(&file)).expect("read a sample file");
+        world.write_file(&file.to_string_lossy(), &text);
+    }
+}
+
+fn x01_folder(world: &E2eWorld) -> PathBuf {
+    Path::new(X01_SAMPLES).join(&world.start.language)
+}
+
+#[given(
+    "a last commit that changes the behavior of one method and one more method, with a message that names only the second change"
+)]
+fn x01_last_commit(world: &mut E2eWorld) {
+    let after = x01_folder(world).join("after");
+    write_tree(world, &after);
+    git(world, &["add", "-A"]);
+    git(world, &["commit", "-q", "-m", X01_MESSAGE]);
+}
+
+#[given("an uncommitted change to one method of the X01 sample code")]
+fn x01_uncommitted(world: &mut E2eWorld) {
+    let folder = x01_folder(world);
+    let planted = world
+        .start
+        .pieces
+        .iter()
+        .find(|piece| piece.planted)
+        .expect("a planted X01 piece")
+        .clone();
+    let before = fs::read_to_string(folder.join("before").join(&planted.file))
+        .expect("read the sample before");
+    let after = fs::read_to_string(folder.join("after").join(&planted.file))
+        .expect("read the sample after");
+    let at = usize::try_from(planted.line).expect("a line") - 1;
+    let new_line = after.lines().nth(at).expect("the planted line after");
+    let mut lines: Vec<&str> = before.lines().collect();
+    lines[at] = new_line;
+    world.write_file(&planted.file, &format!("{}\n", lines.join("\n")));
+}
+
+#[given("a stub model server that reports a violation only for the first method with the rule X01")]
+fn x01_stub(world: &mut E2eWorld) {
+    stub_planted(world);
+}
+
 #[given("the example settings file")]
 fn example_settings(world: &mut E2eWorld) {
     world.copy_repo_file(EXAMPLE_SETTINGS, SETTINGS);
@@ -376,6 +447,69 @@ fn never_asked_with(world: &mut E2eWorld, first: String, second: String, third: 
             "a request with the rule {id}:\n{all}"
         );
     }
+}
+
+#[then("the model server was asked about both methods with the rule X01 and the commit message")]
+fn x01_asked_about_both(world: &mut E2eWorld) {
+    let all = report(world);
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    let rule = format!("RULE: {}", rule_name("X01"));
+    let missing: Vec<&str> = world
+        .start
+        .pieces
+        .iter()
+        .filter(|piece| {
+            !chats.iter().any(|r| {
+                r.body.contains(&rule) && r.body.contains(&piece.name) && r.body.contains(X01_MESSAGE)
+            })
+        })
+        .map(|piece| piece.name.as_str())
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "methods never asked with X01 and the message ({} requests): {missing:?}\n{all}",
+        chats.len()
+    );
+}
+
+#[then("the report lists one X01 finding, a warning, with the first method's file, line and quote")]
+fn x01_one_finding(world: &mut E2eWorld) {
+    let all = report(world);
+    let found: BTreeSet<Found> = findings(world)
+        .into_iter()
+        .filter(|(_, _, rule, _)| rule == "X01")
+        .collect();
+    assert_eq!(found, planted(world), "the X01 findings:\n{all}");
+    let not_warning: Vec<&str> = world
+        .output()
+        .stdout
+        .lines()
+        .filter(|line| line.contains(" X01 ") && !line.contains("[warn]"))
+        .collect();
+    assert!(
+        not_warning.is_empty(),
+        "X01 findings that are not warnings: {not_warning:?}\n{all}"
+    );
+}
+
+#[then("the model server was not asked with the rule X01")]
+fn x01_never_asked(world: &mut E2eWorld) {
+    let all = report(world);
+    assert_ne!(world.output().code, Some(2), "the run failed:\n{all}");
+    let unwanted = format!("RULE: {}", rule_name("X01"));
+    let chats = world
+        .llm
+        .as_ref()
+        .expect("the scenario started a stub model server")
+        .chat_requests();
+    assert!(
+        !chats.iter().any(|r| r.body.contains(&unwanted)),
+        "a request with the rule X01:\n{all}"
+    );
 }
 
 #[then(

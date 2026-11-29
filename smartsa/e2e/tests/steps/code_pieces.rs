@@ -15,7 +15,7 @@ const ESC: &str = "\x1b[";
 const SETTINGS: &str = "smartsa.yaml";
 const RULE_PATH: &str = ".smartsa/rules";
 /// The rule a scenario makes available but leaves off.
-const OFF_RULE: &str = "X01";
+const OFF_RULE: &str = "W01";
 const DIFF_FILE: &str = "change.diff";
 const GO_FILE: &str = "app/shop.go";
 const JAVA_FILE: &str = "src/Shop.java";

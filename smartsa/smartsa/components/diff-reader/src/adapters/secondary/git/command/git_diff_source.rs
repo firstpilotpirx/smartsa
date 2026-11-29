@@ -18,11 +18,19 @@ impl GitDiffSource {
     }
 }
 
-/// A unified diff from `git <args> <DIFF_FLAGS>`.
-fn patch(root: &Path, args: &[&str]) -> Result<DiffContent, DiffFailure> {
+/// The text of `git <args> <DIFF_FLAGS>`.
+fn diff_text(root: &Path, args: &[&str]) -> Result<String, DiffFailure> {
     let mut all: Vec<&str> = args.to_vec();
     all.extend(DIFF_FLAGS);
-    git_command::text(root, &all).map(DiffContent::Patch)
+    git_command::text(root, &all)
+}
+
+/// A unified diff from `git <args> <DIFF_FLAGS>`, with no untracked files.
+fn patch(root: &Path, args: &[&str]) -> Result<DiffContent, DiffFailure> {
+    diff_text(root, args).map(|text| DiffContent::Patch {
+        text,
+        untracked: Vec::new(),
+    })
 }
 
 fn at_commit(root: &Path, commit: String) -> Revision {
@@ -32,15 +40,29 @@ fn at_commit(root: &Path, commit: String) -> Revision {
     }
 }
 
-fn tracked(root: &Path) -> Result<DiffContent, DiffFailure> {
-    let listing = git_command::text(root, &["ls-files", "-z"])?;
-    Ok(DiffContent::Tracked(
-        listing
-            .split('\0')
-            .filter(|path| !path.is_empty())
-            .map(str::to_owned)
-            .collect(),
-    ))
+/// The paths of `git ls-files -z <args>`, root-relative.
+fn listed(root: &Path, args: &[&str]) -> Result<Vec<String>, DiffFailure> {
+    let mut all = vec!["ls-files", "-z"];
+    all.extend(args);
+    let listing = git_command::text(root, &all)?;
+    Ok(listing
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Every file git does not ignore, tracked or untracked.
+fn every_file(root: &Path) -> Result<DiffContent, DiffFailure> {
+    listed(root, &["--cached", "--others", "--exclude-standard"]).map(DiffContent::WholeFiles)
+}
+
+/// The uncommitted diff with the untracked files git does not ignore.
+fn uncommitted(root: &Path, head: &str) -> Result<DiffContent, DiffFailure> {
+    Ok(DiffContent::Patch {
+        text: diff_text(root, &["diff", head])?,
+        untracked: listed(root, &["--others", "--exclude-standard"])?,
+    })
 }
 
 fn read(root: &Path, mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
@@ -63,7 +85,7 @@ fn read(root: &Path, mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
         }
         DiffMode::Uncommitted => {
             let head = git_command::commit_of(root, "HEAD")?;
-            (patch(root, &["diff", &head])?, working_tree())
+            (uncommitted(root, &head)?, working_tree())
         }
         DiffMode::Staged => (
             patch(root, &["diff", "--cached"])?,
@@ -77,7 +99,7 @@ fn read(root: &Path, mode: &DiffMode) -> Result<SourceDiff, DiffFailure> {
             let content = patch(root, &["show", "--format=", &head])?;
             (content, at_commit(root, head))
         }
-        DiffMode::AllFiles => (tracked(root)?, working_tree()),
+        DiffMode::AllFiles => (every_file(root)?, working_tree()),
         DiffMode::DiffFile { .. } | DiffMode::Stdin { .. } => {
             return Err(DiffFailure::git_failed(
                 "diff",

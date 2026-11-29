@@ -37,7 +37,10 @@ impl DiffSource for PatchDiffSource {
             }
         };
         Ok(SourceDiff {
-            content: DiffContent::Patch(text),
+            content: DiffContent::Patch {
+                text,
+                untracked: Vec::new(),
+            },
             revision: Revision::WorkingTree {
                 root: cwd.to_path_buf(),
             },

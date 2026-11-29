@@ -210,7 +210,8 @@ fn record_under(world: &mut CliWorld, dir: String) {
     assert_eq!(
         path.extension().and_then(|ext| ext.to_str()),
         Some("jsonl"),
-        "{path:?}"
+        "{}",
+        path.display()
     );
     let text = std::fs::read_to_string(path).expect("the stats file");
     let all: Vec<Value> = text

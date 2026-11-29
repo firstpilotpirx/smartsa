@@ -13,12 +13,12 @@ use super::world::E2eWorld;
 
 /// The default stats folder under the run's folder.
 const STATS_DIR: &str = ".smartsa/stats";
-/// The Go file of the GetUser scenarios.
+/// The Go file of the `GetUser` scenarios.
 const STORE_FILE: &str = "src/user/store.go";
-/// The method GetUser on lines 3 to 9; line 4 holds the mark the change bumps.
+/// The method `GetUser` on lines 3 to 9; line 4 holds the mark the change bumps.
 const STORE_BEFORE: &str = "package user\n\nfunc GetUser() int {\n\tvalue := 1 // mark-GetUser\n\tvalue += 1\n\tvalue += 2\n\tvalue += 3\n\treturn value\n}\n";
 const STORE_AFTER: &str = "package user\n\nfunc GetUser() int {\n\tvalue := 2 // mark-GetUser\n\tvalue += 1\n\tvalue += 2\n\tvalue += 3\n\treturn value\n}\n";
-/// The stub's violation answer for GetUser.
+/// The stub's violation answer for `GetUser`.
 const VIOLATION: &str = "{\"violation\": true, \"line\": 4, \"quote\": \"value := 2\", \"reason\": \"the getter changes a value\"}";
 
 /// The text of an invented method rule for `language`, with an optional name regex.
@@ -39,7 +39,7 @@ fn commit_all(world: &E2eWorld, message: &str) {
     git(world, &["commit", "-q", "-m", message]);
 }
 
-/// A repository whose last commit changes GetUser of lines 3 to 9.
+/// A repository whose last commit changes `GetUser` of lines 3 to 9.
 fn store_repo(world: &E2eWorld) {
     init_repo(world);
     world.write_file(STORE_FILE, STORE_BEFORE);

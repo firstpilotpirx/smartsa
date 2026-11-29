@@ -8,6 +8,7 @@ The model gets too little about the piece it checks. Today `prompt_template` fil
 - Each fact gets its own placeholder in `prompt_template`, for example `{path}`, `{package}`, `{class}`, `{function}`, `{signature}`, `{scope}`, `{lines}`, `{changed_lines}`; a fact the language or the scope does not have is left empty.
 - The example prompt template in `docs/smartsa.example.yaml` puts these facts above the code.
 - A finding carries the same facts: the text report shows the package, class and method of each finding beside its path and line.
+- The code in the prompt carries the real file line number on each line (for example `  42 | return total;`), and changed lines carry a mark (for example `> 43 | …`). Today the model counts lines inside the piece itself (`line: … the first line is 1`), which a small model does badly. The answer's `line` becomes the file line, so a finding needs no offset math, and the quote check strips the number prefix if the model copies it.
 - Placeholder names, the report line and the exact list of facts are a draft, settled at design.
 
 Current stage: PoC. Target stage: PoC.
@@ -35,7 +36,8 @@ Interface: CLI.
 - The list of facts: also imports, the doc comment, annotations or decorators, the visibility? Proposed: add the doc comment and annotations only if the piece text does not already hold them; imports later.
 - How "package" reads per language: Java package, Go package, Rust module path from the file path, Python module from the file path, TypeScript file path. Proposed: as listed.
 - A nested class or a closure: the full chain (`Outer.Inner.method`) or the nearest one? Proposed: the full chain.
-- How changed lines are shown to the model: line numbers or marks in the code. Proposed: line numbers inside the piece.
+- The line prefix format and the changed-line mark. Proposed: `  42 | ` and `> 43 | `.
+- Does the number prefix lower the quality of a small model's answer? Proposed: check on the manual run with the real model, against the same samples without numbers.
 - The report line format with the new facts. Proposed: `path:line  package.Class.method  RULE  reason`.
 - Placeholder names. Proposed: as in What Changes.
 

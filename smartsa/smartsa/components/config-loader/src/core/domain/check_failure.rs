@@ -13,6 +13,10 @@ pub enum CheckFailure {
     VotesBelowOne { key: KeyPath },
     /// `key` is the `min` of the limit.
     LinesMinAboveMax { key: KeyPath },
+    /// `key` is the `pair` of a rule whose scope is not `method`.
+    PairNeedsMethodScope { scope: String, key: KeyPath },
+    /// `key` is the `pair_paths` of a language set of a rule with no `pair`.
+    PairPathsWithoutPair { key: KeyPath },
 }
 
 impl CheckFailure {
@@ -22,7 +26,9 @@ impl CheckFailure {
         match self {
             Self::LanguageInTwoSets { key, .. }
             | Self::VotesBelowOne { key }
-            | Self::LinesMinAboveMax { key } => key,
+            | Self::LinesMinAboveMax { key }
+            | Self::PairNeedsMethodScope { key, .. }
+            | Self::PairPathsWithoutPair { key } => key,
         }
     }
 
@@ -35,6 +41,12 @@ impl CheckFailure {
             }
             Self::VotesBelowOne { .. } => "votes must be 1 or more".to_owned(),
             Self::LinesMinAboveMax { .. } => "lines.min is above lines.max".to_owned(),
+            Self::PairNeedsMethodScope { scope, .. } => {
+                format!("a pair needs the method scope, the rule has the {scope} scope")
+            }
+            Self::PairPathsWithoutPair { .. } => {
+                "pair_paths needs a pair; this rule has pair: null".to_owned()
+            }
         }
     }
 }

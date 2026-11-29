@@ -16,6 +16,8 @@ pub struct RuleFilter {
     pub lines: Option<LineLimit>,
     pub votes: u32,
     pub quote_required: bool,
+    /// The pair kind as the rule file writes it (`tested_code`); `None` is a one-piece rule.
+    pub pair: Option<String>,
     pub prompt: RulePrompt,
     pub language_sets: Vec<LanguageFilter>,
 }

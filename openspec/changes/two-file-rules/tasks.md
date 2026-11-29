@@ -3,11 +3,11 @@
 Files: `smartsa/smartsa/components/config-loader/` (rule decoding, validation, `rules/*.yaml`, new `rules/pair_prompt_template.txt`, settings view), every test fixture and E2E rule file under `smartsa/smartsa/` and `smartsa/e2e/`, `docs/smartsa.example.yaml` comments if it names rule fields
 Needs: none
 
-- [ ] 1.1 Text: add `pair: null` to every rule file and `pair_paths: null` to each of its language sets (built-in rules, test fixtures, E2E rule files)
-- [ ] 1.2 Red: component scenarios "A two-file rule of another scope fails" and "Pair paths in a one-piece rule fail" in `settings.feature`; keep "A missing rule field fails", "A bad rule value fails", "A language in two sets fails" green
-- [ ] 1.3 Green: decode `pair` (`null | tested_code`) and `pair_paths` (`null | [string]`), require both, fail a `pair` rule whose scope is not method and `pair_paths` without `pair`, with the file and field named
-- [ ] 1.4 Red: component scenarios "The built-in pair prompt template is used" and "The settings file replaces the pair prompt template"
-- [ ] 1.5 Green: embed `rules/pair_prompt_template.txt` (two pieces, answer with `"piece": 1|2`), add the `pair_prompt_template` setting with the same layers and merged-view row as `prompt_template`; pass `pair`, `pair_paths` and the pair template to command-line's settings view
+- [x] 1.1 Text: add `pair: null` to every rule file and `pair_paths: null` to each of its language sets (built-in rules, test fixtures, E2E rule files)
+- [x] 1.2 Red: component scenarios "A two-file rule of another scope fails" and "Pair paths in a one-piece rule fail" in `settings.feature`; keep "A missing rule field fails", "A bad rule value fails", "A language in two sets fails" green
+- [x] 1.3 Green: decode `pair` (`null | tested_code`) and `pair_paths` (`null | [string]`), require both, fail a `pair` rule whose scope is not method and `pair_paths` without `pair`, with the file and field named
+- [x] 1.4 Red: component scenarios "The built-in pair prompt template is used" and "The settings file replaces the pair prompt template"
+- [x] 1.5 Green: embed `rules/pair_prompt_template.txt` (two pieces, answer with `"piece": 1|2`), add the `pair_prompt_template` setting with the same layers and merged-view row as `prompt_template`; pass `pair`, `pair_paths` and the pair template to command-line's settings view
 - [ ] 1.6 Commit the group
 
 ## 2. Finding the pair in code-cutter

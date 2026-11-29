@@ -9,6 +9,8 @@ use super::settings::Settings;
 pub struct Config {
     pub settings: Settings,
     pub prompt_template: String,
+    /// The prompt template of a two-file rule's pair.
+    pub pair_prompt_template: String,
     pub rules: Vec<Rule>,
 }
 

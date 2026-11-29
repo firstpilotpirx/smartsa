@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+pair: null
 prompt:
   question: >
     Does any sensitive data get written to a log? Judge by the meaning
@@ -25,6 +26,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i)\blog(ger)?\.(trace|debug|info|warn|error)\s*\(|console\.(log|info|warn|error)\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -47,6 +49,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i)\blog(ger|ging)?\.(debug|info|warning|error|exception)\s*\(|\bprint\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -67,6 +70,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\bfmt\.Print(f|ln)?\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -89,6 +93,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(trace|debug|info|warn|error|println|eprintln|dbg)!\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

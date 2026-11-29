@@ -20,6 +20,7 @@ pub fn language_set(languages: &[&str]) -> LanguageSet {
         name_regex: None,
         body_regex: None,
         skip_if_regex: None,
+        pair_paths: None,
         examples: Vec::new(),
     }
 }
@@ -34,6 +35,7 @@ pub fn rule(id: &str) -> Rule {
         votes: 1,
         quote_required: true,
         callee_signatures: false,
+        pair: None,
         prompt: RulePrompt {
             question: "Does the code do the thing?".into(),
             violation_if: vec!["it does".into()],
@@ -69,6 +71,7 @@ pub fn config() -> Config {
     Config {
         settings: settings(),
         prompt_template: "RULE: {name}\n".into(),
+        pair_prompt_template: "PAIR: {name}\n".into(),
         rules: vec![rule("N01"), rule("D01")],
     }
 }

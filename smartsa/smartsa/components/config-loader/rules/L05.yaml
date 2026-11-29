@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+pair: null
 prompt:
   question: >
     Does the text of each log message or exception name the same entity
@@ -24,6 +25,7 @@ language_sets:
     name_regex: null
     body_regex: '(?i)\blog(ger|ging)?\.\w+\s*\(|\b(throw|raise)\b'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -54,6 +56,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(log|slog|logger)\.\w+\s*\(|\.(Debug|Info|Warn|Error)w?\s*\(|\b(errors\.New|fmt\.Errorf|panic)\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -84,6 +87,7 @@ language_sets:
     name_regex: null
     body_regex: '\b(trace|debug|info|warn|error|println|eprintln|bail|anyhow|panic)!\s*\(|\bErr\s*\('
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

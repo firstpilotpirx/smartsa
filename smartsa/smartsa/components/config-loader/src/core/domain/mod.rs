@@ -8,6 +8,7 @@ pub mod key_path;
 pub mod language_set;
 pub mod line_limit;
 pub mod origin;
+pub mod pair_kind;
 pub mod rule;
 pub mod rule_match;
 pub mod rule_prompt;

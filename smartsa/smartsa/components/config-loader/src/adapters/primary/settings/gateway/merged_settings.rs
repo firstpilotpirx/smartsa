@@ -109,6 +109,12 @@ impl MergedSettings {
         self.loaded.config.prompt_template.clone()
     }
 
+    /// The prompt template of a two-file rule's pair.
+    #[must_use]
+    pub fn pair_prompt_template(&self) -> String {
+        self.loaded.config.pair_prompt_template.clone()
+    }
+
     /// `settings.only_changed_lines`.
     #[must_use]
     pub fn only_changed_lines(&self) -> bool {

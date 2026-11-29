@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: true
+pair: null
 prompt:
   question: >
     Compare the names of the passed arguments with the parameter names
@@ -25,6 +26,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -54,6 +56,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -83,6 +86,7 @@ language_sets:
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'
     skip_if_regex: null
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+pair: null
 prompt:
   question: >
     The method name promises that it only reads data.
@@ -25,6 +26,7 @@ language_sets:
     name_regex: '^(get|find|is|has|load|fetch|count)[A-Z]'
     body_regex: null
     skip_if_regex: '@Cacheable|@Lazy'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -49,6 +51,7 @@ language_sets:
     name_regex: '^(get|find|is|has|load|fetch|count)_'
     body_regex: null
     skip_if_regex: '@lru_cache|@cached_property'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -70,6 +73,7 @@ language_sets:
     name_regex: '^(Get|Find|Is|Has|Load|Fetch|Count|get|find|is|has|load|fetch|count)[A-Z]'
     body_regex: null
     skip_if_regex: 'sync\.Once'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |
@@ -97,6 +101,7 @@ language_sets:
     name_regex: '^(get|find|is|has|load|fetch|count)_'
     body_regex: null
     skip_if_regex: '#\[cached|OnceCell|OnceLock'
+    pair_paths: null
     examples:
       - verdict: violation
         code: |

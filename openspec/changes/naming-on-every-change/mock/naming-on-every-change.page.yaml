@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: smartsa naming on every change (mock)
+template: report
+sub: the dry run with a package piece, a class change piece and a short-form pair; invented values only
+blocks:
+  - kind: box
+    title: "Dry run: before (0.14.0)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          dry run: the last commit
+
+          src/main/java/com/acme/billing/Invoice.java
+             12-30   method  total    N01  Method name does not fit what it does
+             12-30   change  total    X01  Meaning changed, name did not
+
+          2 pairs · 2 model calls · 9 pieces · 2 files
+      - kind: alert
+        tone: info
+        text: "Today the class Ledger (412 lines) is over the class rule's 200 line limit and gets no pair; no package piece exists."
+  - kind: box
+    title: "Dry run: after (0.15.0)"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          dry run: the last commit
+
+          src/main/java/com/acme/billing/
+               1-6   package       com.acme.billing  N04  Package name does not fit its classes
+
+          src/main/java/com/acme/billing/Invoice.java
+             12-30   method        total             N01  Method name does not fit what it does
+             12-30   change        total             X01  Meaning changed, name did not
+              3-88   class         Invoice           N02  Class name does not fit what it does
+              3-88   class_change  Invoice           N03  Class meaning changed, name did not
+
+          src/main/java/com/acme/billing/Ledger.java
+             5-416   class         Ledger            N02  Class name does not fit what it does  (short form)
+
+          6 pairs · 6 model calls · 12 pieces · 2 files
+      - kind: alert
+        tone: info
+        text: "New: the folder line with its package piece, the class_change scope, and the dim (short form) mark at the end of a pair line."
+  - kind: box
+    title: "What the model gets for the package piece"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+          > 1 | // Invoice.java
+          > 2 | public final class Invoice {
+          > 3 | // Ledger.java
+          > 4 | public class Ledger implements AutoCloseable {
+          > 5 | // LedgerEntry.java
+          > 6 | public record LedgerEntry(String account, Money amount) {
+  - kind: box
+    title: "What the model gets for the short form of Ledger"
+    blocks:
+      - kind: code-block
+        lang: markdown
+        code: |
+              7 | public class Ledger implements AutoCloseable {
+              8 |     private final List<LedgerEntry> entries;
+             14 |     public Ledger(Clock clock) {
+           > 31 |     public void post(LedgerEntry entry) {
+             77 |     public Money balance(String account) {
+            402 |     public void close() {

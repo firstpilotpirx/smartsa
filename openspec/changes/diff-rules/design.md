@@ -4,7 +4,7 @@
 
 See proposal.md § Why. Today the run flows diff-reader → code-cutter → rule-selector → rule-checker, wired by command-line. diff-reader gives each changed file its checked text and changed lines; it never reads the old text and never reads a commit message. code-cutter makes four scopes; `diff` is a run of adjacent changed lines. The shared prompt template is a settings key with a built-in default (`rules/prompt_template.txt`). Every rule file must hold every rule field (`settings` spec, Rule file format).
 
-The peer change `piece-context` (running beside this one) numbers `{code}` with file lines and makes the answer's `line` a file line. This change reuses whatever writes `{code}`, so it follows that form once it lands.
+`piece-context` (now on main) numbers `{code}` with file lines, adds the piece facts placeholders and makes the answer's `line` a file line. The change template uses the same facts, and `{before}` is written by the same function as `{code}`, with the old file's line numbers. `config-file-rules` (now on main) added the built-in rules K06, K09, K14; they get `needs_message: false` too.
 
 ## Goals / Non-Goals
 
@@ -98,7 +98,9 @@ ChangedFile {                     method piece  ----------+       skip if       
 | settings: The settings file replaces the prompt template | slice and component (config-loader), unchanged |
 | start-rules: A contradicting message is reported in each language | E2E |
 | start-rules: X01 does not run with no commit message | E2E |
-| start-rules: Each language's samples are reported; Each language's samples reach the model with their rules; A start rule runs with no rule path | E2E, unchanged |
+| start-rules: Each language's samples are reported | E2E, unchanged |
+| start-rules: A start rule runs with no rule path | E2E, unchanged |
+| start-rules: A config start rule runs with no rule path | E2E, unchanged |
 
 The git adapter's new reads (old revision per mode, messages, root commit with no parent) get adapter integration tests in `components/diff-reader/tests/`; the hunk reversal and method matching get unit tests.
 
@@ -109,7 +111,7 @@ The git adapter's new reads (old revision per mode, messages, root commit with n
 ## Risks / Trade-offs
 
 - [Every rule file needs the new field; peers `two-file-rules` and `config-file-rules` add rule files] → note in the shared notes folder and a message to those sessions; the field is one line `needs_message: false`.
-- [`piece-context` and `two-file-rules` also change the prompt builder] → keep the change template a separate path in `PromptBuilder`; whoever lands second rebases.
+- [`two-file-rules` also changes the prompt builder] → keep the change template a separate path in `PromptBuilder`; whoever lands second rebases.
 - [A method renamed in the change gets no change piece] → stated in the spec; rename detection is a later change.
 - [A small model may not tell before from after] → the template labels both blocks and says the quote is from the code after.
 - [Long branches give long message lists] → messages only of commits that touch the piece's file.

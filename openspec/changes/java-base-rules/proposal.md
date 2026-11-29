@@ -11,7 +11,7 @@ Today the start rules are tested only on invented samples with a stub model: one
 ## What Changes
 
 - Build into smartsa 35 rules of the board for Java, each with a careful question, violation and not-violation lists, a regex pre-filter and a violation and an ok example:
-  - names: N01, N03, N04, N06, N12, N14, N13, N09, N15;
+  - names: N01, N03, N04, N06, N12, N14, N13, N09, N19;
   - docs: D01; messages: L05, L06; calls: C06, C01; errors: E03; units: U02, U03;
   - security: S01, S03, S10; order: P08, P03; Spring and JPA: J12, J13, J16;
   - tests: T17, T01; change: X01, X05, X08; config: K14, K01; DDD: DD04, DD01, DD03.
@@ -26,7 +26,7 @@ Today the start rules are tested only on invented samples with a stub model: one
 Current stage: PoC. Target stage: PoC.
 Scope: the 35 built-in Java rules, the removal of 4 start rules, their sample tests based on real open-source cases, and the real-model measurement on the samples.
 Acceptance bar: every rule reaches its 6 sample pieces and the stub report lists exactly its 3 planted pieces; the measurement table names, per rule, the found, missed and false findings on the samples with the real model.
-Out of scope: running smartsa on open-source projects; NP2 (needs the package piece of naming-on-every-change), N04F (not for Java), DD2 and DD5 (deferred on the board); the class move case of N15 (needs naming-on-every-change); new rules for other languages.
+Out of scope: running smartsa on open-source projects; NP2 (needs the package piece of naming-on-every-change), N04F (not for Java), DD2 and DD5 (deferred on the board); the class move case of N19 (needs naming-on-every-change); new rules for other languages.
 Interface: none.
 
 ## Capabilities

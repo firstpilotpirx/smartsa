@@ -23,7 +23,7 @@ The peer change naming-on-every-change adds a package piece, a class change piec
 | Removed start rules | L01, T02, K06, K09 deleted from `rules/` and the built-in list | L01 merged into L05, T02 into T17; K06 is Maven Enforcer and cargo-deny work, K09 is hadolint and Sonar work | keeping them off by default: a built-in rule nobody should turn on is noise |
 | Kept start rules in other languages | the question text is rewritten to the narrowed meaning; Go, Rust, Python and TypeScript sets stay with their examples | the user asked for Java only, not for removing other languages | dropping non-Java sets |
 | Severity | warning: N04, N13, C01, P03, X05, S03, DD01, DD03; error: every other rule except X01 (stays warning) | board level B or a hint rule: broad question or code alone cannot settle it | all errors: noisy rules would fail every run |
-| Rule ids | the board ids, made valid where the board id breaks the rule id form (capital letters and two or more digits): N13P → N15, DD1 → DD01, DD3 → DD03, DD4 → DD04 | the board, the catalog and the user already use them; the settings spec rejects other ids | renumbering all; changing the id form |
+| Rule ids | the board ids, made valid where the board id breaks the rule id form (capital letters and two or more digits): N13P → N19, DD1 → DD01, DD3 → DD03, DD4 → DD04 | the board, the catalog and the user already use them; the settings spec rejects other ids | renumbering all; changing the id form |
 | Model | `qwen3-30b-a3b-thinking-2507-mlx` in LM Studio is the chosen model; `docs/smartsa.example.yaml` names it with the LM Studio URL, `docs/smartsa-spec.md` records the decision | the user chose it: slow, about 68 s a call, but it finds the most | the 14B coder and 7B models: weaker; kept for comparison only |
 | Test samples | one Java sample project `smartsa/e2e/tests/fixtures/base-rules/java/` with one source file per rule group; `expected.tsv` lists 6 rows per rule (`planted` with line and quote, `near`) | reuses the `start-rules` fixture format and steps | one project per rule: 35 repositories make the E2E run slow |
 | Change samples (X01, X05, X08) | a second sample project `base-rules/java-change/` with a base commit and a last commit that changes 18 methods; one commit message covers all of them | change rules need a commit; X08 needs the message to explain or not explain a removed guard | one commit per method: 18 runs |
@@ -48,7 +48,7 @@ Scope `M` method, `C` class (outermost type), `F` file, `X` change. Severity `E`
 | N14 | M | E | name `[a-z](And\|Or\|To)[A-Z]`; skip `\binterface\b.*Repository` | a compound name promises several parts and the method does not do every part as named; Spring Data derived queries are not promises |
 | N13 | C | W | none | the class name does not match the role its code plays |
 | N09 | C | E | body `\b(open\|begin\|start\|lock\|acquire\|add\|create\|push\|attach\|connect\|enable\|show\|load)[A-Z]?\w*\s*\(` | the class pairs an operation with a non-matching opposite (open with destroy, begin with finish) |
-| N15 | C | E | none | the class role does not fit its package name |
+| N19 | C | E | none | the class role does not fit its package name |
 | D01 | M | E | body `/\*\*\|//` | Javadoc or a comment says something the code does not do; only the meaning of the text |
 | L05 | M | E | body `\bthrow\s+new\s+\w+\s*\(\s*"\|\blog(ger)?\.(trace\|debug\|info\|warn\|error)\s*\(` | the text of an error or log names another entity or operation, contradicts its condition, or its template arguments are in the wrong places |
 | L06 | M | E | body `\bthrow\s+new\b\|ResponseEntity\|HttpStatus` | the exception type or HTTP status names another cause than the real one |
@@ -99,7 +99,7 @@ The rule files themselves are checked by the existing built-in rule unit test (`
 
 ## Risks / Trade-offs
 
-- [Broad rules N04, N13, N15, C06, X05 have no detector and run on every piece] → they are warnings or narrow by question; the measurement shows their noise.
+- [Broad rules N04, N13, N19, C06, X05 have no detector and run on every piece] → they are warnings or narrow by question; the measurement shows their noise.
 - [Real cases are few for some rules] → invented samples are allowed and marked `source: invented`.
 - [The measurement takes about 4 hours of model time] → it runs in the background; only rules that failed run again.
 - [A regex too loose sends many pieces to the model on a real project] → the run stats show the pre-filter reach; tightening is follow-up work after the real project run.

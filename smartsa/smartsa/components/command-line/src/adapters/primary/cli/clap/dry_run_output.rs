@@ -97,6 +97,7 @@ fn pair_line(pair: &ListedPair, widths: &Widths, paint: Paint) -> String {
         Some(ListedPairing::Missing(why)) => {
             paint.apply(&format!("{GAP}(no pair: {})", why.text()), dim)
         }
+        _ if pair.short => paint.apply(&format!("{GAP}(short form)"), dim),
         _ => String::new(),
     };
     [

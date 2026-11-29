@@ -4,7 +4,7 @@ use diff_reader::{ChangedFileView, DiffError, DiffGateway, DiffModeSpec, DiffReq
 
 use crate::core::application::changed_code::ChangedCode;
 use crate::core::application::run_failure::RunFailure;
-use crate::core::domain::changed_file::ChangedFile;
+use crate::core::domain::changed_file::{ChangedFile, ChangedFiles};
 use crate::core::domain::mode::Mode;
 
 /// Changed code that calls Diff reader's primary diff gateway.
@@ -26,7 +26,7 @@ impl ChangedCode for GatewayChangedCode {
         mode: &Mode,
         stdin: &str,
         exclude_paths: &[String],
-    ) -> Result<Vec<ChangedFile>, RunFailure> {
+    ) -> Result<ChangedFiles, RunFailure> {
         let request = DiffRequest {
             cwd: cwd.to_path_buf(),
             mode: mode_spec(mode, stdin),
@@ -34,7 +34,10 @@ impl ChangedCode for GatewayChangedCode {
         };
         self.gateway
             .read(&request)
-            .map(|files| files.into_iter().map(changed_file).collect())
+            .map(|changes| ChangedFiles {
+                files: changes.files.into_iter().map(changed_file).collect(),
+                deleted: changes.deleted,
+            })
             .map_err(|error| failure(&error))
     }
 
@@ -69,6 +72,7 @@ fn changed_file(view: ChangedFileView) -> ChangedFile {
         whole_file: view.whole_file,
         before_text: view.before_text,
         message: view.message,
+        old_path: view.old_path,
     }
 }
 

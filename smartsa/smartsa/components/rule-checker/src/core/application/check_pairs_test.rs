@@ -94,7 +94,8 @@ fn pair() -> CheckPair {
             before: None,
             before_first_line: 0,
             message: None,
-            is_change: false,
+            line_numbers: None,
+            before_line_numbers: None,
         },
         rule: RuleInput {
             id: "P01".to_owned(),
@@ -102,6 +103,7 @@ fn pair() -> CheckPair {
             severity: Severity::Error,
             votes: 1,
             quote_required: false,
+            report_unchanged_lines: false,
             question: "Does it?".to_owned(),
             violation_if: vec![],
             not_violation: vec![],

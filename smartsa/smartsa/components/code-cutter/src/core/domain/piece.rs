@@ -35,6 +35,20 @@ pub struct Piece {
     pub before: Option<BeforeCode>,
     /// The commit messages of the piece's file; only for a change piece.
     pub message: Option<String>,
+    /// The short form of a class or class change piece; `None` for any
+    /// other piece.
+    pub short: Option<ShortForm>,
+}
+
+/// The short form of a class: its declaration line and the first line of
+/// each direct member, each with its file line number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortForm {
+    /// `(file line, line text)` in file order.
+    pub lines: Vec<(u32, String)>,
+    /// The same for the class before the change; only for a class change
+    /// piece.
+    pub before: Option<Vec<(u32, String)>>,
 }
 
 /// A method's code before the change.

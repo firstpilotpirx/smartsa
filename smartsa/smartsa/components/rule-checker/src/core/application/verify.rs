@@ -48,9 +48,10 @@ pub fn verify(answer: &Answer, pair: &CheckPair, only_changed_lines: bool) -> Op
         };
         (piece, other, Spot { line, column })
     };
-    let line = piece.first_line.saturating_add(spot.line - 1);
+    let line = file_line(piece, spot.line);
     let in_main = std::ptr::eq(piece, main);
-    if only_changed_lines && in_main && !piece.changed_lines.contains(&line) {
+    let drop_unchanged = only_changed_lines && !pair.rule.report_unchanged_lines;
+    if drop_unchanged && in_main && !piece.changed_lines.contains(&line) {
         return None;
     }
     Some(Finding {
@@ -127,11 +128,30 @@ fn strip_number_prefix(line: &str) -> &str {
 }
 
 /// The piece line of the model's file line; `None` when the model named no
-/// line or a line outside the piece.
+/// line, a line outside the piece or, for a piece with a line map, a line
+/// that is not in the map.
 fn piece_line(piece: &PieceInput, file_line: Option<u32>) -> Option<u32> {
-    file_line
-        .filter(|line| (piece.first_line..=piece.last_line).contains(line))
-        .map(|line| line - piece.first_line + 1)
+    let line = file_line.filter(|line| (piece.first_line..=piece.last_line).contains(line))?;
+    match &piece.line_numbers {
+        Some(map) => map
+            .iter()
+            .position(|number| *number == line)
+            .map(|index| count(index).saturating_add(1)),
+        None => Some(line - piece.first_line + 1),
+    }
+}
+
+/// The file line of the 1-based piece line `line`: from the line map when
+/// the piece has one, else counted from the piece's first line.
+fn file_line(piece: &PieceInput, line: u32) -> u32 {
+    let offset = line.saturating_sub(1);
+    match &piece.line_numbers {
+        Some(map) => usize::try_from(offset)
+            .ok()
+            .and_then(|index| map.get(index).copied())
+            .unwrap_or(piece.first_line),
+        None => piece.first_line.saturating_add(offset),
+    }
 }
 
 fn count(n: usize) -> u32 {

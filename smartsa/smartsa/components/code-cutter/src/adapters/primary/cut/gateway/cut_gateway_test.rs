@@ -156,3 +156,149 @@ fn pair_candidates_use_the_language_conventions() {
         ["billing/invoice.go"]
     );
 }
+
+/// The package piece of `folder` holding `files` as `(path, text)`.
+fn package_piece(folder: &str, files: &[(&str, &str)]) -> Option<PieceView> {
+    let sources: Vec<SourceFile> = files
+        .iter()
+        .map(|(path, text)| source(path, text))
+        .collect();
+    CodeCutterConfig::gateway().package_piece(folder, &sources)
+}
+
+const INVOICE_JAVA: &str = "package com.acme.billing;\n\n/** An invoice. */\npublic class Invoice {\n    int total() {\n        return 1;\n    }\n}\n";
+const ORDER_JAVA: &str = "package com.acme.billing;\n\nfinal class Order {\n}\n";
+const BILLING: &str = "src/main/java/com/acme/billing";
+
+#[test]
+fn a_package_piece_lists_each_file_and_its_class_declarations_in_path_order() {
+    let piece = package_piece(
+        BILLING,
+        &[
+            (&format!("{BILLING}/Order.java"), ORDER_JAVA),
+            (&format!("{BILLING}/Invoice.java"), INVOICE_JAVA),
+        ],
+    )
+    .expect("a package piece");
+    assert_eq!(
+        piece.text,
+        "// Invoice.java\npublic class Invoice {\n// Order.java\nfinal class Order {"
+    );
+    assert_eq!((piece.first_line, piece.last_line), (1, 4));
+    assert_eq!(piece.changed_lines, [1, 2, 3, 4]);
+}
+
+#[test]
+fn a_package_piece_has_only_its_package() {
+    let piece = package_piece(
+        &format!("{BILLING}/"),
+        &[(&format!("{BILLING}/Invoice.java"), INVOICE_JAVA)],
+    )
+    .expect("a package piece");
+    assert_eq!(piece.path, format!("{BILLING}/"));
+    assert_eq!(piece.scope, "package");
+    assert_eq!(piece.language, "java");
+    assert_eq!(piece.name, "com.acme.billing");
+    assert_eq!(piece.package, "com.acme.billing");
+    assert_eq!(piece.place, "com.acme.billing");
+    assert_eq!(
+        (
+            piece.class.as_str(),
+            piece.function.as_str(),
+            piece.signature.as_str()
+        ),
+        ("", "", "")
+    );
+    assert_eq!(
+        (piece.before, piece.message, piece.short),
+        (None, None, None)
+    );
+}
+
+#[test]
+fn a_go_package_piece_lists_outermost_functions_by_signature() {
+    let text = "package billing\n\ntype Order struct {\n\tID int\n}\n\nfunc (o *Order) Total() int {\n\treturn 1\n}\n\nfunc Parse(s string) int {\n\treturn 1\n}\n";
+    let piece = package_piece("internal/bill", &[("internal/bill/order.go", text)])
+        .expect("a package piece");
+    assert_eq!(piece.name, "billing");
+    assert_eq!(
+        piece.text,
+        "// order.go\ntype Order struct {\nfunc (o *Order) Total() int\nfunc Parse(s string) int"
+    );
+}
+
+#[test]
+fn package_names_per_language() {
+    let name = |folder: &str, path: &str, text: &str| {
+        package_piece(folder, &[(path, text)]).map(|piece| piece.name)
+    };
+    assert_eq!(
+        name(
+            "internal/bill",
+            "internal/bill/order.go",
+            "package billing\n\nfunc Total() int {\n\treturn 1\n}\n"
+        ),
+        Some("billing".to_owned())
+    );
+    assert_eq!(
+        name(
+            "src/billing",
+            "src/billing/order.rs",
+            "pub fn total() -> u32 {\n    1\n}\n"
+        ),
+        Some("billing".to_owned())
+    );
+    assert_eq!(
+        name(
+            "src/acme/billing",
+            "src/acme/billing/order.py",
+            "def total():\n    return 1\n"
+        ),
+        Some("acme.billing".to_owned())
+    );
+    assert_eq!(
+        name(
+            "src/billing",
+            "src/billing/order.ts",
+            "export function total(): number {\n  return 1;\n}\n"
+        ),
+        Some("src/billing".to_owned())
+    );
+}
+
+#[test]
+fn a_python_package_piece_leaves_out_nested_functions() {
+    let text = "class Order:\n    def total(self):\n        return 1\n\n\ndef parse(s):\n    def inner():\n        pass\n    return s\n";
+    let piece = package_piece("src/acme/billing", &[("src/acme/billing/order.py", text)])
+        .expect("a package piece");
+    assert_eq!(piece.text, "// order.py\nclass Order:\ndef parse(s)");
+}
+
+#[test]
+fn a_config_file_gives_no_package_piece() {
+    assert_eq!(
+        package_piece("config", &[("config/app.yaml", "name: shop\n")]),
+        None
+    );
+    assert_eq!(package_piece("config", &[]), None);
+}
+
+#[test]
+fn the_code_language_of_a_path_is_its_settings_id() {
+    let gateway = CodeCutterConfig::gateway();
+    assert_eq!(
+        gateway.code_language("src/billing/Invoice.java"),
+        Some("java".to_owned())
+    );
+    assert_eq!(
+        gateway.code_language("web/app.tsx"),
+        Some("typescript".to_owned())
+    );
+}
+
+#[test]
+fn a_config_file_or_an_unknown_extension_has_no_code_language() {
+    let gateway = CodeCutterConfig::gateway();
+    assert_eq!(gateway.code_language("config/app.yaml"), None);
+    assert_eq!(gateway.code_language("README.md"), None);
+}

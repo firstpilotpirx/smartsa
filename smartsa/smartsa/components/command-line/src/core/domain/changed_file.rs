@@ -1,5 +1,5 @@
 /// A changed file of the run, with the text of the version the mode checks.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ChangedFile {
     /// The path relative to the repository (or the current folder), with `/`.
     pub path: String,
@@ -14,4 +14,15 @@ pub struct ChangedFile {
     /// The commit messages of the mode that touch the file; none in the
     /// working-tree modes and for a ready diff.
     pub message: Option<String>,
+    /// The path before a rename or a move; `None` when the path did not change.
+    pub old_path: Option<String>,
+}
+
+/// What a check mode changed: the files with text, and the paths of the
+/// deleted files, excluded paths dropped from both.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChangedFiles {
+    pub files: Vec<ChangedFile>,
+    /// Repository-relative, sorted.
+    pub deleted: Vec<String>,
 }

@@ -19,6 +19,8 @@ pub struct RuleFilter {
     pub quote_required: bool,
     /// The rule is paired only with a piece that has a commit message.
     pub needs_message: bool,
+    /// The model may report a line the change did not touch.
+    pub report_unchanged_lines: bool,
     /// The pair kind as the rule file writes it (`tested_code`); `None` is a one-piece rule.
     pub pair: Option<String>,
     pub prompt: RulePrompt,

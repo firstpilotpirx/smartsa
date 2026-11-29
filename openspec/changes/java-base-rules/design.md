@@ -29,10 +29,10 @@ The peer change naming-on-every-change adds a package piece, a class change piec
 | Change samples (X01, X05, X08) | a second sample project `base-rules/java-change/` with a base commit and a last commit that changes 18 methods; one commit message covers all of them | change rules need a commit; X08 needs the message to explain or not explain a removed guard | one commit per method: 18 runs |
 | Sample source | a violation is based on a real bug fixed in a popular open-source Java or Spring Boot project; the near miss first of all on the same code after its fix; names and values are rewritten; a comment above each sample names `source: <project> <commit, issue or PR link>` or `source: invented` | the user asked for real cases, and a fixed pair differs only by the bug; rewriting keeps no third-party code in the repository | copying code as is: license and privacy rule of the repository |
 | Search budget | a few web and code searches per rule group (GitHub search on commits and issues of Spring Boot, Spring Framework, Spring Petclinic, Apache Commons, Keycloak and similar); no full reading of a project; nothing found quickly → an invented sample | the user's token budget is small | a full search per rule |
-| Stub test | new E2E feature `base_rules.feature` under `@start_rules`: reach scenarios ask the stub about each of the 6 pieces; report scenarios make the stub flag only `planted` rows and compare the report with them | stub tests are fast and repeatable; real-model quality is a measurement, not a test | a real model in CI: slow and not repeatable |
+| Stub test | new Rules in the E2E feature `start_rules.feature`: reach scenarios ask the stub about each of the 6 pieces; report scenarios make the stub flag only `planted` rows and compare the report with them | stub tests are fast and repeatable; real-model quality is a measurement, not a test | a real model in CI: slow and not repeatable |
 | Real-model measurement | one run of the 210 base pieces against LM Studio with the chosen model, in the background; table per rule: found, missed, false finding; rules with any miss or false finding get one prompt or example fix and one more run of that rule; the result goes to `measurement.md` in the change folder | the user asked for 3 found and 3 not found; only a real model shows it | several tuning rounds: model time |
 | Examples in a rule file | one violation and one ok example per Java set, short, taken from the rule's best sample | few-shot shapes the answer; more examples make every prompt longer | 3 + 3 examples in the prompt |
-| Version | MINOR, 0.16.0 | new rules and a changed built-in set | — |
+| Version | MINOR, 0.17.0 | new rules and a changed built-in set | — |
 
 ## Java rules
 
@@ -82,11 +82,11 @@ Each language set holds one `body_regex`; a rule that needs two facts writes the
 
 | Spec scenario | Level | Where |
 |---|---|---|
-| The Java base samples are reported | E2E | `smartsa/e2e/tests/features/base_rules.feature` |
-| The Java base change samples are reported | E2E | `base_rules.feature` |
-| The Java base samples reach the model with their rules | E2E | `base_rules.feature` |
-| The Java base change samples reach the model with their rules | E2E | `base_rules.feature` |
-| A warning base rule does not fail the run | E2E | `base_rules.feature` |
+| The Java base samples are reported | E2E | `smartsa/e2e/tests/features/start_rules.feature` |
+| The Java base change samples are reported | E2E | `start_rules.feature` |
+| The Java base samples reach the model with their rules | E2E | `start_rules.feature` |
+| The Java base change samples reach the model with their rules | E2E | `start_rules.feature` |
+| A warning base rule does not fail the run | E2E | `start_rules.feature` |
 | Each language's samples are reported | E2E | `start_rules.feature`, fixtures without L01 and T02 rows |
 | Each language's samples reach the model with their rules | E2E | `start_rules.feature` |
 | A start rule runs with no rule path; a config start rule runs with no rule path (K14) | E2E | `start_rules.feature` |

@@ -34,7 +34,7 @@ Changed code SHALL also be cut into package pieces: one per folder and code lang
 - **THEN** the package piece lists Invoice.java and not Generated.java
 
 ### Requirement: The name and text of a package piece
-A package piece SHALL be named by its package: the Java package or the Go package clause of the folder's first file in path order, else the module path of the folder (Rust below `src/`, Python below a leading `src/`, TypeScript the folder path). Its text SHALL hold, for each code file of its language directly in the folder in the working tree that git does not ignore, in path order, the file name and then the declaration line of each outermost class and function.
+A package piece SHALL be named by its package: the Java package or the Go package clause of the folder's first file in path order, else the module path of the folder (Rust below `src/`, Python below a leading `src/`, TypeScript the folder path). Its text SHALL hold, for each code file of its language directly in the folder in the working tree, in path order (in a git mode only the files git does not ignore), the file name and then the declaration line of each outermost class and function.
 
 #### Scenario: Package names per language
 - **GIVEN** a Go file declaring the package billing in the folder internal/bill, a Rust file at src/billing/order.rs, a Python file at src/acme/billing/order.py and a TypeScript file at src/billing/order.ts

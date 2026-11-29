@@ -157,6 +157,26 @@ fn a_renamed_file_keeps_its_old_path() {
 }
 
 #[test]
+fn a_pure_rename_is_a_changed_file_with_no_lines_and_its_old_path() {
+    let text = "diff --git a/old/a.py b/new/a.py\n\
+                similarity index 100%\n\
+                rename from old/a.py\n\
+                rename to new/a.py\n\
+                diff --git a/b.go b/b.go\n\
+                --- a/b.go\n\
+                +++ b/b.go\n\
+                @@ -2 +2 @@\n\
+                -x\n\
+                +y\n";
+    let files = UnifiedDiff::parse(text).files;
+    assert_eq!(
+        summary(text),
+        [changed("new/a.py", &[]), changed("b.go", &[2])]
+    );
+    assert_eq!(files[0].old_path.as_deref(), Some("old/a.py"));
+}
+
+#[test]
 fn a_new_file_has_no_old_path() {
     let text = "--- /dev/null\n+++ b/src/new.go\n@@ -0,0 +1 @@\n+package app\n";
     let files = UnifiedDiff::parse(text).files;

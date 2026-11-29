@@ -16,8 +16,8 @@ use cucumber::{given, then};
 use super::code_pieces::{git, init_repo};
 use super::rule_check::stub;
 use super::start_rules::{
-    config_language, example_with_one_rule, findings, load_folder, parse_manifest, planted,
-    report, rule_name, stub_planted, write_tree, Found,
+    Found, config_language, example_with_one_rule, findings, load_folder, parse_manifest, planted,
+    report, rule_name, stub_planted, write_tree,
 };
 use super::world::E2eWorld;
 
@@ -49,10 +49,7 @@ const REASON: &str = "the planted piece breaks the rule";
 
 /// The code language a piece of `file` is asked in.
 fn piece_language(file: &str) -> &'static str {
-    if Path::new(file)
-        .extension()
-        .is_some_and(|ext| ext == "java")
-    {
+    if Path::new(file).extension().is_some_and(|ext| ext == "java") {
         JAVA
     } else {
         config_language(file)
@@ -87,7 +84,9 @@ fn base_change_last_commit(world: &mut E2eWorld) {
     git(world, &["commit", "-q", "-m", change_message().trim_end()]);
 }
 
-#[given("a stub model server that reports a violation only for each planted method with its own rule")]
+#[given(
+    "a stub model server that reports a violation only for each planted method with its own rule"
+)]
 fn stub_planted_methods(world: &mut E2eWorld) {
     stub_planted(world);
 }
@@ -205,7 +204,11 @@ fn three_warnings(world: &mut E2eWorld, id: String) {
         .into_iter()
         .filter(|(_, _, rule, _)| *rule == id)
         .collect();
-    assert_eq!(expected.len(), 3, "three planted rows of {id} in the manifest");
+    assert_eq!(
+        expected.len(),
+        3,
+        "three planted rows of {id} in the manifest"
+    );
     assert_eq!(found, expected, "the {id} findings:\n{all}");
     let marker = format!(" {id} ");
     let not_warning: Vec<&str> = world

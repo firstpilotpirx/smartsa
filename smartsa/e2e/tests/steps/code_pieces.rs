@@ -37,6 +37,8 @@ pub struct RuleDef {
     votes: u32,
     name_regex: Option<String>,
     skip_regex: Option<String>,
+    /// The size limit, first and last line count, if any.
+    lines: Option<(u32, u32)>,
     /// Whether the settings turn the rule on.
     on: bool,
 }
@@ -51,6 +53,7 @@ impl RuleDef {
             votes: 1,
             name_regex: None,
             skip_regex: None,
+            lines: None,
             on: true,
         }
     }
@@ -63,7 +66,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: {lines}\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\nreport_unchanged_lines: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -71,6 +74,10 @@ impl RuleDef {
             languages = self.languages.join(", "),
             name_regex = quoted(&self.name_regex),
             skip = quoted(&self.skip_regex),
+            lines = self.lines.map_or_else(
+                || "null".to_owned(),
+                |(min, max)| format!("{{min: {min}, max: {max}}}")
+            ),
         )
     }
 }
@@ -756,6 +763,16 @@ fn with_args(world: &mut E2eWorld, with: &str) -> Vec<String> {
             rules.push(RuleDef::new("Z01", "Diff rule", "diff", &["python"]));
             Vec::new()
         }
+        "a class rule and a package rule for Java" => {
+            rules.push(RuleDef::new("Y01", "Class rule", "class", &["java"]));
+            rules.push(package_rule("java"));
+            Vec::new()
+        }
+        other if other.starts_with("a package rule for ") => {
+            let language = language_id(&other["a package rule for ".len()..]);
+            rules.push(package_rule(language));
+            Vec::new()
+        }
         other if other.starts_with("a change rule for ") => {
             let language = language_id(&other["a change rule for ".len()..]);
             rules.push(change_rule(language));
@@ -899,6 +916,26 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                 "the diff pair:\n{stdout}"
             );
         }
+        "no pair with the diff rule" => {
+            assert!(
+                all.iter().all(|p| p.id != "Z01"),
+                "a pair with the diff rule:\n{stdout}"
+            );
+        }
+        "the file path, then one line per rule with the method's line range and name" => {
+            assert_rule_lines(world, &stdout);
+        }
+        other => {
+            if !assert_package_lists(world, &all, other, &stdout) {
+                assert_role(world, other, &stdout);
+            }
+        }
+    }
+}
+
+/// Checks the dry-run lines of the package, moved-class and change-rule steps; false when `what` names none of them.
+fn assert_package_lists(world: &mut E2eWorld, all: &[Pair], what: &str, stdout: &str) -> bool {
+    match what {
         "no pair with the change rule" => {
             assert_eq!(
                 world.output().code,
@@ -911,17 +948,61 @@ fn output_lists(world: &mut E2eWorld, what: String) {
                 "a pair with the change rule:\n{stdout}"
             );
         }
-        "no pair with the diff rule" => {
-            assert!(
-                all.iter().all(|p| p.id != "Z01"),
-                "a pair with the diff rule:\n{stdout}"
+        "one package piece com.acme.billing under the folder's path with the package rule" => {
+            assert_package_pieces(
+                all,
+                &[(&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE)],
+                stdout,
             );
         }
-        "the file path, then one line per rule with the method's line range and name" => {
-            assert_rule_lines(world, &stdout);
+        "the package piece billing of that folder, listing only the file that is left" => {
+            assert_package_pieces(
+                all,
+                &[(&format!("{GO_BILLING_FOLDER}/"), "billing")],
+                stdout,
+            );
+            let prompt = package_prompt(world);
+            assert!(
+                prompt.contains("invoice.go"),
+                "the left file is not listed:\n{prompt}"
+            );
+            assert!(
+                !prompt.contains("payment.go"),
+                "the deleted file is listed:\n{prompt}"
+            );
         }
-        other => assert_role(world, other, &stdout),
+        "the package pieces acme.billing and acme.orders" => {
+            assert_package_pieces(
+                all,
+                &[
+                    (&format!("{PY_BILLING_FOLDER}/"), "acme.billing"),
+                    (&format!("{PY_ORDERS_FOLDER}/"), "acme.orders"),
+                ],
+                stdout,
+            );
+        }
+        "the class piece of its class with the class rule" => {
+            let found = all.iter().any(|p| {
+                p.path == format!("{ORDERS_FOLDER}/Invoice.java")
+                    && p.scope == "class"
+                    && p.name == "Invoice"
+                    && p.id == "Y01"
+            });
+            assert!(found, "no class piece of the moved class:\n{stdout}");
+        }
+        "the package pieces of the old and the new folder with the package rule" => {
+            assert_package_pieces(
+                all,
+                &[
+                    (&format!("{BILLING_FOLDER}/"), BILLING_PACKAGE),
+                    (&format!("{ORDERS_FOLDER}/"), ORDERS_PACKAGE),
+                ],
+                stdout,
+            );
+        }
+        _ => return false,
     }
+    true
 }
 
 fn pair(path: &str, range: &str, scope: &str, name: &str, id: &str) -> Pair {
@@ -1497,5 +1578,309 @@ fn asked_with_empty_message(world: &mut E2eWorld) {
     assert!(
         message.trim().is_empty(),
         "the commit message is not empty: {message:?}"
+    );
+}
+
+// ---------------------------------------------------------------- package pieces
+
+/// The package rule of the scenarios; no built-in rule has this id.
+const PACKAGE_RULE: &str = "N94";
+const PACKAGE_RULE_NAME: &str = "Package rule";
+/// The Java sample: a billing folder, and an orders folder a class moves to.
+const BILLING_FOLDER: &str = "src/main/java/com/acme/billing";
+const BILLING_PACKAGE: &str = "com.acme.billing";
+const ORDERS_FOLDER: &str = "src/main/java/com/acme/orders";
+const ORDERS_PACKAGE: &str = "com.acme.orders";
+const GO_BILLING_FOLDER: &str = "internal/billing";
+const PY_BILLING_FOLDER: &str = "src/acme/billing";
+const PY_ORDERS_FOLDER: &str = "src/acme/orders";
+
+fn package_rule(language: &str) -> RuleDef {
+    RuleDef::new(PACKAGE_RULE, PACKAGE_RULE_NAME, "package", &[language])
+}
+
+/// A Java file of `package` with one class `class` of one method `method`.
+fn java_class(package: &str, class: &str, method: &str) -> String {
+    format!(
+        "package {package};\n\npublic class {class} {{\n    public int {method}() {{\n        int value = 1; // mark-{method}\n        return value;\n    }}\n}}\n"
+    )
+}
+
+/// A Go file of the package billing with one function `name`.
+fn go_billing(name: &str) -> String {
+    format!(
+        "package billing\n\nfunc {name}() int {{\n\tvalue := 1 // mark-{name}\n\treturn value\n}}\n"
+    )
+}
+
+/// Checks the package pairs are exactly the `(folder path, name)` pairs, each
+/// with the package rule.
+fn assert_package_pieces(all: &[Pair], expected: &[(&str, &str)], stdout: &str) {
+    let found: BTreeSet<(String, String, String)> = all
+        .iter()
+        .filter(|p| p.scope == "package")
+        .map(|p| (p.path.clone(), p.name.clone(), p.id.clone()))
+        .collect();
+    let wanted: BTreeSet<(String, String, String)> = expected
+        .iter()
+        .map(|(path, name)| {
+            (
+                (*path).to_owned(),
+                (*name).to_owned(),
+                PACKAGE_RULE.to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(found, wanted, "package pairs:\n{stdout}");
+}
+
+/// Checks the last commit for real against a stub model and returns the
+/// prompt of the package rule: what the model would receive in place of the
+/// dry run's listing.
+fn package_prompt(world: &mut E2eWorld) -> String {
+    rule_prompt(world, PACKAGE_RULE_NAME)
+}
+
+/// Runs the check of the last commit against a stub model and returns the
+/// prompt of the rule named `rule_name`.
+fn rule_prompt(world: &mut E2eWorld, rule_name: &str) -> String {
+    super::rule_check::stub(world);
+    world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
+    world.run(&["--last-commit".to_owned(), "--no-cache".to_owned()]);
+    let all = run_text(world);
+    let rule = format!("RULE: {rule_name}");
+    prompts(world)
+        .into_iter()
+        .find(|prompt| prompt.contains(&rule))
+        .unwrap_or_else(|| panic!("the model was not asked with the rule {rule_name}:\n{all}"))
+}
+
+#[given(
+    "a git repository with two Java files of the package com.acme.billing in one folder, each holding one class"
+)]
+fn two_billing_classes(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Invoice.java"),
+        &java_class(BILLING_PACKAGE, "Invoice", "total"),
+    );
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Payment.java"),
+        &java_class(BILLING_PACKAGE, "Payment", "pay"),
+    );
+    commit(world, "add the billing classes");
+}
+
+#[given("a commit that changes one line inside a method of the first class")]
+fn change_first_class(world: &mut E2eWorld) {
+    change_method(world, &format!("{BILLING_FOLDER}/Invoice.java"), "total");
+    commit(world, "change total");
+}
+
+#[then("the model would receive both file names and both class declaration lines")]
+fn package_text_has_both(world: &mut E2eWorld) {
+    let prompt = package_prompt(world);
+    for part in [
+        "Invoice.java",
+        "Payment.java",
+        "public class Invoice {",
+        "public class Payment {",
+    ] {
+        assert!(
+            prompt.contains(part),
+            "the package prompt has no {part:?}:\n{prompt}"
+        );
+    }
+}
+
+#[given("a git repository with two Go files of the package billing in one folder")]
+fn two_go_billing_files(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(
+        &format!("{GO_BILLING_FOLDER}/invoice.go"),
+        &go_billing("total"),
+    );
+    world.write_file(
+        &format!("{GO_BILLING_FOLDER}/payment.go"),
+        &go_billing("pay"),
+    );
+    commit(world, "add the billing files");
+}
+
+#[given("a commit that deletes one of them")]
+fn delete_one(world: &mut E2eWorld) {
+    fs::remove_file(world.path().join(format!("{GO_BILLING_FOLDER}/payment.go")))
+        .expect("delete the Go file");
+    commit(world, "delete payment.go");
+}
+
+#[given(
+    "a git repository whose last commit only moves a Python file from the folder src/acme/billing to the folder src/acme/orders, with no change to its content"
+)]
+fn python_rename(world: &mut E2eWorld) {
+    init_repo(world);
+    write_source(
+        world,
+        &format!("{PY_BILLING_FOLDER}/invoice.py"),
+        &["total"],
+    );
+    write_source(world, &format!("{PY_BILLING_FOLDER}/order.py"), &["place"]);
+    commit(world, "add the billing files");
+    fs::create_dir_all(world.path().join(PY_ORDERS_FOLDER)).expect("make the orders folder");
+    git(
+        world,
+        &[
+            "mv",
+            &format!("{PY_BILLING_FOLDER}/order.py"),
+            &format!("{PY_ORDERS_FOLDER}/order.py"),
+        ],
+    );
+    commit(world, "move order.py");
+}
+
+#[given(
+    "a git repository whose last commit moves a Java file to another folder and changes only its package declaration"
+)]
+fn java_move(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Invoice.java"),
+        &java_class(BILLING_PACKAGE, "Invoice", "total"),
+    );
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Payment.java"),
+        &java_class(BILLING_PACKAGE, "Payment", "pay"),
+    );
+    commit(world, "add the billing classes");
+    fs::remove_file(world.path().join(format!("{BILLING_FOLDER}/Invoice.java")))
+        .expect("move the Java file away");
+    world.write_file(
+        &format!("{ORDERS_FOLDER}/Invoice.java"),
+        &java_class(ORDERS_PACKAGE, "Invoice", "total"),
+    );
+    commit(world, "move Invoice to orders");
+}
+
+// ------------------------------------------------- excluded file, short form
+
+#[given("a git repository whose settings exclude the files named Generated.java")]
+fn excludes_generated_java(world: &mut E2eWorld) {
+    init_repo(world);
+    world
+        .code
+        .exclude_paths
+        .push("**/Generated.java".to_owned());
+}
+
+#[given(
+    "a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java"
+)]
+fn invoice_and_generated(world: &mut E2eWorld) {
+    let invoice = format!("{BILLING_FOLDER}/Invoice.java");
+    world.write_file(&invoice, &java_class(BILLING_PACKAGE, "Invoice", "total"));
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Generated.java"),
+        &java_class(BILLING_PACKAGE, "Generated", "make"),
+    );
+    commit(world, "add the billing classes");
+    change_method(world, &invoice, "total");
+    commit(world, "change total");
+}
+
+#[then("the package piece lists Invoice.java and not Generated.java")]
+fn package_lists_invoice_only(world: &mut E2eWorld) {
+    let prompt = package_prompt(world);
+    assert!(
+        prompt.contains("Invoice.java"),
+        "Invoice.java is not listed:\n{prompt}"
+    );
+    assert!(
+        !prompt.contains("Generated"),
+        "the excluded file is listed:\n{prompt}"
+    );
+}
+
+const LEDGER_FILE: &str = "src/main/java/com/acme/billing/Ledger.java";
+const LARGE_CLASS_RULE: &str = "W01";
+const LARGE_CLASS_RULE_NAME: &str = "Large class rule";
+
+/// A Java class `Ledger` of about 300 lines: 12 methods of 22 body lines each.
+fn large_ledger() -> String {
+    let mut lines = vec![
+        "package com.acme.billing;".to_owned(),
+        String::new(),
+        "public class Ledger {".to_owned(),
+    ];
+    for member in 1..=12 {
+        lines.push(String::new());
+        lines.push(format!("    public int step{member}() {{"));
+        lines.push(format!(
+            "        int value = {member}; // mark-step{member}"
+        ));
+        lines.extend((1..=21).map(|body| format!("        value += {body};")));
+        lines.push("        return value;".to_owned());
+        lines.push("    }".to_owned());
+    }
+    lines.push("}".to_owned());
+    format!("{}\n", lines.join("\n"))
+}
+
+#[given(
+    "a git repository whose last commit changes a method of a Java class of 300 lines with 12 members"
+)]
+fn large_class_change(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(LEDGER_FILE, &large_ledger());
+    commit(world, "add the ledger");
+    change_method(world, LEDGER_FILE, "step5");
+    commit(world, "change step5");
+}
+
+#[given("a class rule for Java with a size limit of 1 to 200 lines")]
+fn class_rule_up_to_200(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new(LARGE_CLASS_RULE, LARGE_CLASS_RULE_NAME, "class", &["java"]);
+    rule.lines = Some((1, 200));
+    world.code.rules.push(rule);
+}
+
+#[then("the output pairs the class with the rule, marked as a short form")]
+fn class_paired_short(world: &mut E2eWorld) {
+    let stdout = world.output().stdout.clone();
+    let lines = read(world, LEDGER_FILE).lines().count();
+    assert!(lines >= 250, "the class has only {lines} lines");
+    let marked = stdout.lines().any(|line| {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        parts.get(1..4) == Some(&["class", "Ledger", LARGE_CLASS_RULE][..])
+            && line.trim_end().ends_with("(short form)")
+    });
+    assert!(
+        marked,
+        "no short-form pair of Ledger: {:?}",
+        run_text(world)
+    );
+}
+
+#[then(
+    "the model would receive the class declaration line and the first line of each member, each with its file line number"
+)]
+fn short_form_prompt(world: &mut E2eWorld) {
+    let text = read(world, LEDGER_FILE);
+    let prompt = rule_prompt(world, LARGE_CLASS_RULE_NAME);
+    let short: Vec<(usize, &str)> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| line.starts_with("public class") || line.starts_with("    public int"))
+        .map(|(index, line)| (index + 1, line))
+        .collect();
+    assert_eq!(short.len(), 13, "the sample's short form");
+    for (number, line) in short {
+        assert!(
+            prompt.contains(&format!("{number} | {line}")),
+            "no line {number} {line:?}:\n{prompt}"
+        );
+    }
+    assert!(
+        !prompt.contains("value += 1;"),
+        "a member body is in the prompt:\n{prompt}"
     );
 }

@@ -252,6 +252,46 @@ fn rule_file_without_needs_message(world: &mut SettingsWorld, id: String) {
     world.add_rule_file("rules/P01.yaml", &rule_with_line("needs_message: ", None));
 }
 
+#[given(
+    expr = "a rule file of the rule {word} written for an earlier version, with no report-unchanged-lines field"
+)]
+fn rule_file_without_report_unchanged_lines(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file(
+        "rules/P01.yaml",
+        &rule_with_line("report_unchanged_lines: ", None),
+    );
+}
+
+#[given(
+    expr = "a rule file of the rule {word} with the package scope and a rule file of the rule {word} with the class change scope"
+)]
+fn rule_files_with_new_scopes(world: &mut SettingsWorld, first: String, second: String) {
+    let scoped = |id: &str, scope: &str| {
+        rule_text(id).replacen("scope: method\n", &format!("scope: {scope}\n"), 1)
+    };
+    world.add_rule_file(
+        &format!("{RULE_FOLDER}/{first}.yaml"),
+        &scoped(&first, "package"),
+    );
+    world.add_rule_file(
+        &format!("{RULE_FOLDER}/{second}.yaml"),
+        &scoped(&second, "class_change"),
+    );
+    world.expected = vec![first, second];
+}
+
+#[given("a settings file that names both as rule paths and turns them on")]
+fn file_names_both_rule_files(world: &mut SettingsWorld) {
+    let paths: Vec<String> = world.rule_files.keys().cloned().collect();
+    let ids = world.expected.clone();
+    world.valid_file();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    name_rule_paths(world, &paths);
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    turn_on(world, &ids);
+}
+
 #[given(expr = "a rule file named for the rule {word} that holds the id {word}")]
 fn rule_file_with_other_id(world: &mut SettingsWorld, name: String, id: String) {
     world.add_rule_file(&format!("rules/{name}.yaml"), &rule_text(&id));
@@ -773,6 +813,14 @@ fn change_template_from(world: &mut SettingsWorld, layer: String) {
 fn names_missing_needs_message(world: &mut SettingsWorld) {
     let text = world.error().text().to_owned();
     assert!(text.contains("needs_message"), "{text:?}");
+    assert!(text.contains("missing"), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
+}
+
+#[then("the error output names the report-unchanged-lines field as missing and the rule file")]
+fn names_missing_report_unchanged_lines(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains("report_unchanged_lines"), "{text:?}");
     assert!(text.contains("missing"), "{text:?}");
     assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
 }

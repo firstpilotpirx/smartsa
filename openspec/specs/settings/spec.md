@@ -158,7 +158,7 @@ The available rules SHALL be the built-in rules of the binary and the rules of e
 - **AND** the error output names the missing path and its layer
 
 ### Requirement: Rule file format
-A rule file SHALL hold one rule: its id and every rule field (name, severity, scope, lines, votes, quote required, callee signatures, needs message, pair, prompt, language sets), an unused one null. The pair SHALL be null or `tested_code`, which needs the method scope. Each language set SHALL hold pair paths: null, or patterns only in a two-file rule. A missing or unknown field, a bad value or a language in two sets SHALL fail the run with an error naming the rule file and the field.
+A rule file SHALL hold one rule: its id, name, severity, scope, lines, votes, quote required, report unchanged lines, callee signatures, needs message, pair, prompt and language sets, null if unused. Scope: method, change, class, class_change, file, package or diff; report unchanged lines: a bool; pair: null or tested_code (method scope); pair paths: null, or patterns in a two-file rule. A missing or unknown field, bad value or language in two sets SHALL fail the run, naming the file and field.
 
 #### Scenario: A missing rule field fails
 - **GIVEN** a rule file of the rule P01 with no severity
@@ -201,6 +201,19 @@ A rule file SHALL hold one rule: its id and every rule field (name, severity, sc
 - **WHEN** the user starts a run
 - **THEN** the run fails with exit code 2
 - **AND** the error output names the needs-message field as missing and the rule file
+
+#### Scenario: A rule file with no report-unchanged-lines field fails
+- **GIVEN** a rule file of the rule P01 written for an earlier version, with no report-unchanged-lines field
+- **AND** a settings file that names it as a rule path
+- **WHEN** the user starts a run
+- **THEN** the run fails with exit code 2
+- **AND** the error output names the report-unchanged-lines field as missing and the rule file
+
+#### Scenario: The new scopes are accepted
+- **GIVEN** a rule file of the rule P01 with the package scope and a rule file of the rule P02 with the class change scope
+- **AND** a settings file that names both as rule paths and turns them on
+- **WHEN** the user prints the merged settings
+- **THEN** the run exits with code 0
 
 ### Requirement: Rule id form
 A rule id SHALL be one or more capital letters followed by two or more digits, and SHALL equal the rule file's name without its extension. An id that breaks the form or differs from the file name SHALL fail the run with an error that names the file and the id.

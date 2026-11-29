@@ -20,6 +20,7 @@ fn piece(language: &str) -> Piece {
         facts: PieceFacts::default(),
         before: None,
         message: None,
+        short: None,
     }
 }
 
@@ -57,6 +58,7 @@ fn pair() -> Pair {
         rule_name: String::new(),
         votes: 1,
         pairing: None,
+        short: false,
     }
 }
 

@@ -27,7 +27,8 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
             before: None,
             before_first_line: 0,
             message: None,
-            is_change: false,
+            line_numbers: None,
+            before_line_numbers: None,
         },
         rule: RuleInput {
             id: "N01".to_owned(),
@@ -35,6 +36,7 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
             severity: Severity::Error,
             votes: 1,
             quote_required,
+            report_unchanged_lines: false,
             question: "Does the method change state?".to_owned(),
             violation_if: vec![],
             not_violation: vec![],
@@ -79,7 +81,8 @@ fn two_file_pair(quote_required: bool) -> CheckPair {
         before: None,
         before_first_line: 0,
         message: None,
-        is_change: false,
+        line_numbers: None,
+        before_line_numbers: None,
     };
     checked.pair = Some(PieceInput {
         path: "billing/invoice.go".to_owned(),
@@ -97,7 +100,8 @@ fn two_file_pair(quote_required: bool) -> CheckPair {
         before: None,
         before_first_line: 0,
         message: None,
-        is_change: false,
+        line_numbers: None,
+        before_line_numbers: None,
     });
     checked
 }
@@ -369,4 +373,69 @@ fn a_kept_finding_carries_the_pieces_place() {
         finding.map(|f| f.place),
         Some("com.acme.Login.isValid".to_owned())
     );
+}
+
+/// The short form of the Java class Order: its lines 12, 40 and 95.
+fn short_form_pair(quote_required: bool) -> CheckPair {
+    let mut checked = pair(quote_required, vec![40]);
+    checked.piece = PieceInput {
+        path: "src/Order.java".to_owned(),
+        scope: "class".to_owned(),
+        text: "public class Order {\n    private int total;\n    public int sum() {".to_owned(),
+        first_line: 12,
+        last_line: 95,
+        changed_lines: vec![40],
+        line_numbers: Some(vec![12, 40, 95]),
+        ..checked.piece
+    };
+    checked
+}
+
+#[test]
+fn a_quote_in_a_short_form_takes_its_file_line() {
+    let answer = violation(Some(40), Some("private int total;"));
+
+    let finding = verify(&answer, &short_form_pair(true), true);
+
+    assert_eq!(finding.map(|f| (f.line, f.column)), Some((40, 5)));
+}
+
+#[test]
+fn a_line_missing_from_a_short_form_is_its_first_line() {
+    let answer = violation(Some(41), None);
+
+    let finding = verify(&answer, &short_form_pair(false), false);
+
+    assert_eq!(finding.map(|f| f.line), Some(12));
+}
+
+#[test]
+fn a_short_form_line_is_its_file_line_without_a_quote() {
+    let answer = violation(Some(95), None);
+
+    let finding = verify(&answer, &short_form_pair(false), false);
+
+    assert_eq!(finding.map(|f| f.line), Some(95));
+}
+
+#[test]
+fn a_rule_that_reports_unchanged_lines_keeps_the_name_line() {
+    let mut checked = pair(true, vec![42]);
+    checked.rule.report_unchanged_lines = true;
+    let answer = violation(Some(40), Some("boolean isValid() {"));
+
+    let finding = verify(&answer, &checked, true);
+
+    assert_eq!(finding.map(|f| f.line), Some(40));
+}
+
+#[test]
+fn a_quote_from_the_old_class_code_is_dropped() {
+    let mut checked = pair(true, vec![41]);
+    checked.piece.scope = "class_change".to_owned();
+    checked.piece.before = Some("class Login {\n    removed();\n}".to_owned());
+    checked.piece.before_first_line = 40;
+    let answer = violation(Some(41), Some("removed();"));
+
+    assert_eq!(verify(&answer, &checked, true), None);
 }

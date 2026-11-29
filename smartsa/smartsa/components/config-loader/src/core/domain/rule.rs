@@ -11,6 +11,10 @@ use super::severity::Severity;
 
 /// One rule: one yes/no question to the model about a piece of code.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one independent rule file field"
+)]
 pub struct Rule {
     pub id: String,
     pub name: String,
@@ -22,6 +26,8 @@ pub struct Rule {
     pub callee_signatures: bool,
     /// The rule is paired only with a piece that has a commit message.
     pub needs_message: bool,
+    /// A finding on an unchanged line is kept when only changed lines are reported.
+    pub report_unchanged_lines: bool,
     /// The second piece of a two-file rule; `None` is a one-piece rule.
     pub pair: Option<PairKind>,
     pub prompt: RulePrompt,

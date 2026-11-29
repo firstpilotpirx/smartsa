@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use super::ReadChanges;
+use super::{ChangedFiles, ReadChanges};
 use crate::core::application::diff_source::MockDiffSource;
 use crate::core::application::text_source::MockTextSource;
 use crate::core::domain::changed_file::ChangedFile;
@@ -72,13 +72,22 @@ fn texts(files: &[(&str, &[u8])]) -> MockTextSource {
     source
 }
 
+fn rename(from: &str, to: &str, line: Option<u32>) -> String {
+    let hunk = line.map_or_else(String::new, |line| {
+        format!("--- a/{from}\n+++ b/{to}\n@@ -{line} +{line} @@\n-old\n+new\n")
+    });
+    format!(
+        "diff --git a/{from} b/{to}\nsimilarity index 90%\nrename from {from}\nrename to {to}\n{hunk}"
+    )
+}
+
 fn read(
     git: MockDiffSource,
     patch: MockDiffSource,
     text: MockTextSource,
     mode: &DiffMode,
     exclude: &[&str],
-) -> Result<Vec<ChangedFile>, DiffFailure> {
+) -> Result<ChangedFiles, DiffFailure> {
     let exclude: Vec<String> = exclude.iter().map(|g| (*g).to_owned()).collect();
     ReadChanges::new(Box::new(git), Box::new(patch), Box::new(text)).read(
         Path::new("/repo"),
@@ -89,7 +98,9 @@ fn read(
 
 /// Reads the changes the git source answers, with no ready diff and no exclusion.
 fn read_git(content: DiffContent, text: MockTextSource, mode: &DiffMode) -> Vec<ChangedFile> {
-    read(git_source(content), unused_source(), text, mode, &[]).expect("the changes are read")
+    read(git_source(content), unused_source(), text, mode, &[])
+        .expect("the changes are read")
+        .files
 }
 
 fn paths_of(files: &[ChangedFile]) -> Vec<&str> {
@@ -104,6 +115,7 @@ fn changed(path: &str, text: &str, lines: &[u32]) -> ChangedFile {
         whole_file: false,
         before_text: None,
         message: None,
+        old_path: None,
     }
 }
 
@@ -148,8 +160,76 @@ fn excluded_deleted_and_binary_files_are_dropped() {
         &DiffMode::LastCommit,
         &["**/generated/**"],
     )
-    .expect("the changes are read");
+    .expect("the changes are read")
+    .files;
     assert_eq!(files, [changed("main.go", "m\n", &[1])]);
+}
+
+#[test]
+fn a_deleted_file_is_in_the_deleted_paths_and_not_in_the_files() {
+    let patch = format!("{}{}", deletion("src/Gone.java"), change("main.go", 1));
+    let changes = read(
+        git_source(patch_only(patch)),
+        unused_source(),
+        texts(&[("main.go", b"m\n")]),
+        &DiffMode::LastCommit,
+        &[],
+    )
+    .expect("the changes are read");
+    assert_eq!(paths_of(&changes.files), ["main.go"]);
+    assert_eq!(changes.deleted, ["src/Gone.java"]);
+}
+
+#[test]
+fn an_excluded_deleted_file_is_in_neither_list() {
+    let changes = read(
+        git_source(patch_only(deletion("gen/generated/Gone.java"))),
+        unused_source(),
+        texts(&[]),
+        &DiffMode::LastCommit,
+        &["**/generated/**"],
+    )
+    .expect("the changes are read");
+    assert!(changes.files.is_empty(), "{changes:?}");
+    assert!(changes.deleted.is_empty(), "{changes:?}");
+}
+
+#[test]
+fn a_renamed_file_keeps_its_old_path() {
+    let files = read_git(
+        patch_only(rename("old/a.py", "new/a.py", Some(1))),
+        texts(&[("new/a.py", b"new\n")]),
+        &DiffMode::LastCommit,
+    );
+    assert_eq!(paths_of(&files), ["new/a.py"]);
+    assert_eq!(files[0].old_path.as_deref(), Some("old/a.py"));
+    assert_eq!(files[0].changed_lines, [1]);
+}
+
+#[test]
+fn a_changed_file_that_is_not_renamed_has_no_old_path() {
+    let files = read_git(
+        patch_only(change("a.go", 1)),
+        texts(&[("a.go", b"new\n")]),
+        &DiffMode::LastCommit,
+    );
+    assert_eq!(files[0].old_path, None);
+}
+
+#[test]
+fn a_pure_rename_reaches_the_run_with_its_old_path_and_no_changed_line() {
+    let files = read_git(
+        patch_only(rename(
+            "src/acme/billing/a.py",
+            "src/acme/orders/a.py",
+            None,
+        )),
+        texts(&[("src/acme/orders/a.py", b"x = 1\n")]),
+        &DiffMode::LastCommit,
+    );
+    assert_eq!(paths_of(&files), ["src/acme/orders/a.py"]);
+    assert_eq!(files[0].old_path.as_deref(), Some("src/acme/billing/a.py"));
+    assert!(files[0].changed_lines.is_empty(), "{files:?}");
 }
 
 #[test]
@@ -168,6 +248,7 @@ fn every_line_of_a_tracked_file_counts_as_changed() {
             whole_file: true,
             before_text: None,
             message: None,
+            old_path: None,
         }]
     );
 }
@@ -255,7 +336,8 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
         &mode,
         &[],
     )
-    .expect("the changes are read");
+    .expect("the changes are read")
+    .files;
     let expected = ChangedFile {
         before_text: Some("old\n".into()),
         ..changed("a.go", "new\n", &[1])

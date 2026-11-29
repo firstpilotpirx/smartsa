@@ -74,11 +74,17 @@ pub(super) const RULES: [(&str, &str); 35] = [
     ("U03", "Money in a floating-point type or without currency"),
     ("S01", "Sensitive data in a log"),
     ("S03", "Missing resource ownership check"),
-    ("S10", "Sign-in answers differ for unknown user and wrong password"),
+    (
+        "S10",
+        "Sign-in answers differ for unknown user and wrong password",
+    ),
     ("P08", "Event sent or done flag set before the work ends"),
     ("P03", "Repository or HTTP call inside a loop"),
     ("J12", "Repository method name contradicts its query"),
-    ("J13", "Mapping or transaction annotation contradicts the method"),
+    (
+        "J13",
+        "Mapping or transaction annotation contradicts the method",
+    ),
     ("J16", "Value default hides a required setting"),
     ("T01", "Test name says another behavior than it checks"),
     ("DD04", "Entity state changed by public setters"),
@@ -455,7 +461,10 @@ fn unknown_rule_named(world: &mut E2eWorld, id: String) {
         assert!(listed.contains(&rule), "{rule} is not listed: {listed:?}");
     }
     for removed in REMOVED {
-        assert!(!listed.contains(&removed), "{removed} is listed: {listed:?}");
+        assert!(
+            !listed.contains(&removed),
+            "{removed} is listed: {listed:?}"
+        );
     }
 }
 

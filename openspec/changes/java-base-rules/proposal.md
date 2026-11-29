@@ -51,4 +51,4 @@ Interface: none.
 ## Release
 
 SemVer: MINOR — new built-in rules and a changed start rule set.
-Target version: 0.16.0.
+Target version: 0.17.0.

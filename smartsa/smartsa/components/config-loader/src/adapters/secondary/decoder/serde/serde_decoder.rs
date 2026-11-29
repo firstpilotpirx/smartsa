@@ -227,6 +227,7 @@ fn to_rule(dto: RuleDto, key: &KeyPath) -> Result<Rule, DecodeError> {
         quote_required: dto.quote_required,
         callee_signatures: dto.callee_signatures,
         needs_message: dto.needs_message,
+        report_unchanged_lines: dto.report_unchanged_lines,
         pair: dto
             .pair
             .map(|text| pick(&text, &key.key("pair"), PairKind::parse, PairKind::allowed))

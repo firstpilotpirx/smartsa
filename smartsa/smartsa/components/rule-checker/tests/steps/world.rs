@@ -35,7 +35,8 @@ pub fn java_method(path: &str) -> PieceInput {
         before: None,
         before_first_line: 0,
         message: None,
-        is_change: false,
+        line_numbers: None,
+        before_line_numbers: None,
     }
 }
 
@@ -47,6 +48,7 @@ pub fn query_rule() -> RuleInput {
         severity: Severity::Error,
         votes: 1,
         quote_required: true,
+        report_unchanged_lines: false,
         question: "Does the method change state?".to_owned(),
         violation_if: vec!["it assigns a field".to_owned()],
         not_violation: vec!["it only reads".to_owned()],

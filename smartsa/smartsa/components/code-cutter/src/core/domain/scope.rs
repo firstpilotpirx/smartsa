@@ -6,7 +6,11 @@ pub enum Scope {
     /// A changed method with its code before the change.
     Change,
     Class,
+    /// A changed class with its code before the change.
+    ClassChange,
     File,
+    /// The declarations of the code files of one folder and language.
+    Package,
 }
 
 impl Scope {
@@ -18,7 +22,9 @@ impl Scope {
             Self::Method => "method",
             Self::Change => "change",
             Self::Class => "class",
+            Self::ClassChange => "class_change",
             Self::File => "file",
+            Self::Package => "package",
         }
     }
 }

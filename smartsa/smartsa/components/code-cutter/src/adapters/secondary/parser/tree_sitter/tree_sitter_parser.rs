@@ -92,7 +92,90 @@ fn unit_of(grammar: &Grammar, node: Node<'_>, source: &[u8]) -> Option<CodeUnit>
         end_byte: node.end_byte(),
         signature,
         receiver,
+        header_line: if kind == UnitKind::Class {
+            line(name_node(node).unwrap_or(node).start_position().row)
+        } else {
+            0
+        },
+        member_lines: if kind == UnitKind::Class {
+            member_lines(grammar, node)
+        } else {
+            Vec::new()
+        },
     })
+}
+
+/// The node of a class's name: its `name` field, an impl block's `type`, a
+/// Go type declaration's first spec name.
+fn name_node(node: Node<'_>) -> Option<Node<'_>> {
+    if let Some(name) = node
+        .child_by_field_name("name")
+        .or_else(|| node.child_by_field_name("type"))
+    {
+        return Some(name);
+    }
+    let mut cursor = node.walk();
+    let spec = node
+        .named_children(&mut cursor)
+        .find(|child| matches!(child.kind(), "type_spec" | "type_alias"));
+    spec.and_then(|spec| spec.child_by_field_name("name"))
+}
+
+/// The first line of each direct member of a class node: comments,
+/// annotations, attributes, decorators and docstrings are no members, and a
+/// member's own annotations are skipped.
+fn member_lines(grammar: &Grammar, node: Node<'_>) -> Vec<u32> {
+    let Some(body) = (grammar.members)(node) else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
+    collect_members(grammar, body, &mut lines);
+    lines.sort_unstable();
+    lines.dedup();
+    lines
+}
+
+/// Groups of members that stand inside a body, such as a Java enum's
+/// declarations after its constants.
+const MEMBER_GROUPS: [&str; 1] = ["enum_body_declarations"];
+
+fn collect_members(grammar: &Grammar, body: Node<'_>, lines: &mut Vec<u32>) {
+    let mut cursor = body.walk();
+    for child in body.named_children(&mut cursor) {
+        if MEMBER_GROUPS.contains(&child.kind()) {
+            collect_members(grammar, child, lines);
+            continue;
+        }
+        if grammar.prefix_kinds.contains(&child.kind())
+            || grammar.skipped_kinds.contains(&child.kind())
+            || is_docstring(child)
+        {
+            continue;
+        }
+        if let Some(row) = first_row(child, grammar.skipped_kinds) {
+            lines.push(line(row));
+        }
+    }
+}
+
+/// A statement that holds only a string: a Python docstring.
+fn is_docstring(node: Node<'_>) -> bool {
+    if node.kind() != "expression_statement" || node.named_child_count() != 1 {
+        return false;
+    }
+    node.named_child(0)
+        .is_some_and(|child| child.kind() == "string")
+}
+
+/// The row of the first token of `node` outside the nodes of `skipped` kinds.
+fn first_row(node: Node<'_>, skipped: &[&str]) -> Option<usize> {
+    if node.child_count() == 0 {
+        return Some(node.start_position().row);
+    }
+    let mut cursor = node.walk();
+    node.children(&mut cursor)
+        .filter(|child| !skipped.contains(&child.kind()))
+        .find_map(|child| first_row(child, skipped))
 }
 
 fn parse(grammar: &Grammar, text: &str) -> Option<Tree> {
@@ -109,6 +192,17 @@ impl UnitParser for TreeSitterParser {
         parse(&grammar, text).map_or_else(String::new, |tree| {
             (grammar.package)(tree.root_node(), text.as_bytes())
         })
+    }
+
+    fn package_line(&self, language: Language, text: &str) -> Option<u32> {
+        let grammar = grammar(language)?;
+        let kind = grammar.package_kind?;
+        let tree = parse(&grammar, text)?;
+        let root = tree.root_node();
+        let mut cursor = root.walk();
+        root.named_children(&mut cursor)
+            .find(|child| child.kind() == kind)
+            .map(|child| line(child.start_position().row))
     }
 
     fn units(&self, language: Language, text: &str) -> Vec<CodeUnit> {

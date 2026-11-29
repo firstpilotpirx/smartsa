@@ -36,6 +36,7 @@ pub fn rule(id: &str) -> Rule {
         quote_required: true,
         callee_signatures: false,
         needs_message: false,
+        report_unchanged_lines: false,
         pair: None,
         prompt: RulePrompt {
             question: "Does the code do the thing?".into(),

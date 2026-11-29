@@ -10,6 +10,7 @@ votes: 1
 quote_required: true
 callee_signatures: false
 needs_message: true
+report_unchanged_lines: false
 pair: null
 prompt:
   question: >

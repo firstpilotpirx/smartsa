@@ -13,6 +13,7 @@ fn pair(range: &str, scope: Scope, name: &str, rule_id: &str, rule_name: &str) -
         rule_id: rule_id.to_owned(),
         rule_name: rule_name.to_owned(),
         pairing: None,
+        short: false,
     }
 }
 
@@ -225,4 +226,82 @@ fn a_count_of_one_is_singular() {
         },
     };
     assert!(dry_run_text(&listing, false).ends_with("1 pair · 1 model call · 1 piece · 1 file\n"));
+}
+
+fn short_form_listing() -> DryRunListing {
+    DryRunListing {
+        mode: "the last commit".to_owned(),
+        files: vec![
+            ListedFile {
+                path: "src/main/java/com/acme/billing/".to_owned(),
+                pairs: vec![pair(
+                    "1-6",
+                    Scope::Package,
+                    "com.acme.billing",
+                    "N04",
+                    "Package name says what it holds",
+                )],
+            },
+            ListedFile {
+                path: "src/main/java/com/acme/billing/Ledger.java".to_owned(),
+                pairs: vec![ListedPair {
+                    short: true,
+                    ..pair(
+                        "1-300",
+                        Scope::Class,
+                        "Ledger",
+                        "N03",
+                        "Class name says what it does",
+                    )
+                }],
+            },
+        ],
+        counts: ListingCounts {
+            pairs: 2,
+            model_calls: 2,
+            pieces: 6,
+            files: 1,
+        },
+    }
+}
+
+#[test]
+fn a_short_form_pair_ends_with_the_short_form_mark() {
+    let text = dry_run_text(&short_form_listing(), false);
+    let line = text
+        .lines()
+        .find(|line| line.contains("N03"))
+        .unwrap_or_else(|| panic!("no Ledger line in:\n{text}"));
+    assert!(
+        line.ends_with("Class name says what it does  (short form)"),
+        "{line:?}"
+    );
+    let package = text
+        .lines()
+        .find(|line| line.contains("N04"))
+        .unwrap_or_else(|| panic!("no package line in:\n{text}"));
+    assert!(!package.contains("(short form)"), "{package:?}");
+}
+
+#[test]
+fn the_short_form_mark_is_dim_with_colour() {
+    let text = dry_run_text(&short_form_listing(), true);
+    let part = "\u{1b}[2m  (short form)\u{1b}[0m";
+    assert!(text.contains(part), "no {part:?} in {text:?}");
+}
+
+#[test]
+fn a_package_piece_is_listed_under_its_folder_path() {
+    let text = dry_run_text(&short_form_listing(), false);
+    let lines: Vec<&str> = text.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == "src/main/java/com/acme/billing/")
+        .unwrap_or_else(|| panic!("no folder line in:\n{text}"));
+    let words: Vec<&str> = lines[at + 1].split_whitespace().collect();
+    assert_eq!(
+        words.get(..4),
+        Some(&["1-6", "package", "com.acme.billing", "N04"][..]),
+        "{text}"
+    );
 }

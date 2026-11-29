@@ -1,6 +1,30 @@
 @code_pieces @slice
 Feature: Code pieces on the command line
 
+  Rule: Package pieces
+
+    Scenario: An excluded file is left out of the package piece
+      Given a git repository whose settings exclude the files named Generated.java
+      And a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java
+      When the user asks for a dry run of the last commit with a package rule for Java
+      Then the package piece lists Invoice.java and not Generated.java
+
+  Rule: Class change pieces
+
+    Scenario: A changed class is a class change piece
+      Given a git repository whose last commit changes one line inside a method of a Java class
+      When the user asks for a dry run of the last commit with a class change rule and a change rule for Java
+      Then the output lists a class change piece of the class with the class change rule
+      And the output lists a change piece of the method only with the change rule
+
+  Rule: The short form of a large class
+
+    Scenario: A large class is checked in its short form
+      Given a git repository whose last commit changes a method of a Java class of 300 lines with 12 members
+      And a class rule for Java with a size limit of 1 to 200 lines
+      When the user asks for a dry run of the last commit
+      Then the output pairs the class with the rule, marked as a short form
+
   Rule: Dry run output
 
     Scenario: The pairs and the call count are listed
@@ -8,7 +32,7 @@ Feature: Code pieces on the command line
       And two method rules for Go that fit it, the second with 3 votes
       When the user asks for a dry run of the last commit
       Then the output lists the file path, then one line per rule with the method's line range and name
-      And the summary line reads 2 pairs, 4 model calls, 4 pieces and 1 file
+      And the summary line reads 2 pairs, 4 model calls, 5 pieces and 1 file
       And the run exits with code 0
 
     Scenario: Nothing changed

@@ -19,10 +19,10 @@ Needs: none
 
 ## 3. The base rules test and the naming rules
 
-Files: `smartsa/e2e/tests/features/base_rules.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/base-rules/java/`, `smartsa/smartsa/components/config-loader/rules/`
+Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/base-rules/java/`, `smartsa/smartsa/components/config-loader/rules/`
 Needs: 1, 2
 
-- [x] 3.1 Red: add `base_rules.feature` (`@start_rules @e2e`) with "The Java base samples are reported" and "The Java base samples reach the model with their rules", its steps reusing the `expected.tsv` format, and the sample project with 3 planted violations and 3 near misses, each with its `source:` comment, for N01, N03, N04, N06, N12, N14, N13, N09, N19; add "A warning base rule does not fail the run" with N04; run only these scenarios and see them fail
+- [x] 3.1 Red: add to `start_rules.feature` "The Java base samples are reported" and "The Java base samples reach the model with their rules", its steps reusing the `expected.tsv` format, and the sample project with 3 planted violations and 3 near misses, each with its `source:` comment, for N01, N03, N04, N06, N12, N14, N13, N09, N19; add "A warning base rule does not fail the run" with N04; run only these scenarios and see them fail
 - [x] 3.2 Green: write the Java sets of `N01.yaml` (narrowed) and new `N03`, `N04`, `N06`, `N12`, `N14`, `N13`, `N09`, `N19` with the question, lists, detectors, examples and severity of design § Java rules (N04 and N13 warnings); add them to the built-in list and the example settings
 - [x] 3.3 Commit the group
 
@@ -55,7 +55,7 @@ Needs: 5
 
 ## 7. Change rules X01, X05, X08
 
-Files: `smartsa/e2e/tests/features/base_rules.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/base-rules/java-change/`, `smartsa/smartsa/components/config-loader/rules/`
+Files: `smartsa/e2e/tests/features/start_rules.feature`, `smartsa/e2e/tests/steps/`, `smartsa/e2e/tests/fixtures/base-rules/java-change/`, `smartsa/smartsa/components/config-loader/rules/`
 Needs: 6
 
 - [x] 7.1 Red: add "The Java base change samples are reported" and "The Java base change samples reach the model with their rules", with the change sample project: a base commit and a last commit that changes three planted and three near-miss methods for each of X01, X05 and X08; run only these scenarios and see them fail
@@ -77,5 +77,5 @@ Needs: 7
 Files: `smartsa/smartsa/Cargo.toml`
 Needs: 1, 2, 3, 4, 5, 6, 7, 8
 
-- [x] 9.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.16.0
+- [x] 9.1 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.17.0
 - [x] 9.2 Commit the group

@@ -76,6 +76,7 @@ impl SelectWorld {
             first_line,
             last_line: first_line + lines - 1,
             has_message: false,
+            short_lines: None,
         });
     }
 
@@ -100,6 +101,7 @@ impl SelectWorld {
             first_line: 1,
             last_line: lines,
             has_message: false,
+            short_lines: None,
         });
     }
 

@@ -4,6 +4,7 @@ use std::time::SystemTime;
 
 use super::check_items::{check_items, skip_notes};
 use super::check_run::CheckRun;
+use super::package_pieces::{PackageSources, package_pieces};
 use super::pair_checking::{CheckInput, CheckOutput};
 use super::pair_up::{PairSources, pair_up};
 use super::reporting::ReportInput;
@@ -35,7 +36,8 @@ pub struct RunCheck {
 }
 
 /// The code a run looks at: the mode, the changed files, the pieces cut from
-/// them, the rules and the pairs of a piece and a rule.
+/// them and from their folders, the rules and the pairs of a piece and a
+/// rule.
 struct Selected {
     mode: Mode,
     files: Vec<ChangedFile>,
@@ -104,8 +106,8 @@ fn with_no_rule_note(mut outcome: RunOutcome, view: &dyn SettingsView) -> RunOut
 }
 
 impl RunCheck {
-    /// Settings → mode → changed code → pieces → pairs → the pair pieces
-    /// of two-file rules.
+    /// Settings → mode → changed code → pieces → package pieces → pairs →
+    /// the pair pieces of two-file rules.
     fn select(
         &self,
         command: &RunCommand,
@@ -117,11 +119,26 @@ impl RunCheck {
             },
             |chosen| chosen.mode.clone(),
         );
-        let files =
+        let exclude_paths = view.exclude_paths();
+        let changed =
             self.ports
                 .changed
-                .read(&command.cwd, &mode, &command.stdin, &view.exclude_paths())?;
-        let pieces = self.ports.cutting.cut(&files);
+                .read(&command.cwd, &mode, &command.stdin, &exclude_paths)?;
+        let files = changed.files;
+        let deleted = changed.deleted;
+        let mut pieces = self.ports.cutting.cut(&files);
+        let package = PackageSources {
+            cwd: &command.cwd,
+            mode: &mode,
+            files: &files,
+            deleted: &deleted,
+            exclude_paths: &exclude_paths,
+        };
+        pieces.extend(package_pieces(
+            &package,
+            self.ports.cutting.as_ref(),
+            self.ports.working_tree.as_ref(),
+        ));
         let rules = view.rules();
         let choice = RuleChoice {
             rules: rules.clone(),
@@ -139,7 +156,7 @@ impl RunCheck {
             selected,
             &sources,
             self.ports.cutting.as_ref(),
-            self.ports.pair_files.as_ref(),
+            self.ports.working_tree.as_ref(),
         );
         Ok(Selected {
             mode,

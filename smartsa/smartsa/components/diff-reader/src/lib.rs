@@ -10,7 +10,7 @@ pub mod adapters;
 pub mod core;
 mod diff_reader_config;
 
-pub use adapters::primary::diff::gateway::changed_file_view::ChangedFileView;
+pub use adapters::primary::diff::gateway::changed_file_view::{ChangedFileView, ChangedFilesView};
 pub use adapters::primary::diff::gateway::diff_error::DiffError;
 pub use adapters::primary::diff::gateway::diff_gateway::DiffGateway;
 pub use adapters::primary::diff::gateway::diff_mode_spec::DiffModeSpec;

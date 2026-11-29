@@ -25,7 +25,7 @@ const VIOLATION: &str = "{\"violation\": true, \"line\": 4, \"quote\": \"value :
 fn rule_text(id: &str, language: &str, name_regex: Option<&str>) -> String {
     let regex = name_regex.map_or_else(|| "null".to_owned(), |text| format!("'{text}'"));
     format!(
-        "# An invented rule of the tests.\nid: {id}\nname: Invented rule {id}\nseverity: error\nscope: method\nlines: null\nvotes: 1\nquote_required: false\ncallee_signatures: false\nneeds_message: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{language}]\n    paths: null\n    name_regex: {regex}\n    body_regex: null\n    skip_if_regex: null\n    pair_paths: null\n    examples: []\n"
+        "# An invented rule of the tests.\nid: {id}\nname: Invented rule {id}\nseverity: error\nscope: method\nlines: null\nvotes: 1\nquote_required: false\ncallee_signatures: false\nneeds_message: false\nreport_unchanged_lines: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{language}]\n    paths: null\n    name_regex: {regex}\n    body_regex: null\n    skip_if_regex: null\n    pair_paths: null\n    examples: []\n"
     )
 }
 

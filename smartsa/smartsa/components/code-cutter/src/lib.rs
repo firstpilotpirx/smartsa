@@ -12,6 +12,6 @@ mod code_cutter_config;
 pub mod core;
 
 pub use adapters::primary::cut::gateway::cut_gateway::CutGateway;
-pub use adapters::primary::cut::gateway::piece_view::{BeforeCodeView, PieceView};
+pub use adapters::primary::cut::gateway::piece_view::{BeforeCodeView, PieceView, ShortFormView};
 pub use adapters::primary::cut::gateway::source_file::SourceFile;
 pub use code_cutter_config::CodeCutterConfig;

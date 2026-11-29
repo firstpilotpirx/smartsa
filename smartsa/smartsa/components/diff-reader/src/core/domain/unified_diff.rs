@@ -6,6 +6,8 @@ const NEW_FILE: &str = "+++ ";
 const HUNK: &str = "@@ ";
 const BINARY: &str = "Binary files ";
 const FILE_HEADER: &str = "diff ";
+const RENAME_FROM: &str = "rename from ";
+const RENAME_TO: &str = "rename to ";
 const DEV_NULL: &str = "/dev/null";
 const OLD_PREFIX: &str = "a/";
 const NEW_PREFIX: &str = "b/";
@@ -20,8 +22,9 @@ impl UnifiedDiff {
     /// Reads the files of `text` in diff order: the new path of each
     /// `+++` line (the old one for `+++ /dev/null`), the old path of its
     /// `---` line, `Binary files … differ` lines, and the new-side lines and
-    /// old-side text of each `@@` hunk. A file with no `+++`
-    /// line and no binary line (a pure rename or mode change) is not listed.
+    /// old-side text of each `@@` hunk. A pure rename (`rename from` and
+    /// `rename to` lines, no `+++` line) is a changed file with no lines; a
+    /// file with no `+++`, rename or binary line (a mode change) is not listed.
     #[must_use]
     pub fn parse(text: &str) -> Self {
         let mut parser = Parser::default();
@@ -35,12 +38,15 @@ impl UnifiedDiff {
     }
 }
 
-/// The parse state: the files so far, the old path of the file being read
-/// and the hunk lines still to come on each side.
+/// The parse state: the files so far, the old path of the file being read,
+/// its `rename from` path, whether its rename is already listed, and the
+/// hunk lines still to come on each side.
 #[derive(Default)]
 struct Parser {
     files: Vec<FileDiff>,
     old_path: Option<String>,
+    rename_from: Option<String>,
+    renamed: bool,
     old_left: u32,
     new_left: u32,
 }
@@ -53,13 +59,38 @@ impl Parser {
             self.old_path = Some(path_of(rest, OLD_PREFIX));
         } else if let Some(rest) = line.strip_prefix(NEW_FILE) {
             let file = new_file(rest, self.old_path.take());
+            self.replace_rename();
             self.files.push(file);
         } else if let Some(rest) = line.strip_prefix(HUNK) {
             self.hunk(rest);
         } else if let Some(rest) = line.strip_prefix(BINARY) {
-            self.files.extend(binary_file(rest));
+            if let Some(file) = binary_file(rest) {
+                self.replace_rename();
+                self.files.push(file);
+            }
+        } else if let Some(rest) = line.strip_prefix(RENAME_FROM) {
+            self.rename_from = Some(rest.trim_end().to_owned());
+        } else if let Some(rest) = line.strip_prefix(RENAME_TO) {
+            let old_path = self.rename_from.take();
+            self.files.push(file_diff(
+                rest.trim_end().to_owned(),
+                old_path,
+                FileStatus::Changed,
+            ));
+            self.renamed = true;
         } else if line.starts_with(FILE_HEADER) {
             self.old_path = None;
+            self.rename_from = None;
+            self.renamed = false;
+        }
+    }
+
+    /// Drops the listed rename of the file being read: its `+++` or binary
+    /// line lists it in full.
+    fn replace_rename(&mut self) {
+        if self.renamed {
+            self.files.pop();
+            self.renamed = false;
         }
     }
 

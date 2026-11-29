@@ -47,17 +47,17 @@ See proposal.md for the why. Today a run goes settings → changed files (diff-r
 | Package pieces | A deleted file gives the package piece of its folder | E2E (`code_pieces.feature`) |
 | Package pieces | A rename alone gives the package pieces of both folders | E2E (`code_pieces.feature`) |
 | Package pieces | A config file gives no package piece | unit (`package_piece`) |
-| Package pieces | An excluded file is left out of the package piece | slice (command-line dry run) |
+| Package pieces | An excluded file is left out of the package piece | E2E (Java sample, the prompt of the package rule) + slice (command-line dry run) |
 | The name and text of a package piece | Package names per language | unit (`package_piece`) |
 | Class change pieces | A changed class is a class change piece | slice (command-line dry run) + unit (`change_pieces`) |
 | Class change pieces | A new class is not a class change piece | unit (`change_pieces`) |
-| The short form of a large class | A large class is checked in its short form | slice (command-line dry run) + unit (short form, selector fallback) |
+| The short form of a large class | A large class is checked in its short form | E2E (Java sample) + slice (command-line dry run) + unit (short form, selector fallback) |
 | The short form of a large class | A short form over the limit is not paired | unit (selector) |
 | A moved class is a changed class | A class moved to another package is a class piece | E2E (`code_pieces.feature`) |
 | Pieces at four scopes | A changed method is cut whole in each language | E2E (kept) |
 | Pieces at four scopes | A changed class and file are pieces | E2E (kept) |
-| Pieces at four scopes | Adjacent changed lines make one diff piece | E2E (kept) |
-| Pieces at four scopes | A nested function belongs to its method | E2E (kept) |
+| Pieces at four scopes | Adjacent changed lines make one diff piece | component (kept) |
+| Pieces at four scopes | A nested function belongs to its method | component (kept) |
 | A rule fits a piece only when every filter passes | A disabled rule is not paired | slice / E2E (kept) |
 | A rule fits a piece only when every filter passes | A rule of another language set is not paired | slice / E2E (kept) |
 | A rule fits a piece only when every filter passes | A rule outside its paths is not paired | slice / E2E (kept) |
@@ -86,15 +86,15 @@ See proposal.md for the why. Today a run goes settings → changed files (diff-r
 | Prompt from the template | Placeholders are filled | unit (kept) |
 | Prompt from the template | Other braces stay | unit (kept) |
 | Prompt from the template | Both pieces are in the prompt | unit (kept) |
-| The answer quotes the code after the change | A quote from the old code is dropped | unit (kept) |
+| The answer quotes the code after the change | A quote from the old code is dropped | component (kept) |
 | The answer quotes the code after the change | A quote from the old class code is dropped | unit (`verify`) |
 | Reading the answer with file lines | A fenced answer is read | unit (kept) |
 | Reading the answer with file lines | The line is the file line | unit (kept) |
 | Reading the answer with file lines | A line outside the piece is the piece's first line | unit (kept) |
-| Reading the answer with file lines | An unreadable answer leaves the pair unchecked | unit (kept) |
+| Reading the answer with file lines | An unreadable answer leaves the pair unchecked | unit + component (kept) |
 | Reading the answer with file lines | A line missing from a short form is its first line | unit (`verify`) |
-| Prompt for a change piece | The change placeholders are filled | unit (kept) |
-| Prompt for a change piece | Other pieces keep the shared template | unit (kept) |
+| Prompt for a change piece | The change placeholders are filled | component (kept) |
+| Prompt for a change piece | Other pieces keep the shared template | component (kept) |
 | Prompt for a change piece | A class change piece uses the change template | unit (`prompt_builder`) |
 | Rule file format | A missing rule field fails | component (kept) |
 | Rule file format | A bad rule value fails | component (kept) |
@@ -105,11 +105,11 @@ See proposal.md for the why. Today a run goes settings → changed files (diff-r
 | Rule file format | A rule file with no report-unchanged-lines field fails | component (`settings.feature`) |
 | Rule file format | The new scopes are accepted | component (`settings.feature`) |
 
-The acceptance bar's Java sample (changed method body, changed class, moved class, large class, changed package, finding on the name line) is the E2E fixture of the package, move and report-unchanged-lines scenarios.
+The acceptance bar's Java sample (changed method body, changed class, moved class, large class, changed package, finding on the name line) is the E2E fixture of the package, move, large-class and report-unchanged-lines scenarios.
 
 ## Recorded decisions this change updates
 
-- `docs/smartsa-spec.md`: the `{scope}` row and the rule field table (scopes `class_change` and `package`, field `report_unchanged_lines`); the `{package}` row (a package piece's package is its folder's package); the change template paragraph and the `{before}` row (they also serve `class_change`, `{before}` is the method or class before the change); § 4 step 4 (the short-form fallback); § 4 step 7 (the `report_unchanged_lines` exception).
+- `docs/smartsa-spec.md`: the `{scope}` row and the rule field table (scopes `class_change` and `package`, field `report_unchanged_lines`); the `{package}` row (a package piece's package is its folder's package); the change template paragraph and the `{before}` row (they also serve `class_change`, `{before}` is the method or class before the change); § 4 step 4 (the short-form fallback); § 4 step 7 and the § 3.1 `only_changed_lines` row (the per-rule `report_unchanged_lines` exception); the § 3.4 `name_regex` row (it also matches a package name); the answer-line note (a line missing from a short form counts as no line).
 - L4 module pages under `docs/modules/`: code-cutter (Scope enum, `package_piece`, `Piece.short`), command-line (`WorkingTree` with `read` and `list`), diff-reader (`ChangedFiles`, `old_path`), config-loader (`Rule.report_unchanged_lines`), rule-checker (`verify` and the `PieceInput` line map), rule-selector (`PieceSpec.short_lines`, `Pair.short`).
 - `CLAUDE.md` § Release: the current version line.
 - Main specs changed as MODIFIED: code-pieces "Pieces at four scopes", "A rule fits a piece only when every filter passes", "The package of a piece per language", "Class and function per scope", "Dry run output"; rule-check "Prompt from the template", "Quote and changed-line check", "Code lines carry file line numbers", "Reading the answer with file lines", "Prompt for a change piece", "The answer quotes the code after the change"; settings "Rule file format".

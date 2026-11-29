@@ -35,6 +35,7 @@ fn piece(path: &str, name: &str) -> PieceSpec {
         first_line: 3,
         last_line: 4,
         has_message: false,
+        short_lines: None,
     }
 }
 
@@ -56,6 +57,7 @@ fn a_pair_view_names_its_piece_rule_and_votes() {
             rule_id: "R01".into(),
             rule_name: "Rule R01".into(),
             votes: 3,
+            short: false,
         }]
     );
 }

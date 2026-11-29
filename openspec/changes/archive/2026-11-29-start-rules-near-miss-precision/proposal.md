@@ -29,7 +29,7 @@ Interface: none.
 
 ## Impact
 
-- `smartsa/smartsa/components/config-loader/rules/prompt_template.txt`, `L01.yaml`, `C01.yaml`.
+- `smartsa/smartsa/components/config-loader/rules/prompt_template.txt`, `change_prompt_template.txt`, `pair_prompt_template.txt`, `L01.yaml`, `C01.yaml`.
 - `smartsa/smartsa/components/rule-checker/src/core/application/prompt_builder.rs` and the tests that hold sample answers.
 - `docs/smartsa.example.yaml` (`model`, `llm_timeout_seconds`).
 - `docs/smartsa-spec.md` (§ 1 model size, § 4 answer format) and `docs/rule-catalog.md` (level A).

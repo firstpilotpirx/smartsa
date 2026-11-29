@@ -36,7 +36,7 @@ settings:
   # Folders or files of rule files; subfolders are read too. Each *.yaml or *.yml file is one rule.
   rule_paths: []
   # Rule ids or prefixes to turn on; nothing is on by default. These are the start rules:
-  # the naming rules, then the other code rules, the two-file rule T17 (a test and its tested
-  # method), two for config files (CI pipelines, Spring application.yml), then one that compares
-  # a commit message with its change.
-  rules: [N01, N03, N04, N06, N12, N14, N13, N09, N19, D01, L05, C01, C06, U02, S01, S03, T17, K14, K01, X01]
+  # the naming rules, then the docs, message, call, error, unit and other code rules, the
+  # two-file rule T17 (a test and its tested method), two for config files (CI pipelines,
+  # Spring application.yml), then one that compares a commit message with its change.
+  rules: [N01, N03, N04, N06, N12, N14, N13, N09, N19, D01, L05, L06, C01, C06, E03, U02, U03, S01, S03, T17, K14, K01, X01]

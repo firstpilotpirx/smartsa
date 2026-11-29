@@ -96,13 +96,13 @@ public class StockService {
         return new Dimensions(width, depth);
     }
 
-    public boolean holdExpired(long heldAtMillis, long holdMinutes) {
-        long releaseAt = heldAtMillis + holdMinutes;
-        return clock.millis() > releaseAt;
+    public boolean restockAffordable(long costCents, long budgetEuros) {
+        long remainingCents = budgetEuros - costCents;
+        return remainingCents >= 0;
     }
 
-    public boolean holdLapsed(long heldAtMillis, long holdMinutes) {
-        long releaseAt = heldAtMillis + TimeUnit.MINUTES.toMillis(holdMinutes);
-        return clock.millis() > releaseAt;
+    public boolean restockCovered(long costCents, long budgetEuros) {
+        long remainingCents = budgetEuros * 100 - costCents;
+        return remainingCents >= 0;
     }
 }

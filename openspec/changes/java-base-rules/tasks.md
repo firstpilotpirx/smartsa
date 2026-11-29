@@ -31,9 +31,9 @@ Needs: 1, 2
 Files: `smartsa/e2e/tests/fixtures/base-rules/java/`, `smartsa/smartsa/components/config-loader/rules/`, the built-in list, `docs/smartsa.example.yaml`
 Needs: 3
 
-- [ ] 4.1 Red: add the samples and `expected.tsv` rows of D01, L05, L06, C06, C01, E03, U02, U03; run the two base scenarios and see them fail
-- [ ] 4.2 Green: rewrite `D01`, `L05`, `C06`, `C01` (warning), `U02` to their narrowed meaning and design severity and add `L06`, `E03`, `U03`; add the new ones to the built-in list and the example settings
-- [ ] 4.3 Commit the group
+- [x] 4.1 Red: add the samples and `expected.tsv` rows of D01, L05, L06, C06, C01, E03, U02, U03; run the two base scenarios and see them fail
+- [x] 4.2 Green: rewrite `D01`, `L05`, `C06`, `C01` (warning), `U02` to their narrowed meaning and design severity and add `L06`, `E03`, `U03`; add the new ones to the built-in list and the example settings
+- [x] 4.3 Commit the group
 
 ## 5. Security, order and Spring rules
 

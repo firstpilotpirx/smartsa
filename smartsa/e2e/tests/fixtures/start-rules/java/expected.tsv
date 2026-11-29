@@ -9,8 +9,8 @@ planted	C01	src/main/java/com/example/shop/inventory/StockService.java	drainShel
 near	C01	src/main/java/com/example/shop/inventory/StockService.java	refillShelf
 planted	C06	src/main/java/com/example/shop/inventory/StockService.java	palletFootprint	89	int depth = pallet.back() - pallet.left();
 near	C06	src/main/java/com/example/shop/inventory/StockService.java	shelfFootprint
-planted	U02	src/main/java/com/example/shop/inventory/StockService.java	holdExpired	100	long releaseAt = heldAtMillis + holdMinutes;
-near	U02	src/main/java/com/example/shop/inventory/StockService.java	holdLapsed
+planted	U02	src/main/java/com/example/shop/inventory/StockService.java	restockAffordable	100	long remainingCents = budgetEuros - costCents;
+near	U02	src/main/java/com/example/shop/inventory/StockService.java	restockCovered
 planted	S01	src/main/java/com/example/shop/account/AccountService.java	signIn	16	log.info("sign-in attempt for {} with password {}", email, password);
 near	S01	src/main/java/com/example/shop/account/AccountService.java	resetPassword
 planted	S03	src/main/java/com/example/shop/web/WishlistController.java	removeWishlistItem	21	wishlist.dropItem(itemId);

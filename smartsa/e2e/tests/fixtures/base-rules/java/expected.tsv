@@ -53,3 +53,51 @@ planted	N19	src/main/java/com/example/shop/web/PaymentRecord.java	PaymentRecord	
 near	N19	src/main/java/com/example/shop/payment/PaymentEntry.java	PaymentEntry
 planted	N19	src/main/java/com/example/shop/domain/model/SmtpLetterSender.java	SmtpLetterSender	4	public class SmtpLetterSender {
 near	N19	src/main/java/com/example/shop/infrastructure/mail/SmtpNoticeSender.java	SmtpNoticeSender
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	newestSlot	18	* Returns the earliest delivery slot of the parcel.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	latestDropSlot
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	retryPause	34	* Returns the pause in seconds before the given delivery attempt.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	backoffPause
+planted	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	parcelByCode	50	* Returns the parcel with the tracking code, or null when no parcel has it.
+near	D01	src/main/java/com/example/shop/docs/ParcelLedger.java	parcelByLabel
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	archiveInvoice	32	log.warn("Failed to archive receipt {}", invoiceId, e);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	archiveCreditNote
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	mergedInvoice	49	throw new NoSuchElementException("No customer found with number " + number);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	mergedQuote
+planted	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	settleInvoice	66	log.info("Customer {} paid invoice {}", invoiceId, customerId);
+near	L05	src/main/java/com/example/shop/messages/InvoiceDesk.java	settleBill
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	invoiceForPrint	81	throw new IllegalArgumentException("no invoice " + id);
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	invoiceForMail
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	voidInvoice	99	return ResponseEntity.ok(result.error());
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	cancelInvoice
+planted	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	renameInvoice	116	return new ResponseEntity<>("title is empty", HttpStatus.INTERNAL_SERVER_ERROR);
+near	L06	src/main/java/com/example/shop/messages/InvoiceDesk.java	retitleQuote
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	bundlePrice	31	return first.price().add(second.price()).add(second.price());
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	comboPrice
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	shippingLabel	42	return delivery.formatted();
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	returnLabel
+planted	C06	src/main/java/com/example/shop/calls/TransferDesk.java	copyContact	59	target.setCity(target.city());
+near	C06	src/main/java/com/example/shop/calls/TransferDesk.java	cloneContact
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	bindCustomer	73	Objects.requireNonNull("customer id is required", customerId);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	bindSupplier
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	backupCatalog	85	Files.copy(backupPath, catalogPath, StandardCopyOption.REPLACE_EXISTING);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	backupPricelist
+planted	C01	src/main/java/com/example/shop/calls/TransferDesk.java	leadTime	95	return Duration.between(shipped, ordered);
+near	C01	src/main/java/com/example/shop/calls/TransferDesk.java	packingTime
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	tariffTable	36	return null;
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	feeTable
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	reserveSeat	57	return false;
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	reserveDesk
+planted	E03	src/main/java/com/example/shop/errors/ImportDesk.java	openOrders	76	return List.of();
+near	E03	src/main/java/com/example/shop/errors/ImportDesk.java	floorNumber
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	uploadFits	8	return usedBytes + fileBytes <= quotaKb;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	attachmentFits
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	routeKm	18	double distanceKm = highwayKm + approachMeters;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	tripKm
+planted	U02	src/main/java/com/example/shop/units/UploadDesk.java	discountedCents	30	return priceCents - couponEuros;
+near	U02	src/main/java/com/example/shop/units/UploadDesk.java	reducedCents
+planted	U03	src/main/java/com/example/shop/money/TicketPrice.java	TicketPrice	9	private final double price;
+near	U03	src/main/java/com/example/shop/money/ParcelTariff.java	ParcelTariff
+planted	U03	src/main/java/com/example/shop/money/GiftCardAccount.java	GiftCardAccount	9	private float balance;
+near	U03	src/main/java/com/example/shop/money/StoreRating.java	StoreRating
+planted	U03	src/main/java/com/example/shop/money/LateFeeNotice.java	LateFeeNotice	7	private final Double feeAmount;
+near	U03	src/main/java/com/example/shop/money/CardFeePolicy.java	CardFeePolicy

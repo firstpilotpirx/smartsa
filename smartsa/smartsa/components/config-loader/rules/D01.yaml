@@ -11,18 +11,48 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    Does the behavior of the method match what its doc comment says?
+    Read the doc comment and the line comments of the method, then its code.
+    Does a comment say something the code does not do?
+    Judge only the meaning of the text, not the form of its tags.
   violation_if:
-    - the doc promises one return value and the code returns another
-    - the doc says the method returns null or an empty result, but the code throws an exception, or the other way round
-    - the doc describes a parameter differently from how it is used
-    - the doc names units or a range that do not match the code
+    - the doc promises a return value, or a null or empty result, and the code returns or throws something else
+    - the doc names a unit, a range or an order (earliest, latest, ascending) that the code does not keep
+    - a comment above a line or a block states a condition the code does not check, such as "admin only" above a guest check
+    - the doc was copied from a sibling method and describes that method, not this one
   not_violation:
     - the doc is incomplete but does not contradict the code
     - the doc describes the method in general words
     - the difference is only in style or wording
+    - only a tag is wrong or missing, such as a parameter tag with a name the method does not have
 language_sets:
-  - languages: [java, typescript]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '/\*\*|//'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          /**
+           * Returns the seats left in the hall, never below zero.
+           */
+          int seatsLeft(Hall hall) {
+            return hall.capacity() - hall.sold();
+          }
+        quote: 'return hall.capacity() - hall.sold();'
+        reason: The doc promises a result never below zero, but the code returns a negative number when the hall is oversold.
+      - verdict: ok
+        code: |
+          /**
+           * Returns the seats left in the hall, never below zero.
+           */
+          int seatsLeft(Hall hall) {
+            return Math.max(hall.capacity() - hall.sold(), 0);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript]
     paths: null
     name_regex: null
     body_regex: '/\*\*'

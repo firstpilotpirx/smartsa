@@ -11,17 +11,43 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    Does the text of each log message or exception name the same entity
-    and the same operation that the method actually works with?
+    Read the text of each log message and each exception, then the code around it.
+    Does the text match the code, by the entity and the operation it names,
+    by the condition that leads to it, and by the order of its template arguments?
   violation_if:
-    - the message talks about one entity, but the method works with another
-    - the message talks about one operation, but the method performs another
-    - the message mentions the name of a different method
+    - the message names one entity or operation, but the method works with another
+    - the message states the opposite of the condition that leads to it, such as "must be positive" thrown for a positive value
+    - the arguments of a log template are in the wrong places, so a placeholder shows the value of another
+    - the message names a different method
   not_violation:
     - the message names a related entity that really takes part in the method
     - the message is generic and names no entity
+    - the number of placeholders differs from the number of arguments, which format checkers already report
 language_sets:
-  - languages: [java, typescript, python]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\bthrow\s+new\s+\w+\s*\(\s*"|\blog(ger)?\.(trace|debug|info|warn|error)\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          void assignCourier(long orderId, long courierId) {
+            orders.assign(orderId, courierId);
+            log.info("Order {} assigned to courier {}", courierId, orderId);
+          }
+        quote: 'log.info("Order {} assigned to courier {}", courierId, orderId);'
+        reason: The template names the order first, but the courier id is passed in its place.
+      - verdict: ok
+        code: |
+          void assignCourier(long orderId, long courierId) {
+            orders.assign(orderId, courierId);
+            log.info("Order {} assigned to courier {}", orderId, courierId);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript, python]
     paths: null
     name_regex: null
     body_regex: '(?i)\blog(ger|ging)?\.\w+\s*\(|\b(throw|raise)\b'

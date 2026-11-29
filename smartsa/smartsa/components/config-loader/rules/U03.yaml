@@ -1,0 +1,49 @@
+# U03. Money is stored in a floating-point type, or as an amount with no currency.
+id: U03
+name: Money in a floating-point type or without currency
+severity: error
+scope: class
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Find each field and constant of the class that holds money: a price,
+    an amount, a cost, a fee, a balance, a total or a sum. Is money stored
+    in double, float, Double or Float, or as a bare number with no currency
+    while the class deals with more than one currency?
+  violation_if:
+    - a money field or constant has the type double, float, Double or Float
+    - a money amount is a BigDecimal or a long with no currency next to it, and the class takes or converts amounts in other currencies
+  not_violation:
+    - a floating-point field that is not money, such as a weight, a score, a ratio or a fee rate in percent
+    - money held in BigDecimal together with a currency, or in a Money type
+    - a long amount in minor units, such as cents, where the name or the class states one fixed currency
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\b(double|float|Double|Float)\s+\w*(?i:price|amount|sum|cost|total|balance|fee)\w*'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          public class Voucher {
+            private final String code;
+            private final double discountAmount;
+          }
+        quote: 'private final double discountAmount;'
+        reason: The discount is money but is stored in a double, which cannot hold every cent exactly.
+      - verdict: ok
+        code: |
+          public class Voucher {
+            private final String code;
+            private final BigDecimal discountAmount;
+            private final Currency currency;
+          }
+        quote: null
+        reason: null

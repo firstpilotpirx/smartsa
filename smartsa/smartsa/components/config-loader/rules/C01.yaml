@@ -1,7 +1,7 @@
 # 5. Arguments of the same type are passed in the wrong order.
 id: C01
 name: Swapped arguments of the same type
-severity: error
+severity: warning
 scope: method
 lines: null
 votes: 1
@@ -11,25 +11,54 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    For each call to a method whose signature is given, pair each argument
-    with the parameter at the same position in that signature, and ask for
-    each pair: can this argument be meant for this parameter? Report only
-    when an argument clearly means a different parameter of the same
-    signature, so that arguments of the same type are in the wrong positions.
-    When an argument has the same name as its own parameter and no other
-    argument is named like a different parameter, the call is correct.
+    For each call with two or more arguments, pair each argument with the
+    parameter it goes to: from the signature given above the method, or from a
+    well-known library method such as Files.copy, Duration.between or
+    Objects.requireNonNull. Is an argument passed to a parameter whose meaning
+    it does not fit by the meaning of the calling method? Report only
+    arguments whose names do not look like the name of another parameter.
   violation_if:
-    - an argument name matches the meaning of a different parameter of the same signature
-    - a pair of opposite values is passed the other way round, for example from and to, source and target, width and height
+    - by the meaning of the method, the values for source and target, from and to, or start and end are passed the other way round
+    - a message text is passed where the checked value goes, or the other way round
+    - an argument clearly stands for what another parameter of the same call means
   not_violation:
-    - the argument names are neutral and say nothing about the order
-    - the signature of the called method is unknown
-    - the order is unusual, but argument names and parameter names agree
+    - the argument names are neutral and the method says nothing about the order
+    - the signature of the called method is unknown and the method is not a well-known library method
     - an argument's name differs from its parameter's name but fits that parameter's meaning, for example a supply tank passed as source, or an archive passed as target
-    - only one argument's name can be matched to a parameter, and that argument sits in its own position
-    - the argument passed as the source is where things are taken from (a stock, a supply, a backup) and the argument passed as the target is where they go, even when their names differ from the parameter names
+    - the argument passed as the source is where things are taken from (a stock, a supply, a reserve) and the argument passed as the target is where they go
+    - the argument names look like the names of other parameters, such as an end date passed as start, which name-based checkers already report
 language_sets:
-  - languages: [java, typescript, python]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '\w+\s*\([^()]*,[^()]*\)'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          // Signatures of called methods:
+          // void transfer(Account from, Account to, Money amount)
+
+          void refund(Payment p) {
+            Account customer = p.getCustomerAccount();
+            Account merchant = p.getMerchantAccount();
+            transfers.transfer(customer, merchant, p.getAmount());
+          }
+        quote: 'transfers.transfer(customer, merchant, p.getAmount());'
+        reason: A refund must move money from the merchant to the customer, but the accounts are passed the other way round.
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // void pour(Tank source, Tank target, int litres)
+
+          void topUpBoiler(Tank target, Tank cistern) {
+            int litres = target.free();
+            pipes.pour(cistern, target, litres);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript, python]
     paths: null
     name_regex: null
     body_regex: '\w+\s*\([^()]*,[^()]*\)'

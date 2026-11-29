@@ -1,0 +1,54 @@
+# J16. A @Value default hides a setting that must be set in each environment.
+id: J16
+name: Value default hides a required setting
+severity: error
+scope: class
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Find each Value annotation whose placeholder has a default after the
+    colon, such as "${key:default}". Is the setting required in a real
+    environment (an address of another service, a host, a bucket or queue
+    name, a password, a key or a token), so the default only hides a missing
+    setting and the application starts against a wrong or test target?
+  violation_if:
+    - a URL, host or port of another service defaults to localhost or a test address
+    - a password, key, secret or token defaults to a fixed value
+    - the name of a bucket, queue, topic, database or account defaults to a test or sample name
+  not_violation:
+    - a tuning value with a safe default, such as a timeout, a retry count, a page size or a pool size
+    - an optional text or switch whose empty or false default is a lawful choice, such as an empty footer
+    - a placeholder without a default, such as "${payment.url}"
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@Value\s*\(\s*"\$\{[^}:]+:[^}]*\}"'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          @Component
+          public class LedgerClientSettings {
+            @Value("${ledger.api.url:http://localhost:9000}")
+            private String url;
+          }
+        quote: '@Value("${ledger.api.url:http://localhost:9000}")'
+        reason: The ledger address is required in every environment; the localhost default hides a missing setting.
+      - verdict: ok
+        code: |
+          @Component
+          public class LedgerClientSettings {
+            @Value("${ledger.api.url}")
+            private String url;
+            @Value("${ledger.api.timeout-seconds:10}")
+            private int timeoutSeconds;
+          }
+        quote: null
+        reason: null

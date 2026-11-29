@@ -54,7 +54,7 @@ const X01_SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/d
 const X01_MESSAGE: &str = "Fix the typo in the refund note";
 
 /// The start rules and the Java base rules these scenarios use: id and name.
-pub(super) const RULES: [(&str, &str); 23] = [
+pub(super) const RULES: [(&str, &str); 29] = [
     ("N01", "Query method with a side effect"),
     ("N03", "Boolean-named method that throws"),
     ("N04", "Method name hides what it does"),
@@ -74,6 +74,12 @@ pub(super) const RULES: [(&str, &str); 23] = [
     ("U03", "Money in a floating-point type or without currency"),
     ("S01", "Sensitive data in a log"),
     ("S03", "Missing resource ownership check"),
+    ("S10", "Sign-in answers differ for unknown user and wrong password"),
+    ("P08", "Event sent or done flag set before the work ends"),
+    ("P03", "Repository or HTTP call inside a loop"),
+    ("J12", "Repository method name contradicts its query"),
+    ("J13", "Mapping or transaction annotation contradicts the method"),
+    ("J16", "Value default hides a required setting"),
     ("T17", "Test does not check its method's result"),
     ("K14", "CI step that does not do what it says"),
     ("K01", "Config value does not match its key"),

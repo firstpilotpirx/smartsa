@@ -1,0 +1,54 @@
+# P03. A repository, a lazy JPA relation or an HTTP client is called once per loop step.
+#      The method alone does not show whether a relation is lazy, so it is a warning.
+id: P03
+name: Repository or HTTP call inside a loop
+severity: warning
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Inside a loop (for, while, or a forEach or stream lambda over a
+    collection), does the method call a Spring Data repository, an HTTP
+    client or template, or a relation of a JPA entity that is likely lazy
+    (such as order.getLines()), once per element, so the number of database
+    queries or remote calls grows with the size of the collection?
+  violation_if:
+    - a repository method such as findById or save is called once per element of a loop
+    - an HTTP client, a RestTemplate or a WebClient is called once per element of a loop
+    - a collection relation of an entity loaded without a fetch join is read once per element, so each step loads it with its own query
+  not_violation:
+    - one batch call before or after the loop, such as findAllById or a bulk endpoint
+    - the loop reads a relation of entities loaded by a query whose name or text says it fetches that relation, such as findWithLinesBy or JOIN FETCH
+    - the loop only works on values already in memory
+    - plain JDBC statements in a loop, which other checkers already report
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?s)\b(for|while)\s*\(.*\b\w*(Repository|Repo|Client|Template)\b\.\w+\(|\.forEach\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          List<Shelf> shelves(List<Long> shelfIds) {
+            List<Shelf> result = new ArrayList<>();
+            for (Long shelfId : shelfIds) {
+              result.add(shelfRepository.findById(shelfId).orElseThrow());
+            }
+            return result;
+          }
+        quote: 'result.add(shelfRepository.findById(shelfId).orElseThrow());'
+        reason: The repository is asked once per id; one findAllById call would load all shelves with one query.
+      - verdict: ok
+        code: |
+          List<Shelf> shelves(List<Long> shelfIds) {
+            return shelfRepository.findAllById(shelfIds);
+          }
+        quote: null
+        reason: null

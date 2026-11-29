@@ -1,0 +1,55 @@
+# J13. An HTTP mapping or @Transactional says one thing and the method does another.
+id: J13
+name: Mapping or transaction annotation contradicts the method
+severity: error
+scope: method
+lines: null
+votes: 1
+quote_required: true
+callee_signatures: false
+needs_message: false
+pair: null
+prompt:
+  question: >
+    Compare the Spring annotations of the method with what its body does.
+    Does a GetMapping method change state, does a PutMapping, PostMapping,
+    PatchMapping or DeleteMapping method only read, or does a
+    Transactional(readOnly = true) method write?
+  violation_if:
+    - a GetMapping method changes, saves, deletes or resets data
+    - a PutMapping, PatchMapping, PostMapping or DeleteMapping method changes nothing and only reads and returns data
+    - a method marked Transactional(readOnly = true) changes an entity or saves, deletes or updates data
+    - a DeleteMapping method creates or updates instead of deleting
+  not_violation:
+    - the HTTP method matches the work, such as GetMapping on a read and PostMapping on a change
+    - a GetMapping method only records a view count or an audit or log line
+    - a PostMapping method that runs a search with a large body and changes nothing, when its name or path says it is a search
+    - a RequestMapping with no HTTP method, which other checkers already report
+language_sets:
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '@(Get|Post|Put|Patch|Delete)Mapping|@Transactional'
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          @GetMapping("/carts/{cartId}/empty")
+          void emptyCart(@PathVariable long cartId) {
+            Cart cart = carts.load(cartId);
+            cart.clear();
+            carts.store(cart);
+          }
+        quote: '@GetMapping("/carts/{cartId}/empty")'
+        reason: A GET request empties the cart; a crawler or a prefetch can change data.
+      - verdict: ok
+        code: |
+          @PostMapping("/carts/{cartId}/empty")
+          void emptyCart(@PathVariable long cartId) {
+            Cart cart = carts.load(cartId);
+            cart.clear();
+            carts.store(cart);
+          }
+        quote: null
+        reason: null

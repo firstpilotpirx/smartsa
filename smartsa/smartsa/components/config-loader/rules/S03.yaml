@@ -1,5 +1,5 @@
-# 9. A resource is changed by an id from the request and nobody checks whose it is.
-#    The rule is noisy, so it is a warning with three runs.
+# S03. A resource is changed by an id from the request and nobody checks whose it is.
+#      The code alone often cannot settle it, so it is a warning with three runs.
 id: S03
 name: Missing resource ownership check
 severity: warning
@@ -13,20 +13,49 @@ pair: null
 prompt:
   question: >
     The method changes or deletes a resource by an identifier that comes
-    from the client. Does this method check that the resource belongs to
-    the current user, or that the user has the right to do this?
+    from the client (a path variable, a request parameter or a request body).
+    Does the method change it without checking that the resource belongs to
+    the current user, or that the user has the right to change it?
     If there is no check, quote the line that changes the resource.
   violation_if:
-    - the resource is found by id and immediately changed or deleted
-    - the current user does not take part in the method at all
-    - the check comes after the change
+    - the resource is found or deleted by the client's id alone, and then changed, saved or deleted
+    - the current user is known to the method but takes no part in finding or checking the resource
+    - the ownership check comes only after the change
   not_violation:
-    - the method has a permission-check annotation or decorator
+    - the method has a permission-check annotation or decorator, such as PreAuthorize or Secured
     - the resource id is taken from the current user's data, not from the request
-    - the current user's identifier is part of the storage query
-    - a method whose name clearly means an access check is called
+    - the current user's identifier is part of the storage query, such as findByIdAndOwnerId
+    - the method compares the owner with the current user, or calls a method whose name clearly means an access check, before the change
+    - the resource is not owned by a user, such as a public catalog item changed by an admin endpoint
 language_sets:
-  - languages: [java, typescript]
+  - languages: [java]
+    paths: null
+    name_regex: null
+    body_regex: '(?s)@(Delete|Put|Patch|Post|Request)Mapping.*\.(delete\w*|update\w*|save\w*)\s*\('
+    skip_if_regex: null
+    pair_paths: null
+    examples:
+      - verdict: violation
+        code: |
+          @PatchMapping("/notes/{noteId}")
+          void pinNote(@PathVariable long noteId, @AuthenticationPrincipal User user) {
+            Note note = notes.findById(noteId).orElseThrow();
+            note.pin();
+            notes.save(note);
+          }
+        quote: 'notes.save(note);'
+        reason: The note is found by the id from the path alone and saved; the current user is never compared with its owner.
+      - verdict: ok
+        code: |
+          @PatchMapping("/notes/{noteId}")
+          void pinNote(@PathVariable long noteId, @AuthenticationPrincipal User user) {
+            Note note = notes.findByIdAndOwnerId(noteId, user.getId()).orElseThrow();
+            note.pin();
+            notes.save(note);
+          }
+        quote: null
+        reason: null
+  - languages: [typescript]
     paths: ["**/*Controller.*", "**/*Resource.*", "**/*Handler.*"]
     name_regex: '^(update|delete|remove|cancel|change|edit|set)[A-Z]'
     body_regex: null

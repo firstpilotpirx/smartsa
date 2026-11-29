@@ -40,9 +40,9 @@ Needs: 3
 Files: `smartsa/e2e/tests/fixtures/base-rules/java/`, `smartsa/smartsa/components/config-loader/rules/`, the built-in list, `docs/smartsa.example.yaml`
 Needs: 4
 
-- [ ] 5.1 Red: add the samples and `expected.tsv` rows of S01, S03, S10, P08, P03, J12, J13, J16; run the two base scenarios and see them fail
-- [ ] 5.2 Green: rewrite `S01`, `S03` (warning) and add `S10`, `P08`, `P03` (warning), `J12`, `J13`, `J16`; add the new ones to the built-in list and the example settings
-- [ ] 5.3 Commit the group
+- [x] 5.1 Red: add the samples and `expected.tsv` rows of S01, S03, S10, P08, P03, J12, J13, J16; run the two base scenarios and see them fail
+- [x] 5.2 Green: rewrite `S01`, `S03` (warning) and add `S10`, `P08`, `P03` (warning), `J12`, `J13`, `J16`; add the new ones to the built-in list and the example settings
+- [x] 5.3 Commit the group
 
 ## 6. Tests, config and DDD rules
 

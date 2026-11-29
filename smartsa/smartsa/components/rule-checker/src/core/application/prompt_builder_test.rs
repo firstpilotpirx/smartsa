@@ -1,4 +1,5 @@
 use super::PromptBuilder;
+use crate::core::domain::check_pair::CheckPair;
 use crate::core::domain::example::{Example, Verdict};
 use crate::core::domain::piece_input::PieceInput;
 use crate::core::domain::rule_input::RuleInput;
@@ -122,6 +123,77 @@ fn example_lines_are_numbered() {
         prompt,
         "Example (violation):\n  1 | void a() {\n  2 |     x = 1;\n  3 | }\nAnswer: {\"violation\": true, \"line\": 2, \"quote\": \"x = 1;\", \"reason\": \"sets x\"}"
     );
+}
+
+const PAIR_TEMPLATE: &str = "PIECE 1 ({path}, lines {lines}):\n{code}\nPIECE 2 ({pair_path}, lines {pair_lines}, {pair_function}):\nSignature: {pair_signature}\n{pair_code}";
+
+/// The Go method Total of the source file at lines 22-24, read from the
+/// working tree: no changed lines.
+fn invoice_total() -> PieceInput {
+    PieceInput {
+        path: "billing/invoice.go".to_owned(),
+        language: "go".to_owned(),
+        package: "billing".to_owned(),
+        class: "Invoice".to_owned(),
+        function: "Total".to_owned(),
+        signature: "func (i Invoice) Total() float64".to_owned(),
+        scope: "method".to_owned(),
+        place: "billing.Invoice.Total".to_owned(),
+        text: "func (i Invoice) Total() float64 {\n    return i.Net\n}".to_owned(),
+        first_line: 22,
+        last_line: 24,
+        changed_lines: vec![],
+    }
+}
+
+fn two_file(pair: Option<PieceInput>) -> CheckPair {
+    CheckPair {
+        piece: PieceInput {
+            path: "billing/invoice_test.go".to_owned(),
+            text: "func TestTotal(t *testing.T) {\n    inv.Total()\n}".to_owned(),
+            first_line: 12,
+            last_line: 14,
+            changed_lines: vec![13],
+            ..java_method()
+        },
+        rule: query_rule(),
+        pair,
+    }
+}
+
+#[test]
+fn both_pieces_are_in_the_prompt() {
+    let prompt = PromptBuilder::new("{code}")
+        .with_pair_template(PAIR_TEMPLATE)
+        .build_pair(&two_file(Some(invoice_total())))
+        .as_str()
+        .to_owned();
+
+    assert_eq!(
+        prompt,
+        "PIECE 1 (billing/invoice_test.go, lines 12-14):\n  12 | func TestTotal(t *testing.T) {\n> 13 |     inv.Total()\n  14 | }\nPIECE 2 (billing/invoice.go, lines 22-24, Total):\nSignature: func (i Invoice) Total() float64\n  22 | func (i Invoice) Total() float64 {\n  23 |     return i.Net\n  24 | }"
+    );
+}
+
+#[test]
+fn a_pair_without_a_pair_piece_uses_the_main_template() {
+    let prompt = PromptBuilder::new("MAIN {path}")
+        .with_pair_template(PAIR_TEMPLATE)
+        .build_pair(&two_file(None))
+        .as_str()
+        .to_owned();
+
+    assert_eq!(prompt, "MAIN billing/invoice_test.go");
+}
+
+#[test]
+fn pair_placeholders_are_empty_without_a_pair_piece() {
+    let prompt = PromptBuilder::new("[{pair_path}][{pair_code}]")
+        .build_pair(&two_file(None))
+        .as_str()
+        .to_owned();
+
+    assert_eq!(prompt, "[][]");
 }
 
 fn query_rule() -> RuleInput {

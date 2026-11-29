@@ -3,7 +3,8 @@
 
 use crate::core::domain::answer::Answer;
 use crate::core::domain::check_pair::CheckPair;
-use crate::core::domain::finding::Finding;
+use crate::core::domain::finding::{Finding, PairPlace};
+use crate::core::domain::piece_input::PieceInput;
 
 /// A place inside the piece: 1-based line and 1-based column in chars.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,42 +15,59 @@ struct Spot {
 
 /// The finding an answer gives for a pair, or `None` when the answer reports
 /// no violation or the violation does not hold up.
+///
+/// For a two-file pair the quote is looked for in the piece the answer names,
+/// then in the other; the changed-line check applies only to the main piece.
 #[must_use]
 pub fn verify(answer: &Answer, pair: &CheckPair, only_changed_lines: bool) -> Option<Finding> {
     if !answer.violation {
         return None;
     }
-    let text = &pair.piece.text;
     let quote = answer.quote.as_deref().map(strip_number_prefixes);
     let quote = quote.as_deref().map_or("", str::trim);
-    let model_line = piece_line(pair, answer.line);
-    let spot = if pair.rule.quote_required {
-        quote_spot(text, quote, model_line)?
+    let main = &pair.piece;
+    let pieces: Vec<(&PieceInput, Option<&PieceInput>)> = match &pair.pair {
+        Some(second) if answer.piece == Some(2) => vec![(second, Some(main)), (main, Some(second))],
+        Some(second) => vec![(main, Some(second)), (second, Some(main))],
+        None => vec![(main, None)],
+    };
+    let (piece, other, spot) = if pair.rule.quote_required {
+        pieces.into_iter().find_map(|(piece, other)| {
+            quote_spot(&piece.text, quote, piece_line(piece, answer.line))
+                .map(|spot| (piece, other, spot))
+        })?
     } else {
-        let line = model_line.unwrap_or(1);
+        let (piece, other) = pieces[0];
+        let line = piece_line(piece, answer.line).unwrap_or(1);
         let column = if quote.is_empty() {
             1
         } else {
-            starts(text, quote)
+            starts(&piece.text, quote)
                 .find(|spot| spot.line == line)
                 .map_or(1, |spot| spot.column)
         };
-        Spot { line, column }
+        (piece, other, Spot { line, column })
     };
-    let line = pair.piece.first_line.saturating_add(spot.line - 1);
-    if only_changed_lines && !pair.piece.changed_lines.contains(&line) {
+    let line = piece.first_line.saturating_add(spot.line - 1);
+    let in_main = std::ptr::eq(piece, main);
+    if only_changed_lines && in_main && !piece.changed_lines.contains(&line) {
         return None;
     }
     Some(Finding {
         rule_id: pair.rule.id.clone(),
         rule_name: pair.rule.name.clone(),
         severity: pair.rule.severity,
-        path: pair.piece.path.clone(),
+        path: piece.path.clone(),
         line,
         column: spot.column,
-        place: pair.piece.place.clone(),
+        place: piece.place.clone(),
         quote: quote.to_owned(),
         reason: answer.reason.clone().unwrap_or_default(),
+        pair: other.map(|other| PairPlace {
+            path: other.path.clone(),
+            line: other.first_line,
+            name: other.function.clone(),
+        }),
     })
 }
 
@@ -110,8 +128,7 @@ fn strip_number_prefix(line: &str) -> &str {
 
 /// The piece line of the model's file line; `None` when the model named no
 /// line or a line outside the piece.
-fn piece_line(pair: &CheckPair, file_line: Option<u32>) -> Option<u32> {
-    let piece = &pair.piece;
+fn piece_line(piece: &PieceInput, file_line: Option<u32>) -> Option<u32> {
     file_line
         .filter(|line| (piece.first_line..=piece.last_line).contains(line))
         .map(|line| line - piece.first_line + 1)

@@ -82,6 +82,7 @@ impl LlmClient for FakeModel {
                 line: Some(VIOLATION_LINE),
                 quote: Some(VIOLATION_QUOTE.to_owned()),
                 reason: Some(format!("answer {number}")),
+                piece: None,
             }),
             Reply::NoViolation => Ok(Answer::default()),
             Reply::Unreadable => Err(CallError::Unreadable),

@@ -28,13 +28,13 @@ Needs: 1
 Files: `smartsa/smartsa/components/rule-checker/`
 Needs: 1
 
-- [ ] 3.1 Red: unit test "Both pieces are in the prompt" (`{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}`, numbered `{pair_code}`)
-- [ ] 3.2 Green: `CheckPair` gains `pair: Option<PieceInput>`; the request carries the pair template; `PromptBuilder` fills the pair placeholders with the pair template for a pair with a pair piece
-- [ ] 3.3 Red: unit tests of the answer reader for `piece` (number, numeric string, other) and of `verify` for "A quote from the tested method" and "No piece field"
-- [ ] 3.4 Green: `Answer.piece`; `verify` reads the line and quote in the named piece; `Finding.pair` holds the other piece's path, first line and name
-- [ ] 3.5 Red: unit tests of `verify` for "A quote in the other piece is kept" and "A made-up quote in neither piece is dropped"
-- [ ] 3.6 Green: search the named piece, then the other; the changed-line check only for the main piece
-- [ ] 3.7 Commit the group
+- [x] 3.1 Red: unit test "Both pieces are in the prompt" (`{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}`, numbered `{pair_code}`)
+- [x] 3.2 Green: `CheckPair` gains `pair: Option<PieceInput>`; the request carries the pair template; `PromptBuilder` fills the pair placeholders with the pair template for a pair with a pair piece
+- [x] 3.3 Red: unit tests of the answer reader for `piece` (number, numeric string, other) and of `verify` for "A quote from the tested method" and "No piece field"
+- [x] 3.4 Green: `Answer.piece`; `verify` reads the line and quote in the named piece; `Finding.pair` holds the other piece's path, first line and name
+- [x] 3.5 Red: unit tests of `verify` for "A quote in the other piece is kept" and "A made-up quote in neither piece is dropped"
+- [x] 3.6 Green: search the named piece, then the other; the changed-line check only for the main piece
+- [x] 3.7 Commit the group
 
 ## 4. The pair line in the report
 

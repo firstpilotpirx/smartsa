@@ -19,8 +19,36 @@ fn null_fields_read_as_absent() {
             line: None,
             quote: None,
             reason: Some("r".to_owned()),
+            piece: None,
         })
     );
+}
+
+fn piece_of(text: &str) -> Option<u32> {
+    read_answer(text)
+        .map(|answer| answer.piece)
+        .unwrap_or(Some(0))
+}
+
+#[test]
+fn a_piece_number_is_read() {
+    assert_eq!(piece_of(r#"{"violation": true, "piece": 2}"#), Some(2));
+}
+
+#[test]
+fn a_piece_as_a_numeric_string_is_read() {
+    assert_eq!(piece_of(r#"{"violation": true, "piece": "2"}"#), Some(2));
+}
+
+#[test]
+fn another_piece_value_reads_as_none() {
+    assert_eq!(piece_of(r#"{"violation": true, "piece": "test"}"#), None);
+    assert_eq!(piece_of(r#"{"violation": true, "piece": [1]}"#), None);
+}
+
+#[test]
+fn a_missing_piece_reads_as_none() {
+    assert_eq!(piece_of(r#"{"violation": true}"#), None);
 }
 
 #[test]

@@ -1,13 +1,15 @@
-//! The prompt for one pair, built from the shared prompt template.
+//! The prompt for one pair, built from the shared prompt template or the
+//! pair prompt template.
 
 use super::json_text::json_string;
+use crate::core::domain::check_pair::CheckPair;
 use crate::core::domain::example::{Example, Verdict};
 use crate::core::domain::piece_input::PieceInput;
 use crate::core::domain::prompt::Prompt;
 use crate::core::domain::rule_input::RuleInput;
 
 /// The placeholders the template may name; any other braces stay as they are.
-const PLACEHOLDERS: [&str; 15] = [
+const PLACEHOLDERS: [&str; 20] = [
     "{name}",
     "{question}",
     "{violation_if}",
@@ -23,12 +25,19 @@ const PLACEHOLDERS: [&str; 15] = [
     "{scope}",
     "{lines}",
     "{changed_lines}",
+    "{pair_path}",
+    "{pair_lines}",
+    "{pair_function}",
+    "{pair_signature}",
+    "{pair_code}",
 ];
 
-/// Fills the known placeholders of the prompt template.
+/// Fills the known placeholders of the prompt template, or of the pair
+/// prompt template for a pair with a pair piece.
 #[derive(Debug, Clone)]
 pub struct PromptBuilder {
     template: String,
+    pair_template: String,
 }
 
 impl PromptBuilder {
@@ -36,38 +45,79 @@ impl PromptBuilder {
     pub fn new(template: &str) -> Self {
         Self {
             template: template.to_owned(),
+            pair_template: template.to_owned(),
         }
     }
 
-    /// The prompt for `piece` checked against `rule`, in one pass over the
-    /// template: a filled value is never searched for placeholders again.
+    /// The same builder with `pair_template` for a pair with a pair piece.
+    #[must_use]
+    pub fn with_pair_template(self, pair_template: &str) -> Self {
+        Self {
+            pair_template: pair_template.to_owned(),
+            ..self
+        }
+    }
+
+    /// The prompt of `pair`: from the pair template when it has a pair piece.
+    #[must_use]
+    pub fn build_pair(&self, pair: &CheckPair) -> Prompt {
+        let template = if pair.pair.is_some() {
+            &self.pair_template
+        } else {
+            &self.template
+        };
+        fill(template, &pair.piece, pair.pair.as_ref(), &pair.rule)
+    }
+
+    /// The prompt for `piece` checked against `rule`, from the main template.
     #[must_use]
     pub fn build(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
-        let mut out = String::with_capacity(self.template.len() + piece.text.len());
-        let mut rest = self.template.as_str();
-        while let Some(start) = rest.find('{') {
-            out.push_str(&rest[..start]);
-            let tail = &rest[start..];
-            if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
-                out.push_str(&value(name, piece, rule));
-                rest = &tail[name.len()..];
-            } else {
-                out.push('{');
-                rest = &tail[1..];
-            }
-        }
-        out.push_str(rest);
-        Prompt::new(out)
+        fill(&self.template, piece, None, rule)
     }
 }
 
-fn value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+/// `template` with its placeholders filled in one pass: a filled value is
+/// never searched for placeholders again.
+fn fill(template: &str, piece: &PieceInput, pair: Option<&PieceInput>, rule: &RuleInput) -> Prompt {
+    let mut out = String::with_capacity(template.len() + piece.text.len());
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
+            out.push_str(&value(name, piece, pair, rule));
+            rest = &tail[name.len()..];
+        } else {
+            out.push('{');
+            rest = &tail[1..];
+        }
+    }
+    out.push_str(rest);
+    Prompt::new(out)
+}
+
+fn value(
+    placeholder: &str,
+    piece: &PieceInput,
+    pair: Option<&PieceInput>,
+    rule: &RuleInput,
+) -> String {
+    if let Some(field) = placeholder.strip_prefix("{pair_") {
+        return pair.map_or_else(String::new, |pair| piece_value(&format!("{{{field}"), pair));
+    }
     match placeholder {
         "{name}" => rule.name.clone(),
         "{question}" => rule.question.clone(),
         "{violation_if}" => list(&rule.violation_if),
         "{not_violation}" => list(&rule.not_violation),
         "{examples}" => examples(&rule.examples),
+        _ => piece_value(placeholder, piece),
+    }
+}
+
+/// The value of a piece placeholder (`{path}`, `{code}` ...) for `piece`.
+fn piece_value(placeholder: &str, piece: &PieceInput) -> String {
+    match placeholder {
         "{language}" => piece.language.clone(),
         "{path}" => piece.path.clone(),
         "{package}" => piece.package.clone(),

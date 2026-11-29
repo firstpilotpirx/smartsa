@@ -1,6 +1,7 @@
 use super::verify;
 use crate::core::domain::answer::Answer;
 use crate::core::domain::check_pair::CheckPair;
+use crate::core::domain::finding::PairPlace;
 use crate::core::domain::piece_input::PieceInput;
 use crate::core::domain::rule_input::RuleInput;
 use crate::core::domain::severity::Severity;
@@ -35,6 +36,7 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
             not_violation: vec![],
             examples: vec![],
         },
+        pair: None,
     }
 }
 
@@ -48,7 +50,144 @@ fn violation(line: Option<u32>, quote: Option<&str>) -> Answer {
         line,
         quote: quote.map(str::to_owned),
         reason: Some("the check resets the counter".to_owned()),
+        piece: None,
     }
+}
+
+/// A Go test at lines 12-15 of the test file, its tested method at lines
+/// 22-24 of the source file as its pair; the test's lines 13-14 changed.
+fn two_file_pair(quote_required: bool) -> CheckPair {
+    let mut checked = pair(quote_required, vec![13, 14]);
+    checked.piece = PieceInput {
+        path: "billing/invoice_test.go".to_owned(),
+        language: "go".to_owned(),
+        package: "billing".to_owned(),
+        class: String::new(),
+        function: "TestTotalAddsTax".to_owned(),
+        signature: "func TestTotalAddsTax(t *testing.T)".to_owned(),
+        scope: "method".to_owned(),
+        place: "billing.TestTotalAddsTax".to_owned(),
+        text: "func TestTotalAddsTax(t *testing.T) {\n    inv := Invoice{Net: 100}\n    inv.Total()\n}"
+            .to_owned(),
+        first_line: 12,
+        last_line: 15,
+        changed_lines: vec![13, 14],
+    };
+    checked.pair = Some(PieceInput {
+        path: "billing/invoice.go".to_owned(),
+        language: "go".to_owned(),
+        package: "billing".to_owned(),
+        class: "Invoice".to_owned(),
+        function: "Total".to_owned(),
+        signature: "func (i Invoice) Total() float64".to_owned(),
+        scope: "method".to_owned(),
+        place: "billing.Invoice.Total".to_owned(),
+        text: "func (i Invoice) Total() float64 {\n    return i.Net\n}".to_owned(),
+        first_line: 22,
+        last_line: 24,
+        changed_lines: vec![],
+    });
+    checked
+}
+
+fn in_piece(piece: Option<u32>, line: u32, quote: &str) -> Answer {
+    Answer {
+        piece,
+        ..violation(Some(line), Some(quote))
+    }
+}
+
+fn place(path: &str, line: u32, name: &str) -> Option<PairPlace> {
+    Some(PairPlace {
+        path: path.to_owned(),
+        line,
+        name: name.to_owned(),
+    })
+}
+
+#[test]
+fn a_quote_from_the_tested_method() {
+    let answer = in_piece(Some(2), 23, "return i.Net");
+
+    let finding = verify(&answer, &two_file_pair(true), false);
+
+    let at = finding.map(|f| (f.path, f.line, f.column, f.pair));
+    assert_eq!(
+        at,
+        Some((
+            "billing/invoice.go".to_owned(),
+            23,
+            5,
+            place("billing/invoice_test.go", 12, "TestTotalAddsTax")
+        ))
+    );
+}
+
+#[test]
+fn no_piece_field_reads_as_the_test() {
+    let answer = in_piece(None, 14, "inv.Total()");
+
+    let finding = verify(&answer, &two_file_pair(true), false);
+
+    let at = finding.map(|f| (f.path, f.line, f.pair));
+    assert_eq!(
+        at,
+        Some((
+            "billing/invoice_test.go".to_owned(),
+            14,
+            place("billing/invoice.go", 22, "Total")
+        ))
+    );
+}
+
+#[test]
+fn a_quote_in_the_other_piece_is_kept() {
+    let answer = in_piece(Some(1), 23, "return i.Net");
+
+    let finding = verify(&answer, &two_file_pair(true), false);
+
+    assert_eq!(
+        finding.map(|f| (f.path, f.line)),
+        Some(("billing/invoice.go".to_owned(), 23))
+    );
+}
+
+#[test]
+fn a_made_up_quote_in_neither_piece_is_dropped() {
+    let answer = in_piece(Some(2), 23, "return i.Gross");
+
+    assert_eq!(verify(&answer, &two_file_pair(true), false), None);
+}
+
+#[test]
+fn the_changed_line_check_skips_a_quote_in_the_tested_method() {
+    let answer = in_piece(Some(2), 23, "return i.Net");
+
+    let finding = verify(&answer, &two_file_pair(true), true);
+
+    assert_eq!(finding.map(|f| f.line), Some(23));
+}
+
+#[test]
+fn the_changed_line_check_holds_for_a_quote_in_the_test() {
+    let answer = in_piece(Some(1), 12, "func TestTotalAddsTax");
+
+    assert_eq!(verify(&answer, &two_file_pair(true), true), None);
+}
+
+#[test]
+fn without_a_required_quote_the_finding_is_at_the_named_piece() {
+    let answer = Answer {
+        piece: Some(2),
+        ..violation(Some(23), None)
+    };
+
+    let finding = verify(&answer, &two_file_pair(false), false);
+
+    assert_eq!(
+        finding.map(|f| (f.path, f.line)),
+        Some(("billing/invoice.go".to_owned(), 23))
+    );
 }
 
 #[test]

@@ -63,6 +63,7 @@ fn request(input: &CheckInput) -> CheckRequest {
             dir: input.cwd.join(&config.cache_dir),
         },
         template: config.prompt_template.clone(),
+        pair_template: config.pair_prompt_template.clone(),
         only_changed_lines: config.only_changed_lines,
         pairs: input.items.iter().map(pair).collect(),
     }
@@ -97,6 +98,7 @@ fn pair(item: &CheckItem) -> CheckPair {
             not_violation: rule.prompt.not_violation.clone(),
             examples: item.examples.iter().map(example).collect(),
         },
+        pair: None,
     }
 }
 

@@ -18,7 +18,7 @@ pub use adapters::primary::check::gateway::check_result::CheckResult;
 pub use core::application::check_pairs::{CallOutcome, PairCall};
 pub use core::domain::check_pair::CheckPair;
 pub use core::domain::example::{Example, Verdict};
-pub use core::domain::finding::Finding;
+pub use core::domain::finding::{Finding, PairPlace};
 pub use core::domain::piece_input::PieceInput;
 pub use core::domain::rule_input::RuleInput;
 pub use core::domain::severity::Severity;

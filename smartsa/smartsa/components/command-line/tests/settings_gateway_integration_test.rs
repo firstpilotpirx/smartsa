@@ -172,6 +172,7 @@ fn the_view_gives_the_exclude_paths_the_lines_and_every_rule() {
             lines: None,
             votes: 1,
             quote_required: true,
+            needs_message: false,
             prompt: RulePrompt {
                 question: "The method name promises that it only reads data. \
                            Does the method change any state outside itself?\n"

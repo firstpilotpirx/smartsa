@@ -55,7 +55,7 @@ fn rule_spec(rule: &RuleFilter) -> RuleSpec {
         scope: rule.scope.clone(),
         lines: rule.lines.map(limit),
         votes: rule.votes,
-        needs_message: false,
+        needs_message: rule.needs_message,
         language_sets: rule.language_sets.iter().map(language_set).collect(),
     }
 }
@@ -79,7 +79,7 @@ fn piece_spec(piece: &Piece) -> PieceSpec {
         text: piece.text.clone(),
         first_line: piece.first_line,
         last_line: piece.last_line,
-        has_message: false,
+        has_message: piece.has_message(),
     }
 }
 

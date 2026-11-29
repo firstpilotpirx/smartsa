@@ -22,6 +22,8 @@ fn piece(name: &str) -> Piece {
         last_line: 5,
         changed_lines: vec![4],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     }
 }
 

@@ -54,8 +54,8 @@ Needs: none
 Files: `smartsa/smartsa/components/command-line/`, `smartsa/e2e/tests/features/code_pieces.feature`, `smartsa/e2e/tests/steps/`
 Needs: 1, 2, 3, 4, 5
 
-- [ ] 6.1 Red: E2E scenarios "A new file has no change piece", "The last commit is compared with its parent", "Unstaged changes are compared with the staged text", "The branch gives every message that touches the file" and "Uncommitted changes have no message" in `e2e/tests/features/code_pieces.feature`, with a test change rule from a rule path; run them and see them fail
-- [ ] 6.2 Green: command-line maps `before_text`, `message`, the `change` scope word, `needs_message` and `change_prompt_template` through its gateways and the dry run; the scenarios pass
+- [x] 6.1 Red: E2E scenarios "A new file has no change piece", "The last commit is compared with its parent", "Unstaged changes are compared with the staged text", "The branch gives every message that touches the file" and "Uncommitted changes have no message" in `e2e/tests/features/code_pieces.feature`, with a test change rule from a rule path; run them and see them fail
+- [x] 6.2 Green: command-line maps `before_text`, `message`, the `change` scope word, `needs_message` and `change_prompt_template` through its gateways and the dry run; the scenarios pass
 - [ ] 6.3 Commit the group (`kit ship`)
 
 ## 7. The start rule X01

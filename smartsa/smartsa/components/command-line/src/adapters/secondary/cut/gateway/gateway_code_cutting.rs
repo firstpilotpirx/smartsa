@@ -1,8 +1,8 @@
-use code_cutter::{CutGateway, PieceView, SourceFile};
+use code_cutter::{BeforeCodeView, CutGateway, PieceView, SourceFile};
 
 use crate::core::application::code_cutting::CodeCutting;
 use crate::core::domain::changed_file::ChangedFile;
-use crate::core::domain::piece::{Piece, PieceFacts};
+use crate::core::domain::piece::{BeforeCode, Piece, PieceFacts};
 use crate::core::domain::scope::Scope;
 
 /// Code cutting that calls Code cutter's primary cut gateway.
@@ -34,8 +34,8 @@ fn source_file(file: &ChangedFile) -> SourceFile {
         text: file.text.clone(),
         changed_lines: file.changed_lines.clone(),
         whole_file: file.whole_file,
-        before_text: None,
-        message: None,
+        before_text: file.before_text.clone(),
+        message: file.message.clone(),
     }
 }
 
@@ -57,5 +57,14 @@ fn piece(view: PieceView) -> Option<Piece> {
             signature: view.signature,
             place: view.place,
         },
+        before: view.before.map(before_code),
+        message: view.message,
     })
+}
+
+fn before_code(view: BeforeCodeView) -> BeforeCode {
+    BeforeCode {
+        text: view.text,
+        first_line: view.first_line,
+    }
 }

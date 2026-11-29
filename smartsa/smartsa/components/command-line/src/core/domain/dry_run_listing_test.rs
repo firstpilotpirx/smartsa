@@ -14,6 +14,8 @@ fn piece(path: &str, scope: Scope, name: &str, lines: (u32, u32)) -> Piece {
         last_line: lines.1,
         changed_lines: vec![lines.0],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     }
 }
 

@@ -16,6 +16,25 @@ pub struct Piece {
     pub changed_lines: Vec<u32>,
     /// Where the piece stands, as the cutter found it; empty when unknown.
     pub facts: PieceFacts,
+    /// The method's code before the change; only for a change piece.
+    pub before: Option<BeforeCode>,
+    /// The commit messages of the piece's file; only for a change piece.
+    pub message: Option<String>,
+}
+
+impl Piece {
+    /// The piece has a commit message that is not empty.
+    #[must_use]
+    pub fn has_message(&self) -> bool {
+        self.message.as_ref().is_some_and(|text| !text.trim().is_empty())
+    }
+}
+
+/// A method's code before the change and its first line in the old file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BeforeCode {
+    pub text: String,
+    pub first_line: u32,
 }
 
 /// The package, class chain, function, signature and place of a piece.

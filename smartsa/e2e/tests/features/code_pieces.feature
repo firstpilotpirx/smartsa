@@ -111,6 +111,42 @@ Feature: Code pieces and the dry run
       Then the output lists the class from its first line to its last line with the class rule
       And the output lists the whole file with the file rule
 
+  Rule: Change pieces
+
+    Scenario: A new file has no change piece
+      Given a git repository whose last commit adds a new Python file of one function
+      When the user asks for a dry run of the last commit with a change rule for Python
+      Then the output lists no pair with the change rule
+
+  Rule: Code before the change
+
+    Scenario: The last commit is compared with its parent
+      Given a git repository whose last commit changes the return value of a Go method
+      And a change rule for Go and a stub model server
+      When smartsa checks the last commit
+      Then the model is asked with the method's code before the commit and its code after it
+
+    Scenario: Unstaged changes are compared with the staged text
+      Given a git repository with a staged change and then an unstaged change to one Java method
+      And a change rule for Java and a stub model server
+      When smartsa checks the unstaged changes
+      Then the model is asked with the staged code of the method as the code before the change
+
+  Rule: Commit message of a change piece
+
+    Scenario: The branch gives every message that touches the file
+      Given a git repository whose branch left main and then made two commits that change one Go method and one commit that changes another file
+      And a change rule for Go and a stub model server
+      When smartsa checks the branch against main
+      Then the model is asked with the messages of the two commits that change the method's file, oldest first
+      And the model is not asked with the message of the other commit
+
+    Scenario: Uncommitted changes have no message
+      Given a git repository with an uncommitted change to a Go method
+      And a change rule for Go that does not need a message and a stub model server
+      When smartsa checks the uncommitted changes
+      Then the model is asked with an empty commit message
+
   Rule: A piece knows where it stands
 
     Scenario: A method's facts in each language

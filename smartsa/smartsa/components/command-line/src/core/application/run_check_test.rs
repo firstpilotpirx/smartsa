@@ -213,6 +213,8 @@ fn changed_file() -> ChangedFile {
         text: "package a\n".into(),
         changed_lines: vec![4],
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 
@@ -227,6 +229,8 @@ fn method_piece() -> Piece {
         last_line: 9,
         changed_lines: vec![4],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     }
 }
 

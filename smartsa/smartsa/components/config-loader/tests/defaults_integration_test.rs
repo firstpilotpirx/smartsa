@@ -47,6 +47,7 @@ fn every_settings_key_but_model_has_a_default_in_the_example_order() {
             "settings.rule_paths",
             "settings.rules",
             "prompt_template",
+            "change_prompt_template",
             "pair_prompt_template",
         ]
     );
@@ -78,6 +79,14 @@ fn the_pair_prompt_template_is_the_built_in_text() {
 }
 
 #[test]
+fn the_change_prompt_template_is_the_built_in_text() {
+    assert_eq!(
+        template_of("change_prompt_template"),
+        s(include_str!("../rules/change_prompt_template.txt"))
+    );
+}
+
+#[test]
 fn a_settings_path_is_a_key_or_a_map_of_keys() {
     assert!(DefaultsLayer::is_settings_path("model"));
     assert!(DefaultsLayer::is_settings_path("lines"));
@@ -91,7 +100,7 @@ fn a_settings_path_is_a_key_or_a_map_of_keys() {
 #[test]
 fn the_values_are_those_of_the_design() {
     let mut values: Vec<Value> = leaves().unwrap().into_iter().map(|(_, v, _)| v).collect();
-    values.truncate(values.len() - 2);
+    values.truncate(values.len() - 3);
     assert_eq!(
         values,
         [

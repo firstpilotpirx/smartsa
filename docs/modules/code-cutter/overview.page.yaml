@@ -17,12 +17,12 @@ blocks:
           classes:
             - {id: gw, at: [0, 0], name: "CutGateway", stereotype: "struct · primary adapter", methods: ["+ cut(files: &[SourceFile]): Vec<PieceView>", "+ pair_candidates(path: &str, language: &str, patterns: Option<&[String]>): Vec<String>", "+ tested_piece(test: &PieceView, file: &SourceFile): Option<PieceView>"]}
             - {id: cc, at: [0, 1], name: "CutPieces", stereotype: "struct · use case", methods: ["+ cut(files: &[ChangedFile]): Vec<Piece>"]}
-            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool"]}
+            - {id: cf, at: [0, 2], name: "ChangedFile", stereotype: "struct", fields: ["+ path: String", "+ text: String", "+ changed_lines: Vec<u32>", "+ whole_file: bool", "+ before_text: Option<String>", "+ message: Option<String>"]}
             - {id: pa, at: [1, 1], name: "UnitParser", stereotype: "trait · port", methods: ["+ units(language: Language, text: &str): Vec<CodeUnit>"]}
             - {id: pc, at: [1, 2], name: "TreeSitterParser", stereotype: "struct · adapter", fields: ["one tree-sitter grammar per code language; none for a config language"]}
-            - {id: pi, at: [1, 0], name: "Piece", stereotype: "struct", fields: ["+ path: String", "+ language: Language", "+ scope: Scope", "+ name: String", "+ text: String", "+ first_line: u32", "+ last_line: u32", "+ changed_lines: Vec<u32>"]}
+            - {id: pi, at: [1, 0], name: "Piece", stereotype: "struct", fields: ["+ path: String", "+ language: Language", "+ scope: Scope", "+ name: String", "+ text: String", "+ first_line: u32", "+ last_line: u32", "+ changed_lines: Vec<u32>", "+ before: Option<BeforeCode { text · first_line }>", "+ message: Option<String>"]}
             - {id: lang, at: [2, 0], name: "Language", stereotype: "enum", fields: ["Java", "Go", "Rust", "Python", "TypeScript", "Tsx", "Toml", "Yaml", "Json", "Xml", "Gradle", "GoMod", "Dockerfile", "Sql"]}
-            - {id: sc, at: [2, 1], name: "Scope", stereotype: "enum", fields: ["Diff", "Method", "Class", "File"]}
+            - {id: sc, at: [2, 1], name: "Scope", stereotype: "enum", fields: ["Diff", "Method", "Change", "Class", "File"]}
           rels:
             - {from: "gw", to: "cc", type: "depends", text: "calls"}
             - {from: "cc", to: "cf", type: "depends", text: "reads"}

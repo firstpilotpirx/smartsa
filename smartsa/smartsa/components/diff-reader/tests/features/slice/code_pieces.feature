@@ -25,3 +25,10 @@ Feature: Code pieces
       And an untracked Go file under generated and an untracked Go file outside it
       When the user asks for a dry run of the uncommitted changes
       Then the output lists only the function of the file outside generated
+
+  Rule: Code before the change
+
+    Scenario: A ready diff gives the code before it
+      Given a folder and a unified diff file that changes one line of a TypeScript method in that folder
+      When smartsa checks that diff file
+      Then the changed file's code before the diff holds the removed line

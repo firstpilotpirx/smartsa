@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: true
+needs_message: false
 pair: null
 prompt:
   question: >

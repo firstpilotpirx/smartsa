@@ -10,8 +10,8 @@ The start rule X01 SHALL be built into the binary as a change rule that needs a 
 - **AND** a stub model server that reports a violation only for the first method with the rule X01
 - **WHEN** smartsa checks the last commit
 - **THEN** the model server was asked about both methods with the rule X01 and the commit message
-- **AND** the report lists one X01 finding, with the first method's file, line and quote
-- **AND** the run exits with code 1
+- **AND** the report lists one X01 finding, a warning, with the first method's file, line and quote
+- **AND** the run exits with code 0, as a warning does not fail the run
 
 #### Scenario: X01 does not run with no commit message
 - **GIVEN** a git repository holding the X01 sample code of Go with an uncommitted change to one method

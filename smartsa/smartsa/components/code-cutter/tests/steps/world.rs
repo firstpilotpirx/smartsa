@@ -15,6 +15,8 @@ impl CutWorld {
             text: text.to_owned(),
             changed_lines,
             whole_file: false,
+            before_text: None,
+            message: None,
         });
     }
 

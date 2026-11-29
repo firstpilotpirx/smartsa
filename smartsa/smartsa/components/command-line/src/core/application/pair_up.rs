@@ -91,6 +91,8 @@ fn pair_file(
             text,
             changed_lines: Vec::new(),
             whole_file: false,
+            before_text: None,
+            message: None,
         })
 }
 

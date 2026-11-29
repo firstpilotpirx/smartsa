@@ -162,6 +162,7 @@ fn to_config(dto: ConfigDto) -> Result<Config, DecodeError> {
     Ok(Config {
         settings: to_settings(dto.settings)?,
         prompt_template: dto.prompt_template,
+        change_prompt_template: dto.change_prompt_template,
         pair_prompt_template: dto.pair_prompt_template,
         rules: Vec::new(),
     })
@@ -223,6 +224,7 @@ fn to_rule(dto: RuleDto, key: &KeyPath) -> Result<Rule, DecodeError> {
         votes: dto.votes,
         quote_required: dto.quote_required,
         callee_signatures: dto.callee_signatures,
+        needs_message: dto.needs_message,
         pair: dto
             .pair
             .map(|text| pick(&text, &key.key("pair"), PairKind::parse, PairKind::allowed))

@@ -50,4 +50,4 @@ Interface: CLI.
 ## Release
 
 SemVer: MINOR — a new rule kind.
-Target version: 0.12.0.
+Target version: 0.13.0.

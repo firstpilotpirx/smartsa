@@ -10,6 +10,7 @@ const FOLDER: &str = "src";
 const LINES: u32 = 5;
 const NO_CALL: &str = "print";
 const FILE_SCOPE: &str = "file";
+const CHANGE_SCOPE: &str = "change";
 
 // ---- Given: the changed code ----
 
@@ -61,6 +62,11 @@ fn changes_methods_one_calling(
     }
 }
 
+#[given(expr = "a git repository with an uncommitted change to a {word} method {string}")]
+fn uncommitted_method(world: &mut SelectWorld, lang: String, name: String) {
+    world.add_change(&lang, &name, false);
+}
+
 #[given(expr = "a git repository whose last commit changes a {word} file {string}")]
 fn changes_file(world: &mut SelectWorld, lang: String, name: String) {
     world.add_file(&lang, &name, LINES);
@@ -84,6 +90,19 @@ fn file_rule_with_limit(world: &mut SelectWorld, id: String, lang: String, min: 
     world.add_rule(&id, &lang, |rule| {
         FILE_SCOPE.clone_into(&mut rule.scope);
         rule.lines = Some(LineLimitSpec { min, max });
+    });
+}
+
+#[given(expr = "a change rule {string} for {word}")]
+fn change_rule(world: &mut SelectWorld, id: String, lang: String) {
+    world.add_rule(&id, &lang, |rule| CHANGE_SCOPE.clone_into(&mut rule.scope));
+}
+
+#[given(expr = "a change rule {string} for {word} that needs a commit message")]
+fn change_rule_needing_message(world: &mut SelectWorld, id: String, lang: String) {
+    world.add_rule(&id, &lang, |rule| {
+        CHANGE_SCOPE.clone_into(&mut rule.scope);
+        rule.needs_message = true;
     });
 }
 
@@ -148,6 +167,7 @@ fn regex_escape(text: &str) -> String {
 // ---- When ----
 
 #[when("the user asks for a dry run of the last commit")]
+#[when("the user asks for a dry run of the uncommitted changes")]
 #[when("the user asks for a dry run")]
 fn dry_run(world: &mut SelectWorld) {
     world.run();

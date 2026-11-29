@@ -1,3 +1,4 @@
+use super::commit_range::CommitRange;
 use super::revision::Revision;
 
 /// What a diff source gives for a mode.
@@ -13,9 +14,13 @@ pub enum DiffContent {
     WholeFiles(Vec<String>),
 }
 
-/// A source's answer: the changes and the version whose text is cut.
+/// A source's answer: the changes, the version whose text is cut, the
+/// version the mode compares against (`None` when it has none, as for a
+/// root commit) and the mode's commits (`None` for the working-tree modes).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceDiff {
     pub content: DiffContent,
     pub revision: Revision,
+    pub before: Option<Revision>,
+    pub commits: Option<CommitRange>,
 }

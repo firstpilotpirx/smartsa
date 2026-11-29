@@ -15,6 +15,7 @@ pub fn method_piece(path: &str, language: &str, name: &str, text: &str) -> Piece
         text: text.to_owned(),
         first_line: 10,
         last_line: 10 + lines - 1,
+        has_message: false,
     }
 }
 
@@ -37,6 +38,7 @@ pub fn method_rule(id: &str, languages: &[&str]) -> CompiledRule {
         scope: "method".to_owned(),
         lines: None,
         votes: 1,
+        needs_message: false,
         sets: vec![open_set(languages)],
     }
 }

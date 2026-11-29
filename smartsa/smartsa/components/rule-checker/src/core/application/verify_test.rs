@@ -24,6 +24,10 @@ fn pair(quote_required: bool, changed_lines: Vec<u32>) -> CheckPair {
             first_line: 40,
             last_line: 46,
             changed_lines,
+            before: None,
+            before_first_line: 0,
+            message: None,
+            is_change: false,
         },
         rule: RuleInput {
             id: "N01".to_owned(),
@@ -72,6 +76,10 @@ fn two_file_pair(quote_required: bool) -> CheckPair {
         first_line: 12,
         last_line: 15,
         changed_lines: vec![13, 14],
+        before: None,
+        before_first_line: 0,
+        message: None,
+        is_change: false,
     };
     checked.pair = Some(PieceInput {
         path: "billing/invoice.go".to_owned(),
@@ -86,6 +94,10 @@ fn two_file_pair(quote_required: bool) -> CheckPair {
         first_line: 22,
         last_line: 24,
         changed_lines: vec![],
+        before: None,
+        before_first_line: 0,
+        message: None,
+        is_change: false,
     });
     checked
 }

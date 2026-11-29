@@ -9,7 +9,7 @@ blocks:
       - kind: code-block
         lang: markdown
         code: |
-          SmartSA 0.12.0 · every file · 4 files · 9 pieces · 1 rule · qwen2.5-coder-14b-instruct-mlx
+          SmartSA 0.13.0 · every file · 4 files · 9 pieces · 1 rule · qwen2.5-coder-14b-instruct-mlx
 
           billing/invoice_test.go
             14:2   [error]  T17  Test does not check its method's result  in billing.TestTotalAddsTax

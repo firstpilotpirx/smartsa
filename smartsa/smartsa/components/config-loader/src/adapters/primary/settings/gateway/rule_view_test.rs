@@ -11,6 +11,7 @@ fn a_rule_view_carries_the_severity_the_quote_flag_and_the_prompt() {
     let view = RuleView::from(&source);
     assert_eq!(view.severity, "warning");
     assert!(view.quote_required);
+    assert!(!view.needs_message);
     assert_eq!(
         view.prompt,
         RulePromptView {

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Prompt from the template
-For each piece + rule pair, smartsa SHALL build the prompt from the shared prompt template, or from the pair prompt template for a pair of a two-file rule, by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases, examples, the piece's language and code, and the piece's facts of the next requirement. The examples SHALL be those of the language set that holds the piece's language. List values SHALL be written one item per line. The pair prompt template SHALL also take the pair placeholders `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}`, filled from the pair piece the same way, its code numbered like the main code. Any other curly braces in the template SHALL stay as they are.
+For each piece + rule pair whose piece is not a change piece, smartsa SHALL build the prompt from the shared prompt template, or from the pair prompt template for a pair of a two-file rule, by replacing only the known placeholders: the rule's name, question, violation signs, allowed cases and examples, and the piece's language, code and facts (next requirement). The examples SHALL be those of the piece's language set. List values SHALL be one item per line. The pair prompt template SHALL also take the pair placeholders `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}`, filled from the pair piece the same way, its code numbered like the main code. Other curly braces SHALL stay as they are.
 
 #### Scenario: Placeholders are filled
 - **GIVEN** a template that names the rule, its question, its violation signs, its allowed cases, the examples, the language and the code

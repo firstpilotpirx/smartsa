@@ -109,6 +109,12 @@ impl MergedSettings {
         self.loaded.config.prompt_template.clone()
     }
 
+    /// The prompt template of a change piece.
+    #[must_use]
+    pub fn change_prompt_template(&self) -> String {
+        self.loaded.config.change_prompt_template.clone()
+    }
+
     /// The prompt template of a two-file rule's pair.
     #[must_use]
     pub fn pair_prompt_template(&self) -> String {

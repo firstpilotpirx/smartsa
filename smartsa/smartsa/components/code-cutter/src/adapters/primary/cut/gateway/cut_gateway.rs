@@ -1,4 +1,4 @@
-use super::piece_view::PieceView;
+use super::piece_view::{BeforeCodeView, PieceView};
 use super::source_file::SourceFile;
 use crate::core::application::cut_pieces::CutPieces;
 use crate::core::domain::changed_file::ChangedFile;
@@ -19,8 +19,8 @@ impl CutGateway {
     }
 
     /// The pieces of every file in file order; in a file by first line, then
-    /// scope in the order diff, method, class, file. A file of another
-    /// language gives no piece.
+    /// scope in the order diff, method, change, class, file. A file of
+    /// another language gives no piece.
     #[must_use]
     pub fn cut(&self, files: &[SourceFile]) -> Vec<PieceView> {
         let changed: Vec<ChangedFile> = files.iter().map(changed_file).collect();
@@ -64,6 +64,8 @@ fn changed_file(file: &SourceFile) -> ChangedFile {
         text: file.text.clone(),
         changed_lines: file.changed_lines.clone(),
         whole_file: file.whole_file,
+        before_text: file.before_text.clone(),
+        message: file.message.clone(),
     }
 }
 
@@ -82,6 +84,11 @@ fn piece_view(piece: Piece) -> PieceView {
         function: piece.function,
         signature: piece.signature,
         place: piece.place,
+        before: piece.before.map(|before| BeforeCodeView {
+            text: before.text,
+            first_line: before.first_line,
+        }),
+        message: piece.message,
     }
 }
 

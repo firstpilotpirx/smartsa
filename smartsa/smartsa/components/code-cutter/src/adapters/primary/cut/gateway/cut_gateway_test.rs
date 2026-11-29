@@ -9,6 +9,8 @@ fn source(path: &str, text: &str) -> SourceFile {
         text: text.to_owned(),
         changed_lines: Vec::new(),
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 

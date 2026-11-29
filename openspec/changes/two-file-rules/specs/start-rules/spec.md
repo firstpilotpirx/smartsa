@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The start rules are built in
-The fourteen start rules — the ten code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the three config rules K06, K09, K14 and the two-file rule T17 — SHALL be built into the binary, one rule file each, so a project uses them with no rule path and gets their newer texts with each new smartsa version.
+The fifteen start rules — the ten code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the two-file rule T17, the three config rules K06, K09, K14 and the change rule X01 — SHALL be built into the binary, one rule file each, so a project uses them with no rule path and gets their newer texts with each new smartsa version.
 
 #### Scenario: A start rule runs with no rule path
 - **GIVEN** a git repository holding the Go sample code of the start rules

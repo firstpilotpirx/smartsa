@@ -1,5 +1,5 @@
-//! The prompt for one pair, built from the shared prompt template or the
-//! pair prompt template.
+//! The prompt for one pair, built from the shared prompt template, the
+//! change prompt template or the pair prompt template.
 
 use super::json_text::json_string;
 use crate::core::domain::check_pair::CheckPair;
@@ -32,21 +32,40 @@ const PLACEHOLDERS: [&str; 20] = [
     "{pair_code}",
 ];
 
-/// Fills the known placeholders of the prompt template, or of the pair
-/// prompt template for a pair with a pair piece.
+/// The placeholders only the change prompt template may name, besides the
+/// shared ones.
+const CHANGE_PLACEHOLDERS: [&str; 3] = ["{before}", "{after}", "{message}"];
+
+/// Fills the known placeholders of the prompt template, of the change prompt
+/// template for a change piece, or of the pair prompt template for a pair
+/// with a pair piece.
 #[derive(Debug, Clone)]
 pub struct PromptBuilder {
     template: String,
+    /// The template of a change piece.
+    change_template: String,
+    /// The template of a pair with a pair piece.
     pair_template: String,
 }
 
 impl PromptBuilder {
+    /// A builder whose change and pair templates are the shared template
+    /// until [`Self::with_change`] and [`Self::with_pair_template`] set
+    /// their own.
     #[must_use]
     pub fn new(template: &str) -> Self {
         Self {
             template: template.to_owned(),
+            change_template: template.to_owned(),
             pair_template: template.to_owned(),
         }
+    }
+
+    /// The same builder with `change_template` for change pieces.
+    #[must_use]
+    pub fn with_change(mut self, change_template: &str) -> Self {
+        change_template.clone_into(&mut self.change_template);
+        self
     }
 
     /// The same builder with `pair_template` for a pair with a pair piece.
@@ -58,34 +77,67 @@ impl PromptBuilder {
         }
     }
 
-    /// The prompt of `pair`: from the pair template when it has a pair piece.
+    /// The prompt of `pair`: from the pair template when it has a pair
+    /// piece, else as [`Self::build`] builds it.
     #[must_use]
     pub fn build_pair(&self, pair: &CheckPair) -> Prompt {
-        let template = if pair.pair.is_some() {
-            &self.pair_template
-        } else {
-            &self.template
+        let Some(other) = pair.pair.as_ref() else {
+            return self.build(&pair.piece, &pair.rule);
         };
-        fill(template, &pair.piece, pair.pair.as_ref(), &pair.rule)
+        fill(
+            &self.pair_template,
+            pair.piece.text.len() + other.text.len(),
+            find_shared,
+            |name| value(name, &pair.piece, Some(other), &pair.rule),
+        )
     }
 
-    /// The prompt for `piece` checked against `rule`, from the main template.
+    /// The prompt for `piece` checked against `rule`, in one pass over the
+    /// template: a filled value is never searched for placeholders again.
+    /// A change piece is built from the change template.
     #[must_use]
     pub fn build(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
-        fill(&self.template, piece, None, rule)
+        if piece.is_change {
+            return self.build_change(piece, rule);
+        }
+        fill(&self.template, piece.text.len(), find_shared, |name| {
+            value(name, piece, None, rule)
+        })
+    }
+
+    /// The prompt of a change piece from the change template: the shared
+    /// placeholders and the code before, the code after and the message.
+    fn build_change(&self, piece: &PieceInput, rule: &RuleInput) -> Prompt {
+        fill(
+            &self.change_template,
+            2 * piece.text.len(),
+            |tail| {
+                CHANGE_PLACEHOLDERS
+                    .into_iter()
+                    .chain(PLACEHOLDERS)
+                    .find(|name| tail.starts_with(name))
+            },
+            |name| change_value(name, piece, rule),
+        )
     }
 }
 
-/// `template` with its placeholders filled in one pass: a filled value is
-/// never searched for placeholders again.
-fn fill(template: &str, piece: &PieceInput, pair: Option<&PieceInput>, rule: &RuleInput) -> Prompt {
-    let mut out = String::with_capacity(template.len() + piece.text.len());
+/// `template` with each placeholder that `find` names at the start of the
+/// rest replaced by its `value`, in one pass; `extra` is the room reserved
+/// beyond the template's length.
+fn fill(
+    template: &str,
+    extra: usize,
+    find: impl Fn(&str) -> Option<&'static str>,
+    value: impl Fn(&str) -> String,
+) -> Prompt {
+    let mut out = String::with_capacity(template.len() + extra);
     let mut rest = template;
     while let Some(start) = rest.find('{') {
         out.push_str(&rest[..start]);
         let tail = &rest[start..];
-        if let Some(name) = PLACEHOLDERS.iter().find(|name| tail.starts_with(**name)) {
-            out.push_str(&value(name, piece, pair, rule));
+        if let Some(name) = find(tail) {
+            out.push_str(&value(name));
             rest = &tail[name.len()..];
         } else {
             out.push('{');
@@ -94,6 +146,29 @@ fn fill(template: &str, piece: &PieceInput, pair: Option<&PieceInput>, rule: &Ru
     }
     out.push_str(rest);
     Prompt::new(out)
+}
+
+/// The shared placeholder at the start of `tail`, if any.
+fn find_shared(tail: &str) -> Option<&'static str> {
+    PLACEHOLDERS.into_iter().find(|name| tail.starts_with(name))
+}
+
+fn change_value(placeholder: &str, piece: &PieceInput, rule: &RuleInput) -> String {
+    match placeholder {
+        "{before}" => before(piece),
+        "{after}" => code(piece),
+        "{message}" => piece.message.clone().unwrap_or_default(),
+        _ => value(placeholder, piece, None, rule),
+    }
+}
+
+/// The piece's code before the change, each line with its old file line
+/// number, written as [`code`] writes the code after it.
+fn before(piece: &PieceInput) -> String {
+    let text = piece.before.as_deref().unwrap_or_default();
+    let first = piece.before_first_line.max(1);
+    let last = first.saturating_add(count(text.lines().count()).saturating_sub(1));
+    numbered(text, first, last, |_| false)
 }
 
 fn value(

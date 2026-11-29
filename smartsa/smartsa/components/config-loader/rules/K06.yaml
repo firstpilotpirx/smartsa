@@ -7,6 +7,7 @@ lines: {min: 1, max: 400}
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
 pair: null
 prompt:
   question: >

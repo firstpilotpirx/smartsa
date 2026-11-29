@@ -6,8 +6,8 @@ Project name: **Smart Static Analyzer**; short name and command: `smartsa`. The 
 
 Related files:
 
-- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 14 start rules.
-- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 14 built-in start rules, one rule file each, and the built-in prompt template and pair prompt template.
+- [smartsa.example.yaml](smartsa.example.yaml) — an example settings file that turns on the 15 start rules.
+- [config-loader rules](../smartsa/smartsa/components/config-loader/rules/) — the 15 built-in start rules, one rule file each, and the built-in prompt, change prompt and pair prompt templates.
 - [rule-catalog.md](rule-catalog.md) — the catalog of candidate rules (short statements, not ready prompts).
 
 ## 1. Goal
@@ -20,19 +20,19 @@ A small local model (about 7–14B parameters) does the check.
 
 1. **One rule and one piece of code per model call.** A whole PR with a set of rules is never sent in one request. A two-file rule (`pair: tested_code`) gets two pieces in one call: the test and the method it tests. Code finds the tested method, never the model (the owner's decision, 2026-11-29).
 2. **Everything in English**: the prompt template, the rule texts, the examples, the model's answers.
-3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template` and `pair_prompt_template`. Each rule lives in its own rule file. The 14 start rules and both prompt templates are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
+3. **Settings and rules live in different files** (2026-11-29). `smartsa.yaml` holds `settings` and, when wanted, its own `prompt_template`, `change_prompt_template` and `pair_prompt_template`. Each rule lives in its own rule file. The 15 start rules and the three prompt templates are built into the binary; `settings.rule_paths` adds more rule files; `settings.rules` turns rules on by id or prefix.
 4. **Every rule has the same set of fields.** An unused field is `null`.
 5. **Regular expressions on the name and on the text of the piece decide whether a rule applies.** The rule format has no AST queries.
 6. **Language differences go into `language_sets`**: the meaning of a rule is written once; the regexes, paths and examples are given per set of languages. Within one rule, a language belongs to one set only.
 7. **No external reference.** Glossary, invariants and project conventions are written straight into the rule text.
 8. **No `confidence` field.** A rule's reliability is not stored in its description.
-9. **Start with the 14 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the two-file rule T17 and the 3 config rules K06, K09, K14; the rest are added later.
+9. **Start with the 15 built-in rules**: the 10 code rules N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, the two-file rule T17, the 3 config rules K06, K09, K14 and the change rule X01; the rest are added later.
 
 ## 3. Config format
 
 Two kinds of files:
 
-- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template` and `pair_prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
+- **The settings file** `smartsa.yaml` holds `settings` (§ 3.1) and may hold `prompt_template`, `change_prompt_template` and `pair_prompt_template` (§ 3.2). It holds no rule bodies: a top-level `rules` list, the form of earlier versions, fails the run with a hint. The reference is [smartsa.example.yaml](smartsa.example.yaml).
 - **A rule file** holds one rule (§ 3.3). Its name is the rule id plus `.yaml` or `.yml`. The built-in rule files are in [config-loader/rules](../smartsa/smartsa/components/config-loader/rules/).
 
 The available rules are the built-in ones and the rule files under every path of `settings.rule_paths`. A path is a folder or a file; a relative path is taken from the folder of the run; a folder is read with its subfolders, and only `*.yaml` and `*.yml` files are read. A missing path fails the run. Two rule files with one id fail the run.
@@ -69,11 +69,19 @@ The prompt text shared by all rules. It is built into the binary; a top-level `p
 | `{class}` | the chain of types holding the piece, joined by `::` for Rust and `.` for the rest |
 | `{function}` | the method or function name |
 | `{signature}` | the declaration without its body, annotations or decorators |
-| `{scope}` | the scope of the piece: `diff`, `method`, `class` or `file` |
+| `{scope}` | the scope of the piece: `diff`, `method`, `change`, `class` or `file` |
 | `{lines}` | the piece's lines as `first-last` |
 | `{changed_lines}` | the changed lines as runs, such as `42-44, 50` |
 
 A fact the piece does not have is filled with an empty text.
+
+A change piece (`scope: change`) is built from `change_prompt_template` instead. It is built into the binary too; a top-level `change_prompt_template` in `smartsa.yaml` replaces it. It takes the placeholders above, where `{code}` is the same as `{after}`, and three more:
+
+| Placeholder | Source |
+| --- | --- |
+| `{before}` | the method before the change, written like `{code}`, with the old file's line numbers |
+| `{after}` | the method after the change, the checked piece |
+| `{message}` | the full messages of the commits that touch the file, oldest first, joined by a blank line |
 
 A two-file rule uses the pair prompt template instead. It is also built in; a top-level `pair_prompt_template` replaces it. It takes every placeholder above for the test, and `{pair_path}`, `{pair_lines}`, `{pair_function}`, `{pair_signature}` and `{pair_code}` for the tested method. The answer may hold `"piece": 1` (the quote is from the test) or `2` (from the tested method); a missing value is 1.
 
@@ -85,14 +93,15 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S, T and K; a team picks other letters |
+| `id` | string | Identifier: one or more capital letters, then two or more digits (`N01`, `TEAM12`); equals the file name without its extension. The built-in groups are N, D, L, C, U, S, T, K and X; a team picks other letters |
 | `name` | string | Short name; goes into the prompt and the finding |
 | `severity` | `error`, `warning`, `hint` | How important a finding is |
-| `scope` | `method`, `class`, `file`, `diff` | Which piece of code the model gets |
+| `scope` | `method`, `class`, `file`, `diff`, `change` | Which piece of code the model gets; `change` is a changed method with its text before the change and the commit messages |
 | `lines` | `{min, max}` or `null` | Own size limit; `null` — the shared one from `settings` |
 | `votes` | number | How many times to run the rule; the result is the majority |
 | `quote_required` | bool | Whether the answer must hold a quote |
 | `callee_signatures` | bool | Whether to put the signatures of called methods before the code |
+| `needs_message` | bool | Whether the rule needs a commit message; with no message it does not run |
 | `pair` | `tested_code` or `null` | `tested_code` makes a two-file rule: the model gets a test and the method it tests. Needs `scope: method`; `null` — a one-piece rule |
 | `prompt.question` | text | The question to the model |
 | `prompt.violation_if` | list | Concrete signs of a violation |
@@ -118,7 +127,7 @@ One rule file holds one rule with every field below; an unused field is `null`. 
 1. Get the diff (a PR or uncommitted changes).
 2. Drop the files in `exclude_paths`; detect each file's language by its extension, or by its name when no extension names one (`Dockerfile`, `Containerfile`, `go.mod`). A config file gives only file and diff pieces.
 3. Use the diff to find the changed methods and classes and cut them out whole. The model gets a whole method, not pieces of the diff.
-4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not.
+4. For each piece, pick the rules: turned on by `settings.rules`, a matching `scope`, the language in one of the `language_sets`, `paths` match, the `lines` limit holds, `name_regex` and `body_regex` match, `skip_if_regex` does not, and a commit message exists when `needs_message: true`.
 5. For each "piece + rule" pair, build the prompt from the template and call the model. If `votes` is above 1, call it that many times and take the majority.
 6. Parse the JSON answer. Invalid JSON counts as no finding.
 7. Post-check: if `quote_required: true`, the quote must appear word for word in the piece, else the finding is dropped. If `only_changed_lines: true`, the quote must fall on changed lines.
@@ -147,15 +156,15 @@ These items came up as ideas. Each needs a decision before or during the impleme
 
 ## 6. Postponed
 
-- **Diff rules** (`scope: diff`, group X of the catalog). They need a second prompt template with "before", "after" and the commit message.
+- **More diff rules** (group X of the catalog). X01 is built in with `scope: change`; the other X rules wait.
 - **More kinds of two-file rules**: comparing config profiles, the second half of a paired operation (open and close, encode and decode). A test and the method it tests are done (`pair: tested_code`, T17); the field leaves room for these kinds.
 - **Several violations in one piece.** The answer holds one violation now; `scope: class` and `file` will need a list.
 - **More config rules** (group K of the catalog). The start config rules K06, K09 and K14 are built in; the others, a secret in any config (K03) and checks across two config files among them, wait.
 
 ## 7. Known difficulties
 
-- **`callee_signatures`.** To add the signatures of called methods, the linter must find their declarations, which means reading imports and types. Of the 10 start rules, only one needs it (C01). An allowed simplification for the first version: look for declarations only in the same file and in the files of the diff.
-- **Number of calls.** 20 changed methods and 10 rules give up to 200 requests. The main savings are the applicability regexes and the cache.
+- **`callee_signatures`.** To add the signatures of called methods, the linter must find their declarations, which means reading imports and types. Of the 15 start rules, only one needs it (C01). An allowed simplification for the first version: look for declarations only in the same file and in the files of the diff.
+- **Number of calls.** 20 changed methods and 14 rules give up to 280 requests. The main savings are the applicability regexes and the cache.
 - **Examples in another language.** In shared sets the examples are written in Java, although the set includes other languages. How much this lowers the quality on a small model is not checked.
 
 ## 8. Open questions
@@ -165,11 +174,11 @@ These items came up as ideas. Each needs a decision before or during the impleme
 3. Where does the linter run: pre-commit, CI, by hand from a terminal?
 4. In what form are the findings reported: text in the terminal, JSON, SARIF, PR comments?
 5. Does `severity: error` block a commit or a build?
-6. Which `scope` values does the first version support? All 10 start rules use `method`.
+6. Which `scope` values does the first version support? The 10 code start rules use `method`, the 3 config rules `file`, X01 `change`.
 
 ## 9. State now
 
-- The config format is agreed; the 14 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
+- The config format is agreed; the 15 start rules are built in, and [smartsa.example.yaml](smartsa.example.yaml) turns them on.
 - The example is checked for form only: the YAML parses, the fields are uniform, the regexes compile, the example quotes are in their code.
 - No rule has run on a model yet. Rule texts and the `not_violation` bounds will need tuning after the first runs.
 
@@ -180,6 +189,6 @@ These items came up as ideas. Each needs a decision before or during the impleme
 3. Self-check of the rules on their examples — the first quality measurement without real code.
 4. Cut methods out of a file, then out of a diff.
 5. Pick rules by regular expressions and paths.
-6. Run the 10 rules on a real repository, label 50–100 findings by hand, tune the rule texts.
+6. Run the 14 rules on a real repository, label 50–100 findings by hand, tune the rule texts.
 7. Cache, suppression in code, output format.
 8. Grow the rule set; then the postponed items of section 6.

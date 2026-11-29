@@ -7,6 +7,7 @@ lines: null
 votes: 1
 quote_required: true
 callee_signatures: false
+needs_message: false
 pair: null
 prompt:
   question: Does the method retry a call in a loop with no limit?

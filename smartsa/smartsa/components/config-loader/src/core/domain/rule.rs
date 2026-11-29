@@ -20,6 +20,8 @@ pub struct Rule {
     pub votes: u32,
     pub quote_required: bool,
     pub callee_signatures: bool,
+    /// The rule is paired only with a piece that has a commit message.
+    pub needs_message: bool,
     /// The second piece of a two-file rule; `None` is a one-piece rule.
     pub pair: Option<PairKind>,
     pub prompt: RulePrompt,

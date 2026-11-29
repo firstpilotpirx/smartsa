@@ -23,6 +23,8 @@ fn piece(path: &str, name: &str) -> Piece {
         last_line: 5,
         changed_lines: vec![3],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     }
 }
 
@@ -56,6 +58,8 @@ fn file(path: &str, changed: Vec<u32>) -> ChangedFile {
         text: "package a\n".into(),
         changed_lines: changed,
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 

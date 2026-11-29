@@ -244,6 +244,14 @@ fn rule_file_pair_paths_without_pair(world: &mut SettingsWorld, id: String) {
     world.add_rule_file("rules/P01.yaml", &text);
 }
 
+#[given(
+    expr = "a rule file of the rule {word} written for an earlier version, with no needs-message field"
+)]
+fn rule_file_without_needs_message(world: &mut SettingsWorld, id: String) {
+    assert_eq!(id, "P01", "the steps edit only the rule P01");
+    world.add_rule_file("rules/P01.yaml", &rule_with_line("needs_message: ", None));
+}
+
 #[given(expr = "a rule file named for the rule {word} that holds the id {word}")]
 fn rule_file_with_other_id(world: &mut SettingsWorld, name: String, id: String) {
     world.add_rule_file(&format!("rules/{name}.yaml"), &rule_text(&id));
@@ -420,6 +428,14 @@ fn file_with_pair_template(world: &mut SettingsWorld) {
     world.valid_file();
     world.append_file(
         "pair_prompt_template: |\n  RULE: {name}\n  TEST:\n  {code}\n  TESTED:\n  {pair_code}\n",
+    );
+}
+
+#[given("a settings file with its own change prompt template and no prompt template")]
+fn file_with_change_template(world: &mut SettingsWorld) {
+    world.valid_file();
+    world.append_file(
+        "change_prompt_template: |\n  RULE: {name}\n  MESSAGE: {message}\n  BEFORE:\n  {before}\n  AFTER:\n  {after}\n",
     );
 }
 
@@ -692,7 +708,7 @@ fn names_entry_and_available_ids(world: &mut SettingsWorld, entry: String) {
     assert!(text.contains(&world.file_name()), "{text:?}");
     assert_eq!(
         error.hint(),
-        "use one of: C01, C06, D01, K06, K09, K14, L01, L05, N01, S01, S03, T02, T17, U02"
+        "use one of: C01, C06, D01, K06, K09, K14, L01, L05, N01, S01, S03, T02, T17, U02, X01"
     );
 }
 
@@ -745,6 +761,20 @@ fn names_pair_and_method_scope(world: &mut SettingsWorld) {
 #[then("the error output names the rule file and the pair paths field")]
 fn names_pair_paths(world: &mut SettingsWorld) {
     assert_rule_check_error(world, &["pair_paths"]);
+}
+
+#[then(expr = "the output shows the change prompt template from {}")]
+fn change_template_from(world: &mut SettingsWorld, layer: String) {
+    let (_, origin) = world.shown("change_prompt_template");
+    assert_layer(world, &origin, &layer);
+}
+
+#[then("the error output names the needs-message field as missing and the rule file")]
+fn names_missing_needs_message(world: &mut SettingsWorld) {
+    let text = world.error().text().to_owned();
+    assert!(text.contains("needs_message"), "{text:?}");
+    assert!(text.contains("missing"), "{text:?}");
+    assert!(text.contains(&world.rule_path_of("P01")), "{text:?}");
 }
 
 #[then("the run fails with exit code 2")]

@@ -55,6 +55,7 @@ impl SettingsView for GatewaySettingsView {
             cache: cache.enabled,
             cache_dir: cache.dir,
             prompt_template: self.merged.prompt_template(),
+            change_prompt_template: self.merged.change_prompt_template(),
             pair_prompt_template: self.merged.pair_prompt_template(),
             only_changed_lines: self.merged.only_changed_lines(),
             fail_on: self.merged.fail_on().as_str().to_owned(),
@@ -79,6 +80,7 @@ fn rule_filter(rule: &RuleView) -> RuleFilter {
         lines: rule.lines.map(limit),
         votes: rule.votes,
         quote_required: rule.quote_required,
+        needs_message: rule.needs_message,
         pair: rule.pair.clone(),
         prompt: RulePrompt {
             question: rule.prompt.question.clone(),

@@ -110,6 +110,8 @@ fn piece(value: &str) -> Option<Piece> {
         last_line: last.parse().ok()?,
         changed_lines: vec![first_line],
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     })
 }
 
@@ -130,6 +132,8 @@ fn tested(value: &str) -> Option<(String, String, Piece)> {
         last_line: last.parse().ok()?,
         changed_lines: Vec::new(),
         facts: PieceFacts::default(),
+        before: None,
+        message: None,
     };
     Some(((*test_path).to_owned(), (*test_name).to_owned(), method))
 }
@@ -152,6 +156,8 @@ impl ChangedCode for FixtureCode {
                 text: String::new(),
                 changed_lines: Vec::new(),
                 whole_file: false,
+                before_text: None,
+                message: None,
             })
             .collect())
     }

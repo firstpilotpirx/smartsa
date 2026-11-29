@@ -6,6 +6,8 @@ fn file(changed_lines: Vec<u32>, whole_file: bool) -> ChangedFile {
         text: "a\nb\nc\nd\n".into(),
         changed_lines,
         whole_file,
+        before_text: None,
+        message: None,
     }
 }
 

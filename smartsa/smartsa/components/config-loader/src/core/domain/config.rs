@@ -3,12 +3,14 @@ use super::key_path::KeyPath;
 use super::rule::Rule;
 use super::settings::Settings;
 
-/// The merged and decoded settings with the prompt template and the rules
+/// The merged and decoded settings with the prompt templates and the rules
 /// turned on, in available order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub settings: Settings,
     pub prompt_template: String,
+    /// The template of the prompt for a change piece.
+    pub change_prompt_template: String,
     /// The prompt template of a two-file rule's pair.
     pub pair_prompt_template: String,
     pub rules: Vec<Rule>,

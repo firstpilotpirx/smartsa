@@ -51,6 +51,8 @@ pub struct CheckRequest {
     pub cache: CacheSettings,
     /// The shared prompt template.
     pub template: String,
+    /// The change prompt template, for change pieces.
+    pub change_template: String,
     /// The pair prompt template, for a pair of a two-file rule.
     pub pair_template: String,
     pub only_changed_lines: bool,

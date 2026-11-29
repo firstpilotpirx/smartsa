@@ -154,6 +154,13 @@ Feature: Settings
       Then the run fails with exit code 2
       And the error output names the rule file and the pair paths field
 
+    Scenario: A rule file with no needs-message field fails
+      Given a rule file of the rule P01 written for an earlier version, with no needs-message field
+      And a settings file that names it as a rule path
+      When the user starts a run
+      Then the run fails with exit code 2
+      And the error output names the needs-message field as missing and the rule file
+
   Rule: Rule id form
 
     Scenario: An id that differs from the file name fails
@@ -211,6 +218,12 @@ Feature: Settings
       Given a settings file with its own prompt template
       When the user asks for the merged settings
       Then the output shows the prompt template from the settings file
+
+    Scenario: The settings file replaces the change prompt template
+      Given a settings file with its own change prompt template and no prompt template
+      When the user asks for the merged settings
+      Then the output shows the change prompt template from the settings file
+      And the output shows the prompt template from the default
 
   Rule: Built-in pair prompt template
 

@@ -101,6 +101,8 @@ fn input(url: &str, cwd: &TempDir) -> CheckInput {
                 last_line: 13,
                 changed_lines: vec![10, 11, 12, 13],
                 facts: PieceFacts::default(),
+                before: None,
+                message: None,
             },
             rule: RuleFilter {
                 id: "N01".to_owned(),

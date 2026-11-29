@@ -35,6 +35,7 @@ pub fn rule(id: &str) -> Rule {
         votes: 1,
         quote_required: true,
         callee_signatures: false,
+        needs_message: false,
         pair: None,
         prompt: RulePrompt {
             question: "Does the code do the thing?".into(),
@@ -71,6 +72,7 @@ pub fn config() -> Config {
     Config {
         settings: settings(),
         prompt_template: "RULE: {name}\n".into(),
+        change_prompt_template: "RULE: {name}\nBEFORE: {before}\n".into(),
         pair_prompt_template: "PAIR: {name}\n".into(),
         rules: vec![rule("N01"), rule("D01")],
     }

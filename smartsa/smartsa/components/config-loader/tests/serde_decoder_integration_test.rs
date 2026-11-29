@@ -31,6 +31,8 @@ const DEFAULTED_SETTINGS: &str = "settings:
 
 /// The prompt template the defaults layer gives when the file has none.
 const DEFAULTED_TEMPLATE: &str = "prompt_template: \"RULE: {name}\\n\"\n";
+/// The change prompt template the defaults layer gives when the file has none.
+const DEFAULTED_CHANGE_TEMPLATE: &str = "change_prompt_template: \"BEFORE: {before}\\n\"\n";
 /// The pair prompt template the defaults layer gives when the file has none.
 const DEFAULTED_PAIR_TEMPLATE: &str = "pair_prompt_template: \"PAIR: {name}\\n\"\n";
 
@@ -47,6 +49,9 @@ fn decode(text: &str) -> Result<Result<Config, DecodeError>, String> {
         .any(|line| line.starts_with("prompt_template:"))
     {
         merged.push_str(DEFAULTED_TEMPLATE);
+    }
+    if !merged.contains("change_prompt_template:") {
+        merged.push_str(DEFAULTED_CHANGE_TEMPLATE);
     }
     if !merged.contains("pair_prompt_template:") {
         merged.push_str(DEFAULTED_PAIR_TEMPLATE);
@@ -65,6 +70,7 @@ fn decode_rule(text: &str) -> Result<Result<Rule, DecodeError>, String> {
 fn a_rule_file_decodes() {
     let rule = decode_rule(RULE_P01).unwrap().unwrap();
     assert_eq!(rule.id, "P01");
+    assert!(!rule.needs_message);
     assert_eq!(rule.language_sets[0].languages, ["java", "typescript"]);
 }
 

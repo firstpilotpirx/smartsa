@@ -332,7 +332,7 @@ These rules compare "before" and "after"; the input is a diff and the commit mes
 
 | ID | Violation when… | Example | Context |
 | --- | --- | --- | --- |
-| X01 | The commit message does not match the changes | "fix typo", but the calculation logic changed | D · A |
+| X01 | The commit message does not match the changes | "fix typo", but the calculation logic changed | D · A· start rule |
 | X02 | Unrelated changes in one commit | a feature, a refactoring and a config edit together | D · A |
 | X03 | Behavior changed, tests did not | a new branch without a test | D · B |
 | X04 | Behavior changed, the nearby comment or doc did not | Javadoc describes the old behavior | D · A |
@@ -457,7 +457,7 @@ The most valuable rules are your own: team agreements that now live in people's 
 - Logs are written in English; texts for the user go through i18n.
 - Decisions from ADRs: "for X we do not use Y".
 
-Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02. For tests, start with the two-file rule T17: smartsa gives the model the test and the method it tests. For config files, start with the three level-A file rules K06, K09 and K14. smartsa builds in 14 start rules: N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, T17, K06, K09 and K14. The built-in K09 leaves out the layer-order sign; it checks the `latest` tag, running as root and a secret in `ENV` or `ARG`.
+Start with ten level-A rules on a single method, where a violation almost always means a bug: N01, D01, L01, L05, L09, C01, C06, C12, S01, T02. For tests, start with the two-file rule T17: smartsa gives the model the test and the method it tests. For config files, start with the three level-A file rules K06, K09 and K14. For a commit, start with X01; smartsa builds it in as a change rule (`scope: change`) that sees the method before and after the change and the commit messages, and does not run with no message. smartsa builds in 15 start rules: N01, D01, L01, L05, C01, C06, U02, S01, S03, T02, T17, K06, K09, K14 and X01. The built-in K09 leaves out the layer-order sign; it checks the `latest` tag, running as root and a secret in `ENV` or `ARG`.
 
 1. Run these rules on your repository and label 50–100 hits by hand.
 2. Keep the rules with precision above 70%; for the rest, rewrite the examples or the pre-filter.

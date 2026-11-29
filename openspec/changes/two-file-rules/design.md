@@ -41,7 +41,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | Cache | no change: the key hashes the prompt, which holds both pieces | | |
 | Start rule | `T17` "Test does not check its method's result" in `docs/rule-catalog.md` group T (context `M+M · A`); one language set per language with filters that pick tests: Java `body_regex: '@Test'`, Go `name_regex: '^Test'`, Python `name_regex: '^test'`, Rust `body_regex: '#\[(tokio::)?test\]'`, TypeScript `paths: ['**/*.test.ts', '**/*.spec.ts', …]`; two examples each | each language's own test form | one set for all |
 | E2E samples | per language a source file, a test file with a planted test (calls the method, asserts nothing about its result) and a near miss (asserts the result), plus a Go test with no source file; the stub server answers the planted test with a quote from the test | acceptance bar | |
-| Version | MINOR, 0.12.0, above every version the changes in flight name; `kit version-check` confirms; bump in the last group | | |
+| Version | MINOR, 0.13.0, above every version the changes in flight name; `kit version-check` confirms; bump in the last group | | |
 
 ### Test level per scenario
 
@@ -80,6 +80,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 | Rule file format | A missing rule field fails, A bad rule value fails, A language in two sets fails | component (kept) |
 | Rule file format | A two-file rule of another scope fails | component (`settings.feature`) |
 | Rule file format | Pair paths in a one-piece rule fail | component (`settings.feature`) |
+| Rule file format | A rule file with no needs-message field fails | component (`settings.feature`), kept from diff-rules |
 | Built-in pair prompt template | The built-in pair prompt template is used | component (`settings.feature`) |
 | Built-in pair prompt template | The settings file replaces the pair prompt template | component (`settings.feature`) |
 | A two-file finding shows its pair | A finding in the test shows the tested method | unit (`layout`) |
@@ -99,7 +100,7 @@ See proposal.md for the why. Today a run goes settings → changed files → pie
 ## Recorded decisions this change updates
 
 - `docs/smartsa-spec.md` § 2 decision 1 (one piece per call): two-file rules get two pieces; the owner's decision is in the proposal.
-- `docs/smartsa-spec.md` § 2 decision 9 and decision 3's count: 14 built-in rules with T17.
+- `docs/smartsa-spec.md` § 2 decision 9 and decision 3's count: 15 built-in rules with T17 and X01.
 - `docs/smartsa-spec.md` § 2 decision 3 and § 3: the settings file may also hold `pair_prompt_template`; rule files gain `pair` and `pair_paths`.
 - `docs/rule-catalog.md` entry condition ("one piece of code"): a rule may also take a piece and its pair; legend gains `M+M` (a method and its pair method).
 - Main specs changed as MODIFIED: settings "The settings file holds settings only", rule-check "Prompt from the template" and "Quote and changed-line check" (on piece-context's wording), code-pieces "Dry run output".

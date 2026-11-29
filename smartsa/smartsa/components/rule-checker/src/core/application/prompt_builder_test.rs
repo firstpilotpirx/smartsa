@@ -21,6 +21,10 @@ fn java_method() -> PieceInput {
         first_line: 40,
         last_line: 43,
         changed_lines: vec![40, 41, 42, 43],
+        before: None,
+        before_first_line: 0,
+        message: None,
+        is_change: false,
     }
 }
 
@@ -43,6 +47,7 @@ fn order_total() -> PieceInput {
         first_line: 40,
         last_line: 52,
         changed_lines: vec![42, 43, 50],
+        ..java_method()
     }
 }
 
@@ -61,6 +66,7 @@ fn java_file() -> PieceInput {
         first_line: 1,
         last_line: 1,
         changed_lines: vec![1],
+        ..java_method()
     }
 }
 
@@ -143,6 +149,10 @@ fn invoice_total() -> PieceInput {
         first_line: 22,
         last_line: 24,
         changed_lines: vec![],
+        before: None,
+        before_first_line: 0,
+        message: None,
+        is_change: false,
     }
 }
 

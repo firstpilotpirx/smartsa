@@ -10,12 +10,15 @@ pub struct RuleFilter {
     pub name: String,
     /// The severity as the settings file writes it: `error`, `warning`, `hint`.
     pub severity: String,
-    /// The settings text of the scope: `method`, `class`, `file` or `diff`.
+    /// The settings text of the scope: `method`, `change`, `class`, `file` or
+    /// `diff`.
     pub scope: String,
     /// The rule's own size limit; `None` uses the shared one.
     pub lines: Option<LineLimit>,
     pub votes: u32,
     pub quote_required: bool,
+    /// The rule is paired only with a piece that has a commit message.
+    pub needs_message: bool,
     /// The pair kind as the rule file writes it (`tested_code`); `None` is a one-piece rule.
     pub pair: Option<String>,
     pub prompt: RulePrompt,

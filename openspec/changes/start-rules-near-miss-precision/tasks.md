@@ -47,8 +47,8 @@ Needs: 3
 Files: `openspec/changes/start-rules-near-miss-precision/manual-run.md`
 Needs: 3, 4
 
-- [ ] 5.1 Build the binary; copy the settings example with `rules: [L01, C01]` and `llm_timeout_seconds: 180`; run smartsa with `SMARTSA_MODEL=qwen3-30b-a3b-thinking-2507-mlx`, `--all --no-cache`, on each of the five sample sets copied into a fresh git repository; count L01 and C01 planted found, near misses reported, other findings and unchecked pairs per language; when the model is not loaded, ask the user to load it in LM Studio
-- [ ] 5.2 Add to `manual-run.md`: the strategy comparison table of `design.md`, and the counts of 5.1 with the date, model, binary and time
+- [ ] 5.1 Build the binary; run smartsa with the example settings file (all thirteen start rules, `llm_timeout_seconds: 180`), `SMARTSA_MODEL=qwen3-30b-a3b-thinking-2507-mlx`, `--all --no-cache`, on the Java sample set copied into a fresh git repository; count planted found, near misses reported, other findings and unchecked pairs per rule; when the model is not loaded, ask the user to load it in LM Studio
+- [ ] 5.2 Add to `manual-run.md`: the strategy comparison table of `design.md`, the counts of 5.1 with the date, model, binary and time, and the same Java run on `qwen3-30b-a3b-instruct-2507-mlx` (no reasoning) for comparison
 - [ ] 5.3 Commit the group
 
 ## 6. Release

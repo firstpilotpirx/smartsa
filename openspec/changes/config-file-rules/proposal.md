@@ -1,36 +1,43 @@
 ## Why
 
-Config and infrastructure files hold bugs no code linter sees by meaning: a comment that contradicts a value, a wrong unit in a timeout, a secret in a Dockerfile. Config rules (group K of the catalog) were postponed in `docs/smartsa-spec.md` § 6: the format allows them (`scope: file`, `paths`), but none is written, and today only the five code languages are read.
+Config and infrastructure files hold bugs no code linter sees by meaning: a dependency version left open, a Dockerfile that runs as root, a CI step whose name does not match its command. Config rules (group K of the catalog) were postponed in `docs/smartsa-spec.md` § 6: the format allows them (`scope: file`, `paths`), but none is written, and today smartsa reads only the five code languages.
 
 ## What Changes
 
-- smartsa reads config files of this stack as their own languages: `Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json`, Maven and Gradle files, Dockerfile, CI pipelines, SQL migrations, YAML and TOML in general.
-- The language of such a file is found by its name or extension.
-- A config file is checked as one piece (`scope: file`); a file over the `lines` limit is skipped.
-- Start config rules in the example rules, each with its own language set.
+- smartsa reads config files as eight config languages: `toml`, `yaml`, `json`, `xml`, `gradle`, `gomod`, `dockerfile` and `sql`. This covers `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml`, `build.gradle(.kts)`, `go.mod`, Dockerfiles, CI pipelines, SQL migrations, and YAML, TOML, JSON and XML in general.
+- The language of a config file is found by its extension, or by its name when it has none (`Dockerfile`, `Dockerfile.worker`, `Containerfile`, `go.mod`).
+- A config file gives a file piece and diff pieces, never a method or class piece.
+- A config file longer than its rule's `lines` limit is not checked; the three config rules set their own limit (1 to 400 lines), so the shared limit of the example settings does not drop them.
+- Three new built-in start rules, turned on in the example settings file:
+  - K06: a build file leaves a dependency version open (`*`, `latest`, a SNAPSHOT, a range);
+  - K09: a Dockerfile uses the `latest` tag, runs as root, or puts a secret in `ENV` or `ARG`;
+  - K14: a CI pipeline step's name does not match its command, a deploy has no branch condition, or tests run with `continue-on-error`.
+- E2E sample config files with one planted violation and one near miss per new rule.
 
 Current stage: PoC. Target stage: PoC.
-Scope: config file languages, file pieces for them, start config rules.
-Acceptance bar: a planted violation in a sample Dockerfile, a CI file and a `Cargo.toml` is reported by its start rule; the tests prove each case.
-Out of scope: parsing config files into a tree; checking two config files against each other (config profiles).
-Interface: CLI.
+Scope: config languages, their file and diff pieces, the start config rules K06, K09 and K14.
+Acceptance bar: a planted violation in a sample Dockerfile, a CI file and a `Cargo.toml` is reported by its start rule, and its near miss is not; the tests prove each case.
+Out of scope: parsing config files into a tree; checking two config files against each other (config profiles); cutting a long config file by its top-level sections; rule K03 (a secret in any config).
+Interface: none — no new flag and no new output; config pieces show in the dry run and the report as code pieces do.
 
 ## Capabilities
 
+### New Capabilities
+
+None.
+
 ### Modified Capabilities
 
-- `code-pieces`: config file languages and their file pieces.
-- `start-rules`: the start config rules.
+- `code-pieces`: config languages, how a file's language is found, and the pieces of a config file.
+- `start-rules`: the start config rules K06, K09 and K14 and their samples.
 
 ## Impact
 
-- `components/code-cutter` (language detection), the example rules, E2E samples.
-
-## Open points
-
-- The list of config languages and their ids. Proposed: `toml`, `yaml`, `json`, `dockerfile`, `sql`, `xml`, `gradle`.
-- Which start config rules. Proposed: two or three from group K of `docs/rule-catalog.md`, chosen at design.
-- A long config file: skip, or cut by top-level sections. Proposed: skip now, cutting later.
+- `components/code-cutter`: language detection by extension and name; no units for config languages.
+- `components/config-loader/rules`: three new built-in rule files.
+- `docs/smartsa.example.yaml`: the three rules turned on.
+- `smartsa/e2e`: config samples and their scenarios.
+- `docs/smartsa-spec.md` § 6: config rules are no longer postponed.
 
 ## Release
 

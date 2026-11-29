@@ -3,7 +3,7 @@ use crate::core::application::unit_parser::UnitParser;
 use crate::core::domain::changed_file::ChangedFile;
 use crate::core::domain::code_unit::{CodeUnit, UnitKind};
 use crate::core::domain::language::Language;
-use crate::core::domain::piece::Piece;
+use crate::core::domain::piece::{Piece, ShortForm};
 use crate::core::domain::scope::Scope;
 
 mockall::mock! {
@@ -669,16 +669,10 @@ fn outlined(header: u32, members: Vec<u32>, last: u32) -> CodeUnit {
     }
 }
 
-#[test]
-fn a_class_piece_has_its_short_form() {
-    let pieces = cut_with(
-        vec![outlined(2, vec![4, 7], 9), method("total", 3, 5)],
-        &[file("src/Order.java", vec![4])],
-    );
-    let short = only(&pieces, Scope::Class)
-        .short
-        .clone()
-        .expect("a short form");
+/// The short form of the only `scope` piece, checked to hold the lines 2, 4
+/// and 7 of the outlined class.
+fn short_form(pieces: &[Piece], scope: Scope) -> ShortForm {
+    let short = only(pieces, scope).short.clone().expect("a short form");
     assert_eq!(
         short.lines,
         [
@@ -687,6 +681,16 @@ fn a_class_piece_has_its_short_form() {
             (7, "l7".to_owned())
         ]
     );
+    short
+}
+
+#[test]
+fn a_class_piece_has_its_short_form() {
+    let pieces = cut_with(
+        vec![outlined(2, vec![4, 7], 9), method("total", 3, 5)],
+        &[file("src/Order.java", vec![4])],
+    );
+    let short = short_form(&pieces, Scope::Class);
     assert_eq!(short.before, None);
     for scope in [Scope::Method, Scope::File, Scope::Diff] {
         assert_eq!(only(&pieces, scope).short, None, "{scope:?}");
@@ -700,18 +704,7 @@ fn a_class_change_piece_has_the_short_form_before_the_change() {
         vec![outlined(1, vec![3, 5], 8)],
         &[changed_since("src/Order.java", vec![4], None)],
     );
-    let short = only(&pieces, Scope::ClassChange)
-        .short
-        .clone()
-        .expect("a short form");
-    assert_eq!(
-        short.lines,
-        [
-            (2, "l2".to_owned()),
-            (4, "l4".to_owned()),
-            (7, "l7".to_owned())
-        ]
-    );
+    let short = short_form(&pieces, Scope::ClassChange);
     assert_eq!(
         short.before,
         Some(vec![

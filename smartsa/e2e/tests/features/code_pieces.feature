@@ -116,6 +116,21 @@ Feature: Code pieces and the dry run
       When the user asks for a dry run of the last commit with a package rule for Python
       Then the output lists the package pieces acme.billing and acme.orders
 
+    Scenario: An excluded file is left out of the package piece
+      Given a git repository whose settings exclude the files named Generated.java
+      And a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java
+      When the user asks for a dry run of the last commit with a package rule for Java
+      Then the package piece lists Invoice.java and not Generated.java
+
+  Rule: The short form of a large class
+
+    Scenario: A large class is checked in its short form
+      Given a git repository whose last commit changes a method of a Java class of 300 lines with 12 members
+      And a class rule for Java with a size limit of 1 to 200 lines
+      When the user asks for a dry run of the last commit
+      Then the output pairs the class with the rule, marked as a short form
+      And the model would receive the class declaration line and the first line of each member, each with its file line number
+
   Rule: A moved class is a changed class
 
     Scenario: A class moved to another package is a class piece

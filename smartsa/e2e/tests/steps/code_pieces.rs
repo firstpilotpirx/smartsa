@@ -37,6 +37,8 @@ pub struct RuleDef {
     votes: u32,
     name_regex: Option<String>,
     skip_regex: Option<String>,
+    /// The size limit, first and last line count, if any.
+    lines: Option<(u32, u32)>,
     /// Whether the settings turn the rule on.
     on: bool,
 }
@@ -51,6 +53,7 @@ impl RuleDef {
             votes: 1,
             name_regex: None,
             skip_regex: None,
+            lines: None,
             on: true,
         }
     }
@@ -63,7 +66,7 @@ impl RuleDef {
                 .map_or_else(|| "null".to_owned(), |text| format!("'{text}'"))
         };
         format!(
-            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: null\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\nreport_unchanged_lines: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
+            "# An invented rule of the tests.\nid: {id}\nname: {name}\nseverity: error\nscope: {scope}\nlines: {lines}\nvotes: {votes}\nquote_required: false\ncallee_signatures: false\nneeds_message: false\nreport_unchanged_lines: false\npair: null\nprompt:\n  question: Is this code wrong?\n  violation_if:\n    - it is wrong\n  not_violation:\n    - it is right\nlanguage_sets:\n  - languages: [{languages}]\n    paths: null\n    name_regex: {name_regex}\n    body_regex: null\n    skip_if_regex: {skip}\n    pair_paths: null\n    examples: []\n",
             id = self.id,
             name = self.name,
             scope = self.scope,
@@ -71,6 +74,10 @@ impl RuleDef {
             languages = self.languages.join(", "),
             name_regex = quoted(&self.name_regex),
             skip = quoted(&self.skip_regex),
+            lines = self.lines.map_or_else(
+                || "null".to_owned(),
+                |(min, max)| format!("{{min: {min}, max: {max}}}")
+            ),
         )
     }
 }
@@ -1631,15 +1638,21 @@ fn assert_package_pieces(all: &[Pair], expected: &[(&str, &str)], stdout: &str) 
 /// prompt of the package rule: what the model would receive in place of the
 /// dry run's listing.
 fn package_prompt(world: &mut E2eWorld) -> String {
+    rule_prompt(world, PACKAGE_RULE_NAME)
+}
+
+/// Runs the check of the last commit against a stub model and returns the
+/// prompt of the rule named `rule_name`.
+fn rule_prompt(world: &mut E2eWorld, rule_name: &str) -> String {
     super::rule_check::stub(world);
     world.set_env("SMARTSA_MODEL", super::stub_llm::STUB_MODELS[0]);
     world.run(&["--last-commit".to_owned(), "--no-cache".to_owned()]);
     let all = run_text(world);
-    let rule = format!("RULE: {PACKAGE_RULE_NAME}");
+    let rule = format!("RULE: {rule_name}");
     prompts(world)
         .into_iter()
         .find(|prompt| prompt.contains(&rule))
-        .unwrap_or_else(|| panic!("the model was not asked with the package rule:\n{all}"))
+        .unwrap_or_else(|| panic!("the model was not asked with the rule {rule_name}:\n{all}"))
 }
 
 #[given(
@@ -1746,4 +1759,128 @@ fn java_move(world: &mut E2eWorld) {
         &java_class(ORDERS_PACKAGE, "Invoice", "total"),
     );
     commit(world, "move Invoice to orders");
+}
+
+// ------------------------------------------------- excluded file, short form
+
+#[given("a git repository whose settings exclude the files named Generated.java")]
+fn excludes_generated_java(world: &mut E2eWorld) {
+    init_repo(world);
+    world
+        .code
+        .exclude_paths
+        .push("**/Generated.java".to_owned());
+}
+
+#[given(
+    "a folder of the Java files Invoice.java and Generated.java, and a commit that changes Invoice.java"
+)]
+fn invoice_and_generated(world: &mut E2eWorld) {
+    let invoice = format!("{BILLING_FOLDER}/Invoice.java");
+    world.write_file(&invoice, &java_class(BILLING_PACKAGE, "Invoice", "total"));
+    world.write_file(
+        &format!("{BILLING_FOLDER}/Generated.java"),
+        &java_class(BILLING_PACKAGE, "Generated", "make"),
+    );
+    commit(world, "add the billing classes");
+    change_method(world, &invoice, "total");
+    commit(world, "change total");
+}
+
+#[then("the package piece lists Invoice.java and not Generated.java")]
+fn package_lists_invoice_only(world: &mut E2eWorld) {
+    let prompt = package_prompt(world);
+    assert!(
+        prompt.contains("Invoice.java"),
+        "Invoice.java is not listed:\n{prompt}"
+    );
+    assert!(
+        !prompt.contains("Generated"),
+        "the excluded file is listed:\n{prompt}"
+    );
+}
+
+const LEDGER_FILE: &str = "src/main/java/com/acme/billing/Ledger.java";
+const LARGE_CLASS_RULE: &str = "W01";
+const LARGE_CLASS_RULE_NAME: &str = "Large class rule";
+
+/// A Java class `Ledger` of about 300 lines: 12 methods of 22 body lines each.
+fn large_ledger() -> String {
+    let mut lines = vec![
+        "package com.acme.billing;".to_owned(),
+        String::new(),
+        "public class Ledger {".to_owned(),
+    ];
+    for member in 1..=12 {
+        lines.push(String::new());
+        lines.push(format!("    public int step{member}() {{"));
+        lines.push(format!(
+            "        int value = {member}; // mark-step{member}"
+        ));
+        lines.extend((1..=21).map(|body| format!("        value += {body};")));
+        lines.push("        return value;".to_owned());
+        lines.push("    }".to_owned());
+    }
+    lines.push("}".to_owned());
+    format!("{}\n", lines.join("\n"))
+}
+
+#[given(
+    "a git repository whose last commit changes a method of a Java class of 300 lines with 12 members"
+)]
+fn large_class_change(world: &mut E2eWorld) {
+    init_repo(world);
+    world.write_file(LEDGER_FILE, &large_ledger());
+    commit(world, "add the ledger");
+    change_method(world, LEDGER_FILE, "step5");
+    commit(world, "change step5");
+}
+
+#[given("a class rule for Java with a size limit of 1 to 200 lines")]
+fn class_rule_up_to_200(world: &mut E2eWorld) {
+    let mut rule = RuleDef::new(LARGE_CLASS_RULE, LARGE_CLASS_RULE_NAME, "class", &["java"]);
+    rule.lines = Some((1, 200));
+    world.code.rules.push(rule);
+}
+
+#[then("the output pairs the class with the rule, marked as a short form")]
+fn class_paired_short(world: &mut E2eWorld) {
+    let stdout = world.output().stdout.clone();
+    let lines = read(world, LEDGER_FILE).lines().count();
+    assert!(lines >= 250, "the class has only {lines} lines");
+    let marked = stdout.lines().any(|line| {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        parts.get(1..4) == Some(&["class", "Ledger", LARGE_CLASS_RULE][..])
+            && line.trim_end().ends_with("(short form)")
+    });
+    assert!(
+        marked,
+        "no short-form pair of Ledger: {:?}",
+        run_text(world)
+    );
+}
+
+#[then(
+    "the model would receive the class declaration line and the first line of each member, each with its file line number"
+)]
+fn short_form_prompt(world: &mut E2eWorld) {
+    let text = read(world, LEDGER_FILE);
+    let prompt = rule_prompt(world, LARGE_CLASS_RULE_NAME);
+    let short: Vec<(usize, &str)> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| line.starts_with("public class") || line.starts_with("    public int"))
+        .map(|(index, line)| (index + 1, line))
+        .collect();
+    assert_eq!(short.len(), 13, "the sample's short form");
+    for (number, line) in short {
+        assert!(
+            prompt.contains(&format!("{number} | {line}")),
+            "no line {number} {line:?}:\n{prompt}"
+        );
+    }
+    assert!(
+        !prompt.contains("value += 1;"),
+        "a member body is in the prompt:\n{prompt}"
+    );
 }

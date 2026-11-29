@@ -30,7 +30,7 @@ Needs: 2
 - [x] 3.3 Red: a config-loader unit test reads the built-in template and finds the answer line `{"reason": "...", "violation": true|false, "line": number, "quote": "..."}` and a requirement that the reason is written first; run it, it fails
 - [x] 3.4 Green: `prompt_template.txt` shows that answer line, its `reason` requirement says "write it first: one or two short sentences checking the code against the rule; then set violation from it", and its no-violation line stays `{"violation": false}`
 - [x] 3.5 `docs/smartsa-spec.md` § 4: the answer format shows `{"reason": "...", "violation": true, "line": 42, "quote": "..."}`
-- [ ] 3.6 Commit the group
+- [x] 3.6 Commit the group
 
 ## 4. Reasoning model settings
 
@@ -40,7 +40,7 @@ Needs: 3
 - [x] 4.1 `docs/smartsa.example.yaml`: `llm_timeout_seconds: 180`, with a comment that a reasoning model needs about a minute per call
 - [x] 4.2 `AGENTS.md` and `CLAUDE.md` § Local LLM for manual runs: the manual-run model is `qwen3-30b-a3b-thinking-2507-mlx` (Qwen3-30B-A3B-Thinking-2507, MLX 4-bit, loaded with a context of at least 16384; about 68 s per call; its reasoning comes apart from the answer content); `qwen2.5-coder-14b-instruct-mlx` stays for comparison; the run line uses the new id and `SMARTSA_LLM_TIMEOUT_SECONDS=180`
 - [x] 4.3 `docs/smartsa.example.yaml`: `model: qwen3:30b-a3b-thinking-2507-q4_K_M`, with a comment that a 7–14B model is faster but misses more; `docs/smartsa-spec.md` § 1 (line 17) and level A in `docs/rule-catalog.md` (line 26): "a local reasoning model of about 30B parameters (3B active)"; the `CLAUDE.md`/`AGENTS.md` § Release version line says the current version
-- [ ] 4.4 Commit the group
+- [x] 4.4 Commit the group
 
 ## 5. Manual run with the reasoning model
 

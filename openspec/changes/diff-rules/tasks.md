@@ -14,13 +14,13 @@ Needs: none
 Files: `smartsa/smartsa/components/diff-reader/`
 Needs: none
 
-- [ ] 2.1 Red: unit tests in `unified_diff_test.rs` for the old path of a renamed file and the hunks' old-side lines; and in a new `old_text_test.rs` for rebuilding the old text from the checked text and the hunks (one hunk, two hunks, a pure addition, a pure removal); run them and see them fail
-- [ ] 2.2 Green: `FileDiff` keeps the old path and the hunks; a domain function rebuilds the old text; the unit tests pass
-- [ ] 2.3 Red: slice scenario "A ready diff gives the code before it" in `diff-reader/tests/features/slice/code_pieces.feature` (the changed file's old text holds the removed line); run it and see it fail
-- [ ] 2.4 Green: `ReadChanges` fills `before_text` for a ready diff; `ChangedFile` and `ChangedFileView` gain `before_text` and `message`; the scenario passes
-- [ ] 2.5 Red: adapter integration tests in `diff-reader/tests/git_diff_source_integration_test.rs`: the old revision per mode (merge base, `from`, `HEAD^`, `HEAD`, the index), no old revision for a root commit, an untracked file with no old text, a renamed file read at its old path, and the messages of the commits that touch a file, oldest first, for the branch, the range and the last commit, none for the working-tree modes; run them and see them fail
-- [ ] 2.6 Green: `SourceDiff` gains the old revision and the commit range; the git source reads them; `ReadChanges` fills `before_text` and `message` per file; the tests pass
-- [ ] 2.7 Commit the group (`kit ship`)
+- [x] 2.1 Red: unit tests in `unified_diff_test.rs` for the old path of a renamed file and the hunks' old-side lines; and in a new `old_text_test.rs` for rebuilding the old text from the checked text and the hunks (one hunk, two hunks, a pure addition, a pure removal); run them and see them fail
+- [x] 2.2 Green: `FileDiff` keeps the old path and the hunks; a domain function rebuilds the old text; the unit tests pass
+- [x] 2.3 Red: slice scenario "A ready diff gives the code before it" in `diff-reader/tests/features/slice/code_pieces.feature` (the changed file's old text holds the removed line); run it and see it fail
+- [x] 2.4 Green: `ReadChanges` fills `before_text` for a ready diff; `ChangedFile` and `ChangedFileView` gain `before_text` and `message`; the scenario passes
+- [x] 2.5 Red: adapter integration tests in `diff-reader/tests/git_diff_source_integration_test.rs`: the old revision per mode (merge base, `from`, `HEAD^`, `HEAD`, the index), no old revision for a root commit, an untracked file with no old text, a renamed file read at its old path, and the messages of the commits that touch a file, oldest first, for the branch, the range and the last commit, none for the working-tree modes; run them and see them fail
+- [x] 2.6 Green: `SourceDiff` gains the old revision and the commit range; the git source reads them; `ReadChanges` fills `before_text` and `message` per file; the tests pass
+- [x] 2.7 Commit the group (`kit ship`)
 
 ## 3. Change pieces in the cutter
 

@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::core::application::diff_source::DiffSource;
+use crate::core::domain::commit_range::CommitRange;
 use crate::core::domain::diff_failure::DiffFailure;
 use crate::core::domain::diff_mode::DiffMode;
 use crate::core::domain::revision::Revision;
@@ -44,6 +45,13 @@ impl DiffSource for PatchDiffSource {
             revision: Revision::WorkingTree {
                 root: cwd.to_path_buf(),
             },
+            before: None,
+            commits: None,
         })
+    }
+
+    /// A ready diff has no commits.
+    fn messages(&self, _commits: &CommitRange, _path: &str) -> Result<Vec<String>, DiffFailure> {
+        Ok(Vec::new())
     }
 }

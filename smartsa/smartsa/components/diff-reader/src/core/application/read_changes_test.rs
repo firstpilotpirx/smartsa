@@ -47,6 +47,8 @@ fn git_source(content: DiffContent) -> MockDiffSource {
         Ok(SourceDiff {
             content: content.clone(),
             revision: head(),
+            before: None,
+            commits: None,
         })
     });
     source
@@ -91,6 +93,8 @@ fn changed(path: &str, text: &str, lines: &[u32]) -> ChangedFile {
         text: text.to_owned(),
         changed_lines: lines.to_vec(),
         whole_file: false,
+        before_text: None,
+        message: None,
     }
 }
 
@@ -165,6 +169,8 @@ fn every_line_of_a_tracked_file_counts_as_changed() {
             text: "fn a() {}\n\nfn b() {}\n".into(),
             changed_lines: vec![1, 2, 3],
             whole_file: true,
+            before_text: None,
+            message: None,
         }]
     );
 }
@@ -258,6 +264,8 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
         Ok(SourceDiff {
             content: patch_only(change("a.go", 1)),
             revision: Revision::WorkingTree { root: root() },
+            before: None,
+            commits: None,
         })
     });
     let mode = DiffMode::Stdin {
@@ -271,7 +279,11 @@ fn a_ready_diff_is_read_by_the_patch_source_alone() {
         &[],
     )
     .expect("the changes are read");
-    assert_eq!(files, [changed("a.go", "new\n", &[1])]);
+    let expected = ChangedFile {
+        before_text: Some("old\n".into()),
+        ..changed("a.go", "new\n", &[1])
+    };
+    assert_eq!(files, [expected]);
 }
 
 #[test]

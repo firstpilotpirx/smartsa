@@ -11,9 +11,13 @@ needs_message: false
 pair: null
 prompt:
   question: >
-    Compare the names of the passed arguments with the parameter names
-    in the signatures of the called methods. Is there a call where
-    arguments of the same type are in the wrong positions?
+    For each call to a method whose signature is given, pair each argument
+    with the parameter at the same position in that signature, and ask for
+    each pair: can this argument be meant for this parameter? Report only
+    when an argument clearly means a different parameter of the same
+    signature, so that arguments of the same type are in the wrong positions.
+    When an argument has the same name as its own parameter and no other
+    argument is named like a different parameter, the call is correct.
   violation_if:
     - an argument name matches the meaning of a different parameter of the same signature
     - a pair of opposite values is passed the other way round, for example from and to, source and target, width and height
@@ -21,6 +25,9 @@ prompt:
     - the argument names are neutral and say nothing about the order
     - the signature of the called method is unknown
     - the order is unusual, but argument names and parameter names agree
+    - an argument's name differs from its parameter's name but fits that parameter's meaning, for example a supply tank passed as source, or an archive passed as target
+    - only one argument's name can be matched to a parameter, and that argument sits in its own position
+    - the argument passed as the source is where things are taken from (a stock, a supply, a backup) and the argument passed as the target is where they go, even when their names differ from the parameter names
 language_sets:
   - languages: [java, typescript, python]
     paths: null
@@ -49,6 +56,17 @@ language_sets:
           void backup(Path source, Path backupDir) {
             Path target = backupDir.resolve(source.getFileName());
             files.copy(source, target);
+          }
+        quote: null
+        reason: null
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // void pour(Tank source, Tank target, int litres)
+
+          void topUpBoiler(Tank target, Tank cistern) {
+            int litres = target.free();
+            pipes.pour(cistern, target, litres);
           }
         quote: null
         reason: null
@@ -82,6 +100,17 @@ language_sets:
           }
         quote: null
         reason: null
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // func (p *Pipes) Pour(source, target Tank, litres int) error
+
+          func (h *Heating) TopUpBoiler(target, cistern Tank) error {
+              litres := target.Free()
+              return h.pipes.Pour(cistern, target, litres)
+          }
+        quote: null
+        reason: null
   - languages: [rust]
     paths: null
     name_regex: null
@@ -109,6 +138,17 @@ language_sets:
           fn backup(source: &Path, backup_dir: &Path) -> Result<()> {
               let target = backup_dir.join(source.file_name().unwrap());
               files::copy(source, &target)
+          }
+        quote: null
+        reason: null
+      - verdict: ok
+        code: |
+          // Signatures of called methods:
+          // fn pour(&self, source: &Tank, target: &Tank, litres: u32) -> Result<()>
+
+          fn top_up_boiler(&self, target: &Tank, cistern: &Tank) -> Result<()> {
+              let litres = target.free();
+              self.pipes.pour(cistern, target, litres)
           }
         quote: null
         reason: null

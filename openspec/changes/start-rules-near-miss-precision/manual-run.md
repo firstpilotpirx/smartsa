@@ -82,3 +82,30 @@ The longer L01 and C01 prompts add about 5 to 10 seconds per language.
 - Python `downgrade_guest` (C01) needs the meaning of "downgrade" to see the right order; no argument is named like a parameter.
 - Other rules' false reports are unchanged and out of scope: S01 `resetPassword` (java, go, python, typescript), S03 go `ChangeWishlistTitle`.
 - Misses unchanged: java S01 `signIn`, go L05 `MoveShelf`, rust D01 `locate_shelf`, python D01 `locate_seat`.
+
+## Strategy comparison (direct calls, L01 and C01 pairs of the five sample sets)
+
+| Strategy | L01 planted / near / other | C01 planted / near / other |
+|---|---|---|
+| A: today's format | 5/5 · 5/5 · 6/15 | 5/5 · 4/5 · 2/76 |
+| B: reason first (template and sample answers) | 0/5 · 0/5 · 0/15 | 5/5 · 0/5 · 0/76 |
+| B3: B, allowed examples with a generic reason | 5/5 · 5/5 · 5/15 | 5/5 · 2/5 · 1/76 |
+| C: separate "describe the code" call first | 5/5 · 5/5 · 6/15 | 5/5 · 4/5 · 2/76 |
+| D: chain of sub-questions | 5/5 · 5/5 · 12/15 | 5/5 · 5/5 · 2/76 |
+| E: B3 plus check steps in the prompt | 5/5 · 5/5 · 5/15 | 5/5 · 2/5 · 16/76 |
+| F0: B plus step-by-step example reasons | 3/5 · 0/5 · 7/15 | 5/5 · 2/5 · 8/76 |
+| B on `qwen3-30b-a3b-thinking-2507-mlx` (20 planted and near pieces) | 5/5 · 0/5 · – | 5/5 · 0/5 · – |
+| B with JSON-schema output on the same model (8 pieces) | 1/2 · 1/2 · – | 2/2 · 1/2 · – |
+
+## Reason first with the reasoning model (2026-11-29)
+
+Binary: `smartsa` 0.11.0 debug build of this branch (reason-first template). Settings: `docs/smartsa.example.yaml` (all thirteen start rules, `llm_timeout_seconds: 180`), `--all --no-cache`, the Java sample set in a fresh git repository. Server: LM Studio, MLX 4-bit, context 8192.
+
+| Model | Planted found | Near misses reported | Other findings | Unchecked pairs | Model calls | Time |
+|---|---|---|---|---|---|---|
+| `qwen3-30b-a3b-thinking-2507-mlx` (reasoning) | 10 / 10 | 0 / 10 | 0 | 0 | 72 | 43m20s |
+| `qwen3-30b-a3b-instruct-2507-mlx` (no reasoning) | 10 / 10 | 3 / 10 (C01 `refillShelf`, C06 `shelfFootprint`, S01 `resetPassword`) | 2 | 0 | 72 | 2m08s |
+
+The three near misses the instruct model reported, checked again with the reasoning model (7 pairs, 4m27s): none reported.
+
+L01 and C01 with the reasoning model: planted found 1 / 1 each, near misses reported 0 / 1 each. The acceptance bar holds on Java. Only Java was run, by the owner's choice: the other four languages would take hours at about 36 seconds per call.

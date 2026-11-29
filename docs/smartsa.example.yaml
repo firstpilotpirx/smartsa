@@ -333,9 +333,12 @@ rules:
     prompt:
       question: >
         First restate the error message as the requirement that must hold
-        for the call to succeed. Then check the condition under which the error
-        is raised: it must be true exactly when that requirement is broken.
-        Is there an error whose condition is true while its requirement holds?
+        for the call to succeed. Then read the condition exactly as written
+        and list the values for which it is true: the error is raised for those
+        values. The guard is correct when those values break the requirement,
+        for example x > N with "x must not exceed N", or x < 1 with
+        "x must be at least one". Is there an error whose condition is true
+        for values that meet its requirement?
       violation_if:
         - the text states a requirement, but the condition fires exactly when that requirement is met
         - the text names a different variable than the one checked in the condition
@@ -343,7 +346,8 @@ rules:
       not_violation:
         - the message is generic and does not contradict the condition
         - the message states a requirement and the condition checks that it is broken
-        - the message states a negative requirement such as "x must not exceed N", and the condition is true exactly when x is greater than N, for example x > N
+        - the message states a negative requirement such as "x must not exceed N", and the condition is true exactly when x is greater than N, for example x > N, whatever N is (a constant, a field or a method call)
+        - the message states a lower bound such as "x must be at least one", and the condition is true exactly when x is below it, for example x < 1
         - the message says a value "cannot be empty", and the condition is true exactly when the value is empty
     language_sets:
       - languages: [java, typescript, python]
@@ -374,11 +378,11 @@ rules:
             reason: null
           - verdict: ok
             code: |
-              void setVolume(int level) {
-                if (level > MAX_VOLUME) {
-                  throw new IllegalArgumentException("level must not exceed " + MAX_VOLUME);
+              void setVolume(Speaker speaker, int level) {
+                if (level > speaker.maxLevel()) {
+                  throw new IllegalArgumentException("level must not exceed the speaker maximum");
                 }
-                this.level = level;
+                speaker.play(level);
               }
             quote: null
             reason: null
@@ -412,11 +416,11 @@ rules:
             reason: null
           - verdict: ok
             code: |
-              func (p *Player) SetVolume(level int) error {
-                  if level > MaxVolume {
-                      return fmt.Errorf("level must not exceed %d", MaxVolume)
+              func (p *Player) SetVolume(speaker *Speaker, level int) error {
+                  if level > speaker.MaxLevel() {
+                      return errors.New("level must not exceed the speaker maximum")
                   }
-                  p.level = level
+                  speaker.Play(level)
                   return nil
               }
             quote: null
@@ -451,11 +455,11 @@ rules:
             reason: null
           - verdict: ok
             code: |
-              fn set_volume(&mut self, level: u32) -> Result<()> {
-                  if level > MAX_VOLUME {
-                      bail!("level must not exceed {MAX_VOLUME}");
+              fn set_volume(&mut self, speaker: &Speaker, level: u32) -> Result<()> {
+                  if level > speaker.max_level() {
+                      bail!("level must not exceed the speaker maximum");
                   }
-                  self.level = level;
+                  speaker.play(level);
                   Ok(())
               }
             quote: null
@@ -583,9 +587,12 @@ rules:
     prompt:
       question: >
         For each call to a method whose signature is given, pair each argument
-        with the parameter at the same position in that signature. Report only
+        with the parameter at the same position in that signature, and ask for
+        each pair: can this argument be meant for this parameter? Report only
         when an argument clearly means a different parameter of the same
         signature, so that arguments of the same type are in the wrong positions.
+        When an argument has the same name as its own parameter and no other
+        argument is named like a different parameter, the call is correct.
       violation_if:
         - an argument name matches the meaning of a different parameter of the same signature
         - a pair of opposite values is passed the other way round, for example from and to, source and target, width and height
@@ -595,6 +602,7 @@ rules:
         - the order is unusual, but argument names and parameter names agree
         - an argument's name differs from its parameter's name but fits that parameter's meaning, for example a supply tank passed as source, or an archive passed as target
         - only one argument's name can be matched to a parameter, and that argument sits in its own position
+        - the argument passed as the source is where things are taken from (a stock, a supply, a backup) and the argument passed as the target is where they go, even when their names differ from the parameter names
     language_sets:
       - languages: [java, typescript, python]
         paths: null
@@ -630,9 +638,9 @@ rules:
               // Signatures of called methods:
               // void pour(Tank source, Tank target, int litres)
 
-              void topUpBoiler(Tank boiler, Tank cistern) {
-                int litres = boiler.free();
-                pipes.pour(cistern, boiler, litres);
+              void topUpBoiler(Tank target, Tank cistern) {
+                int litres = target.free();
+                pipes.pour(cistern, target, litres);
               }
             quote: null
             reason: null
@@ -670,9 +678,9 @@ rules:
               // Signatures of called methods:
               // func (p *Pipes) Pour(source, target Tank, litres int) error
 
-              func (h *Heating) TopUpBoiler(boiler, cistern Tank) error {
-                  litres := boiler.Free()
-                  return h.pipes.Pour(cistern, boiler, litres)
+              func (h *Heating) TopUpBoiler(target, cistern Tank) error {
+                  litres := target.Free()
+                  return h.pipes.Pour(cistern, target, litres)
               }
             quote: null
             reason: null
@@ -710,9 +718,9 @@ rules:
               // Signatures of called methods:
               // fn pour(&self, source: &Tank, target: &Tank, litres: u32) -> Result<()>
 
-              fn top_up_boiler(&self, boiler: &Tank, cistern: &Tank) -> Result<()> {
-                  let litres = boiler.free();
-                  self.pipes.pour(cistern, boiler, litres)
+              fn top_up_boiler(&self, target: &Tank, cistern: &Tank) -> Result<()> {
+                  let litres = target.free();
+                  self.pipes.pour(cistern, target, litres)
               }
             quote: null
             reason: null

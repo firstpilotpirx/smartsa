@@ -20,6 +20,40 @@ Research drafts:
 - [Spec](docs/smartsa-spec.md): goals, decisions, config format and how the linter works.
 - [Example config](docs/smartsa.example.yaml): the agreed config format with 10 rules.
 
+## Install
+
+Only macOS on Apple Silicon has a ready binary. Install the latest release into `~/.local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh
+```
+
+Install a given release (`SMARTSA_VERSION=v0.17.0` works too):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh -s -- --version v0.17.0
+```
+
+To read the script before it runs, download it first:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh
+less install.sh
+sh install.sh
+```
+
+The script checks the archive against its SHA-256 checksum before it installs anything. `--dir <path>` or `SMARTSA_INSTALL_DIR` picks another folder; the script warns when that folder is not on `PATH`.
+
+To try a branch that is not merged yet, build and install the checkout into the same folder:
+
+```sh
+just install
+```
+
+On other platforms, build from source: `cargo install --git https://github.com/firstpilotpirx/smartsa smartsa`.
+
+Releases are built on the maintainer's Apple Silicon Mac by `kit release`; each one carries `smartsa-aarch64-apple-darwin.tar.gz` and its `.sha256`.
+
 ## Principles
 
 - **Local first.** The model runs on your machine; your code is not sent to a remote service.

@@ -73,8 +73,8 @@ Needs: 5
 Files: `README.md`, `smartsa/smartsa/Cargo.toml`, `smartsa/smartsa/Cargo.lock`, `smartsa/e2e/Cargo.lock`
 Needs: 1, 2, 3, 4, 5, 6
 
-- [ ] 7.1 Add the README install section: the `curl … | sh` line, the given-version line, the download-then-run form, `just install` for a branch, and that only macOS on Apple Silicon has a binary
-- [ ] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.18.0
+- [x] 7.1 Add the README install section: the `curl … | sh` line, the given-version line, the download-then-run form, `just install` for a branch, and that only macOS on Apple Silicon has a binary
+- [x] 7.2 Bump `[workspace.package] version` in `smartsa/smartsa/Cargo.toml` to 0.18.0
 - [ ] 7.3 Commit the group
 
 ## Manual checks

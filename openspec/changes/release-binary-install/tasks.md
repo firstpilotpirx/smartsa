@@ -40,8 +40,8 @@ Needs: 2
 Files: `install.sh`, `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`
 Needs: 3
 
-- [ ] 4.1 Red: test for "A damaged archive is not installed"
-- [ ] 4.2 Green: make "A damaged archive is not installed" pass
+- [x] 4.1 Red: test for "A damaged archive is not installed"
+- [x] 4.2 Green: make "A damaged archive is not installed" pass
 - [ ] 4.3 Commit the group
 
 ## 5. Only supported platforms are installed

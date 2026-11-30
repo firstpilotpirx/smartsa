@@ -245,6 +245,48 @@ fn no_smartsa(world: &mut E2eWorld) {
     assert!(!bin.exists(), "{} exists", bin.display());
 }
 
+/// The version of the smartsa an install folder holds before a scenario runs.
+const OLDER_VERSION: &str = "0.17.0";
+
+#[given("a release server whose latest archive does not match its checksum file")]
+fn damaged_latest(world: &mut E2eWorld) {
+    publish(world, "0.18.0");
+    let server = server(world);
+    server.add_asset(
+        "v0.18.0",
+        &format!("{ASSET}.sha256"),
+        format!("{}  {ASSET}\n", "0".repeat(64)).into_bytes(),
+    );
+    server.set_latest("v0.18.0");
+}
+
+#[given("an install folder that already holds an older smartsa")]
+fn older_installed(world: &mut E2eWorld) {
+    write_executable(
+        &default_dir(world).join("smartsa"),
+        &format!("#!/bin/sh\necho \"smartsa {OLDER_VERSION}\"\n"),
+    );
+}
+
+#[when("the user runs the install script")]
+fn run_plain(world: &mut E2eWorld) {
+    run_install(world, &[]);
+}
+
+#[then("the error says the checksum does not match")]
+fn error_checksum(world: &mut E2eWorld) {
+    let err = &world.output().stderr;
+    assert!(
+        err.contains("checksum mismatch"),
+        "stderr does not say checksum mismatch:\n{err}"
+    );
+}
+
+#[then("the install folder still holds the older smartsa")]
+fn older_still_installed(world: &mut E2eWorld) {
+    assert_installed(world, &default_dir(world), OLDER_VERSION);
+}
+
 #[then(expr = "the script prints that smartsa {word} is installed and where")]
 fn prints_installed(world: &mut E2eWorld, version: String) {
     let out = world.output();

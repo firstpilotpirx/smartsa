@@ -33,3 +33,13 @@ Feature: Install smartsa from a release
       Then the script exits with a non-zero code
       And the error names version 9.9.9 and says no binary was found for it
       And the install folder holds no smartsa
+
+  Rule: Check the archive before installing
+
+    Scenario: A damaged archive is not installed
+      Given a release server whose latest archive does not match its checksum file
+      And an install folder that already holds an older smartsa
+      When the user runs the install script
+      Then the script exits with a non-zero code
+      And the error says the checksum does not match
+      And the install folder still holds the older smartsa

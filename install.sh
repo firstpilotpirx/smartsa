@@ -155,7 +155,7 @@ main() {
 
     download "$url" "$tmp/$ASSET" || fail "no smartsa binary found for version ${tag}" \
         "releases: $RELEASES_URL"
-    download "${url}.sha256" "$tmp/$ASSET.sha256" || fail "checksum mismatch for ${ASSET}: nothing installed"
+    download "${url}.sha256" "$tmp/$ASSET.sha256" || fail "no checksum file for ${ASSET}: nothing installed"
     expected="$(awk '{ print $1; exit }' "$tmp/$ASSET.sha256")"
     actual="$(sha256_of "$tmp/$ASSET")"
     if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then

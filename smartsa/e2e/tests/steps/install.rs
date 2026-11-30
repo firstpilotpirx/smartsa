@@ -55,7 +55,9 @@ fn write_executable(path: &Path, text: &str) {
 }
 
 fn checked(command: &mut Command, what: &str) -> Vec<u8> {
-    let output = command.output().unwrap_or_else(|e| panic!("run {what}: {e}"));
+    let output = command
+        .output()
+        .unwrap_or_else(|e| panic!("run {what}: {e}"));
     assert!(
         output.status.success(),
         "{what} failed: {}",
@@ -214,7 +216,9 @@ fn run_with_version(world: &mut E2eWorld, version: String) {
     run_install(world, &["--version", &version]);
 }
 
-#[when(expr = "the user runs the install script asking for version {word} written without the leading v")]
+#[when(
+    expr = "the user runs the install script asking for version {word} written without the leading v"
+)]
 fn run_with_bare_version(world: &mut E2eWorld, version: String) {
     assert!(!version.starts_with('v'), "{version} starts with v");
     run_install(world, &["--version", &version]);
@@ -302,12 +306,15 @@ fn machine_reports(world: &mut E2eWorld, os: String, cpu: String) {
     world.install.platform = Some((os, cpu));
 }
 
-#[then(expr = "the error names the platform {word} {word} and says how to build smartsa from source")]
+#[then(
+    expr = "the error names the platform {word} {word} and says how to build smartsa from source"
+)]
 fn error_platform(world: &mut E2eWorld, os: String, cpu: String) {
     let err = &world.output().stderr;
     assert!(
         err.contains(&format!("{os} {cpu}"))
-            && err.contains("cargo install --git https://github.com/firstpilotpirx/smartsa smartsa"),
+            && err
+                .contains("cargo install --git https://github.com/firstpilotpirx/smartsa smartsa"),
         "stderr does not name {os} {cpu} with the build-from-source hint:\n{err}"
     );
 }

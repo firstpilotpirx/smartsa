@@ -58,14 +58,14 @@ Needs: 4
 Files: `install.sh`, `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`
 Needs: 5
 
-- [ ] 6.1 Red: test for "The default folder is the local bin folder in the home directory"
-- [ ] 6.2 Green: make "The default folder is the local bin folder in the home directory" pass
-- [ ] 6.3 Red: test for "A given folder is used"
-- [ ] 6.4 Green: make "A given folder is used" pass (`--dir`, `SMARTSA_INSTALL_DIR`)
-- [ ] 6.5 Red: test for "A folder outside PATH is warned about"
-- [ ] 6.6 Green: make "A folder outside PATH is warned about" pass
-- [ ] 6.7 Red: test for "A folder on PATH gets no warning"
-- [ ] 6.8 Green: make "A folder on PATH gets no warning" pass
+- [x] 6.1 Red: test for "The default folder is the local bin folder in the home directory"
+- [x] 6.2 Green: make "The default folder is the local bin folder in the home directory" pass
+- [x] 6.3 Red: test for "A given folder is used"
+- [x] 6.4 Green: make "A given folder is used" pass (`--dir`, `SMARTSA_INSTALL_DIR`)
+- [x] 6.5 Red: test for "A folder outside PATH is warned about"
+- [x] 6.6 Green: make "A folder outside PATH is warned about" pass
+- [x] 6.7 Red: test for "A folder on PATH gets no warning"
+- [x] 6.8 Green: make "A folder on PATH gets no warning" pass
 - [ ] 6.9 Commit the group
 
 ## 7. README and release

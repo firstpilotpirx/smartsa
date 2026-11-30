@@ -25,6 +25,8 @@ pub struct InstallState {
     pub platform: Option<(String, String)>,
     /// Variables the scenario adds to the script's environment.
     pub env: BTreeMap<String, String>,
+    /// Folders put on the script's `PATH` before the system folders.
+    pub extra_path: Vec<PathBuf>,
 }
 
 fn repo_root() -> PathBuf {
@@ -118,13 +120,18 @@ pub fn run_install(world: &mut E2eWorld, args: &[&str]) {
     );
     let home = home(world);
     fs::create_dir_all(&home).expect("the scenario's home");
+    let mut path = fakebin.display().to_string();
+    for dir in &world.install.extra_path {
+        path.push(':');
+        path.push_str(&dir.display().to_string());
+    }
     let output = Command::new("/bin/sh")
         .arg(repo_root().join("install.sh"))
         .args(args)
         .current_dir(world.path())
         .env_clear()
         .env("HOME", &home)
-        .env("PATH", format!("{}:{SYSTEM_PATH}", fakebin.display()))
+        .env("PATH", format!("{path}:{SYSTEM_PATH}"))
         .env("SMARTSA_RELEASES_URL", url)
         .envs(&world.install.env)
         .output()
@@ -309,6 +316,96 @@ fn error_platform(world: &mut E2eWorld, os: String, cpu: String) {
 fn no_request(world: &mut E2eWorld) {
     let requests = server(world).requests();
     assert!(requests.is_empty(), "the release server got {requests:?}");
+}
+
+/// A folder outside the scenario's home that `--dir` names.
+fn other_dir(world: &E2eWorld) -> PathBuf {
+    world.path().join("tools/bin")
+}
+
+/// Starts the stub with a latest release 0.18.0.
+fn latest_default(world: &mut E2eWorld) {
+    publish(world, "0.18.0");
+    server(world).set_latest("v0.18.0");
+}
+
+#[given("a home directory with no local bin folder")]
+fn home_without_bin(world: &mut E2eWorld) {
+    latest_default(world);
+    let dir = default_dir(world);
+    assert!(!dir.exists(), "{} exists", dir.display());
+}
+
+#[when("the user runs the install script with no folder given")]
+fn run_no_folder(world: &mut E2eWorld) {
+    run_install(world, &[]);
+}
+
+#[then("the local bin folder in the home directory holds an executable smartsa")]
+fn default_dir_holds(world: &mut E2eWorld) {
+    assert_installed(world, &default_dir(world), "0.18.0");
+}
+
+#[when("the user runs the install script naming another install folder")]
+fn run_other_folder(world: &mut E2eWorld) {
+    let dir = other_dir(world);
+    assert!(!dir.exists(), "{} exists", dir.display());
+    let dir = dir.display().to_string();
+    run_install(world, &["--dir", &dir]);
+}
+
+#[then("that folder holds an executable smartsa")]
+fn other_dir_holds(world: &mut E2eWorld) {
+    assert_installed(world, &other_dir(world), "0.18.0");
+}
+
+#[given("an install folder that is not on the user's PATH")]
+fn dir_off_path(world: &mut E2eWorld) {
+    latest_default(world);
+    world.install.extra_path.clear();
+}
+
+#[given("an install folder that is on the user's PATH")]
+fn dir_on_path(world: &mut E2eWorld) {
+    latest_default(world);
+    let dir = default_dir(world);
+    world.install.extra_path.push(dir);
+}
+
+#[then("the script prints a warning that names the folder and how to add it to PATH")]
+fn warns_off_path(world: &mut E2eWorld) {
+    let dir = default_dir(world).display().to_string();
+    let out = world.output();
+    assert!(
+        out.stdout
+            .lines()
+            .any(|line| line.contains("is not on PATH") && line.contains(&dir)),
+        "no line names {dir} as not on PATH:\nstdout:\n{}\nstderr:\n{}",
+        out.stdout,
+        out.stderr
+    );
+    assert!(
+        out.stdout.lines().any(|line| line.contains("export PATH=")),
+        "no line says how to add the folder to PATH:\n{}",
+        out.stdout
+    );
+}
+
+#[then(expr = "the script exits with code {int}")]
+fn exits_with(world: &mut E2eWorld, code: i32) {
+    let out = world.output();
+    assert_eq!(out.code, Some(code), "stderr:\n{}", out.stderr);
+}
+
+#[then("the script prints no PATH warning")]
+fn no_path_warning(world: &mut E2eWorld) {
+    let out = world.output();
+    assert_eq!(out.code, Some(0), "stderr:\n{}", out.stderr);
+    assert!(
+        !out.stdout.contains("not on PATH"),
+        "stdout warns about PATH:\n{}",
+        out.stdout
+    );
 }
 
 #[then(expr = "the script prints that smartsa {word} is installed and where")]

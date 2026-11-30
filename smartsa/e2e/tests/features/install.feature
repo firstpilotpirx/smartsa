@@ -52,3 +52,26 @@ Feature: Install smartsa from a release
       Then the script exits with a non-zero code
       And the error names the platform Linux x86_64 and says how to build smartsa from source
       And the release server got no request
+
+  Rule: Install folder
+
+    Scenario: The default folder is the local bin folder in the home directory
+      Given a home directory with no local bin folder
+      When the user runs the install script with no folder given
+      Then the local bin folder in the home directory holds an executable smartsa
+
+    Scenario: A given folder is used
+      Given a release server whose latest release holds version 0.18.0
+      When the user runs the install script naming another install folder
+      Then that folder holds an executable smartsa
+
+    Scenario: A folder outside PATH is warned about
+      Given an install folder that is not on the user's PATH
+      When the user runs the install script
+      Then the script prints a warning that names the folder and how to add it to PATH
+      And the script exits with code 0
+
+    Scenario: A folder on PATH gets no warning
+      Given an install folder that is on the user's PATH
+      When the user runs the install script
+      Then the script prints no PATH warning

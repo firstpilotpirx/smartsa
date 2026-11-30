@@ -120,10 +120,11 @@ check_platform() {
     esac
 }
 
-# Reads the options into $version (empty: the latest release);
-# --version wins over SMARTSA_VERSION.
+# Reads the options into $version (empty: the latest release) and $install_dir;
+# --version wins over SMARTSA_VERSION, --dir over SMARTSA_INSTALL_DIR.
 parse_args() {
     version="${SMARTSA_VERSION:-}"
+    install_dir="${SMARTSA_INSTALL_DIR:-${HOME}/.local/bin}"
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --version)
@@ -135,17 +136,58 @@ parse_args() {
                 version="${1#--version=}"
                 shift
                 ;;
+            --dir)
+                [ "$#" -gt 1 ] || fail "--dir needs a value, e.g. --dir ~/.local/bin"
+                install_dir="$2"
+                shift 2
+                ;;
+            --dir=*)
+                install_dir="${1#--dir=}"
+                shift
+                ;;
             *)
-                fail "unknown option: $1" "usage: install.sh [--version <version>]"
+                fail "unknown option: $1" "usage: install.sh [--version <version>] [--dir <folder>]"
                 ;;
         esac
     done
 }
 
+# Succeeds when folder $1 is one of the PATH entries.
+on_path() {
+    want="${1%/}"
+    old_ifs="$IFS"
+    IFS=:
+    for entry in ${PATH:-}; do
+        if [ "${entry%/}" = "$want" ]; then
+            IFS="$old_ifs"
+            return 0
+        fi
+    done
+    IFS="$old_ifs"
+    return 1
+}
+
+# Warns that folder $1 is not on PATH and shows how to add it.
+warn_not_on_path() {
+    case "$1" in
+        "$HOME"/*) shown="\$HOME/${1#"$HOME"/}" ;;
+        *) shown="$1" ;;
+    esac
+    # The rc file is shown literally, with its tilde.
+    # shellcheck disable=SC2088
+    case "$(basename "${SHELL:-sh}")" in
+        zsh) rc='~/.zshrc' ;;
+        bash) rc='~/.bashrc' ;;
+        *) rc='~/.profile' ;;
+    esac
+    # shellcheck disable=SC2016 # $PATH is written literally into the hint
+    warn "$(link "$1") is not on PATH; add it:" \
+        "echo 'export PATH=\"${shown}:\$PATH\"' >> ${rc}"
+}
+
 main() {
     setup_output
     parse_args "$@"
-    install_dir="${HOME}/.local/bin"
 
     headline
     check_platform
@@ -186,6 +228,9 @@ main() {
 
     installed="$("$install_dir/smartsa" --version)"
     step_done installed "$installed → $(link "$install_dir/smartsa")"
+    if ! on_path "$install_dir"; then
+        warn_not_on_path "$install_dir"
+    fi
 }
 
 main "$@"

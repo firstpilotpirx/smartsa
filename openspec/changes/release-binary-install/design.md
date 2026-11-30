@@ -57,7 +57,7 @@
 
 The E2E steps run `sh <repo>/install.sh` as a child process with `HOME`, `PATH` and `SMARTSA_RELEASES_URL` set per scenario. A stub release server (axum, free local port) serves archives that the steps build: `bin/smartsa` is a fake executable shell script that prints `smartsa <version>`. A fake `uname` placed first on `PATH` reports the platform, so the scenarios do not depend on the test machine.
 
-The system under test of these scenarios is the repo's `install.sh`, run as a child process, not the binary named by `SUT_BIN`. This widens the E2E row of `AGENTS.md` § Gherkin ("against the built binary named by `SUT_BIN`"): the row becomes "against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process". The owner approves it at this change's design gate.
+The system under test of these scenarios is the repo's `install.sh`, run as a child process, not the binary named by `SUT_BIN`. This widens the E2E row of `AGENTS.md` § Gherkin ("against the built binary named by `SUT_BIN`"): the row becomes "against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process". The owner approved it at this change's design gate (proposal § Open points).
 
 ## Risks / Trade-offs
 

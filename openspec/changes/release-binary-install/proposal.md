@@ -40,6 +40,8 @@ Interface: CLI/TUI (`install.sh` and its output).
 
 None: the scope and every choice were agreed at explore; see `design.md`.
 
+Owner approval (design gate, 2026-11-30): «Да, делай» to the plan and the mock, including the widened E2E row of `AGENTS.md` § Gherkin (`install.sh` run as a child process as a system under test).
+
 ## Release
 
 SemVer: MINOR — adds a new way to install smartsa.

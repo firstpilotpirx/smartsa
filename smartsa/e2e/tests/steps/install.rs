@@ -176,6 +176,75 @@ fn installed_version(world: &mut E2eWorld, version: String) {
     assert_installed(world, &default_dir(world), &version);
 }
 
+#[given(expr = "a release server with releases {word} and {word}, the latest being {word}")]
+fn two_releases(world: &mut E2eWorld, first: String, second: String, latest: String) {
+    publish(world, &first);
+    publish(world, &second);
+    server(world).set_latest(&format!("v{latest}"));
+}
+
+#[given(expr = "a release server with release {word}")]
+fn one_release(world: &mut E2eWorld, version: String) {
+    publish(world, &version);
+}
+
+#[given(expr = "a release server with no release {word}")]
+fn no_such_release(world: &mut E2eWorld, _version: String) {
+    publish(world, "0.18.0");
+    server(world).set_latest("v0.18.0");
+}
+
+#[given(expr = "the environment asks for version {word}")]
+fn env_version(world: &mut E2eWorld, version: String) {
+    world
+        .install
+        .env
+        .insert("SMARTSA_VERSION".to_owned(), version);
+}
+
+#[when(expr = "the user runs the install script asking for version {word}")]
+fn run_with_version(world: &mut E2eWorld, version: String) {
+    run_install(world, &["--version", &version]);
+}
+
+#[when(expr = "the user runs the install script asking for version {word} written without the leading v")]
+fn run_with_bare_version(world: &mut E2eWorld, version: String) {
+    assert!(!version.starts_with('v'), "{version} starts with v");
+    run_install(world, &["--version", &version]);
+}
+
+#[when("the user runs the install script with no version option")]
+fn run_no_version_option(world: &mut E2eWorld) {
+    run_install(world, &[]);
+}
+
+#[then("the script exits with a non-zero code")]
+fn exits_non_zero(world: &mut E2eWorld) {
+    let out = world.output();
+    assert!(
+        matches!(out.code, Some(code) if code != 0),
+        "exit code {:?}\nstdout:\n{}\nstderr:\n{}",
+        out.code,
+        out.stdout,
+        out.stderr
+    );
+}
+
+#[then(expr = "the error names version {word} and says no binary was found for it")]
+fn error_no_binary(world: &mut E2eWorld, version: String) {
+    let err = &world.output().stderr;
+    assert!(
+        err.contains(&version) && err.contains("no smartsa binary found"),
+        "stderr does not name {version} with no smartsa binary found:\n{err}"
+    );
+}
+
+#[then("the install folder holds no smartsa")]
+fn no_smartsa(world: &mut E2eWorld) {
+    let bin = default_dir(world).join("smartsa");
+    assert!(!bin.exists(), "{} exists", bin.display());
+}
+
 #[then(expr = "the script prints that smartsa {word} is installed and where")]
 fn prints_installed(world: &mut E2eWorld, version: String) {
     let out = world.output();

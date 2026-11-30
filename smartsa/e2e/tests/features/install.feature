@@ -8,3 +8,28 @@ Feature: Install smartsa from a release
       When the user runs the install script with no version
       Then the install folder holds an executable smartsa that prints version 0.18.0
       And the script prints that smartsa 0.18.0 is installed and where
+
+  Rule: Install a given version
+
+    Scenario: A given tag installs that release
+      Given a release server with releases 0.17.0 and 0.18.0, the latest being 0.18.0
+      When the user runs the install script asking for version v0.17.0
+      Then the install folder holds an executable smartsa that prints version 0.17.0
+
+    Scenario: A version from the environment installs that release
+      Given a release server with releases 0.17.0 and 0.18.0, the latest being 0.18.0
+      And the environment asks for version v0.17.0
+      When the user runs the install script with no version option
+      Then the install folder holds an executable smartsa that prints version 0.17.0
+
+    Scenario: A version without the leading v names the same tag
+      Given a release server with release 0.17.0
+      When the user runs the install script asking for version 0.17.0 written without the leading v
+      Then the install folder holds an executable smartsa that prints version 0.17.0
+
+    Scenario: A missing release fails clearly
+      Given a release server with no release 9.9.9
+      When the user runs the install script asking for version 9.9.9
+      Then the script exits with a non-zero code
+      And the error names version 9.9.9 and says no binary was found for it
+      And the install folder holds no smartsa

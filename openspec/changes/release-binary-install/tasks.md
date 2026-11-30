@@ -25,14 +25,14 @@ Needs: 1
 Files: `install.sh`, `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`
 Needs: 2
 
-- [ ] 3.1 Red: test for "A given tag installs that release"
-- [ ] 3.2 Green: make "A given tag installs that release" pass (`--version`)
-- [ ] 3.3 Red: test for "A version from the environment installs that release"
-- [ ] 3.4 Green: make "A version from the environment installs that release" pass (`SMARTSA_VERSION`)
-- [ ] 3.5 Red: test for "A version without the leading v names the same tag"
-- [ ] 3.6 Green: make "A version without the leading v names the same tag" pass
-- [ ] 3.7 Red: test for "A missing release fails clearly"
-- [ ] 3.8 Green: make "A missing release fails clearly" pass
+- [x] 3.1 Red: test for "A given tag installs that release"
+- [x] 3.2 Green: make "A given tag installs that release" pass (`--version`)
+- [x] 3.3 Red: test for "A version from the environment installs that release"
+- [x] 3.4 Green: make "A version from the environment installs that release" pass (`SMARTSA_VERSION`)
+- [x] 3.5 Red: test for "A version without the leading v names the same tag"
+- [x] 3.6 Green: make "A version without the leading v names the same tag" pass
+- [x] 3.7 Red: test for "A missing release fails clearly"
+- [x] 3.8 Green: make "A missing release fails clearly" pass
 - [ ] 3.9 Commit the group
 
 ## 4. Check the archive before installing

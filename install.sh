@@ -107,22 +107,54 @@ sha256_of() {
     fi
 }
 
+# Reads the options into $version (empty: the latest release);
+# --version wins over SMARTSA_VERSION.
+parse_args() {
+    version="${SMARTSA_VERSION:-}"
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --version)
+                [ "$#" -gt 1 ] || fail "--version needs a value, e.g. --version 0.18.0"
+                version="$2"
+                shift 2
+                ;;
+            --version=*)
+                version="${1#--version=}"
+                shift
+                ;;
+            *)
+                fail "unknown option: $1" "usage: install.sh [--version <version>]"
+                ;;
+        esac
+    done
+}
+
 main() {
     setup_output
+    parse_args "$@"
     install_dir="${HOME}/.local/bin"
 
     headline
     step platform "$PLATFORM"
-    step version latest
-    url="${RELEASES_URL}/latest/download/${ASSET}"
+    if [ -n "$version" ]; then
+        case "$version" in
+            v*) tag="$version" ;;
+            *) tag="v${version}" ;;
+        esac
+        url="${RELEASES_URL}/download/${tag}/${ASSET}"
+    else
+        tag="latest"
+        url="${RELEASES_URL}/latest/download/${ASSET}"
+    fi
+    step version "$tag"
     step download "$(link "$url")"
 
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     trap 'exit 1' INT TERM
 
-    download "$url" "$tmp/$ASSET" || fail "no smartsa binary found for version latest" \
-        "releases: $(link "$RELEASES_URL")"
+    download "$url" "$tmp/$ASSET" || fail "no smartsa binary found for version ${tag}" \
+        "releases: $RELEASES_URL"
     download "${url}.sha256" "$tmp/$ASSET.sha256" || fail "checksum mismatch for ${ASSET}: nothing installed"
     expected="$(awk '{ print $1; exit }' "$tmp/$ASSET.sha256")"
     actual="$(sha256_of "$tmp/$ASSET")"

@@ -34,6 +34,12 @@ The install script SHALL install the release whose tag the user names, by an opt
 - **WHEN** the user runs the install script with no version option
 - **THEN** the install folder holds an executable smartsa that prints version 0.17.0
 
+#### Scenario: The version option wins over the environment
+- **GIVEN** a release server with releases 0.17.0 and 0.18.0
+- **AND** the environment asks for version 0.18.0
+- **WHEN** the user runs the install script asking for version 0.17.0
+- **THEN** the install folder holds an executable smartsa that prints version 0.17.0
+
 #### Scenario: A version without the leading v names the same tag
 - **GIVEN** a release server with release 0.17.0
 - **WHEN** the user runs the install script asking for version 0.17.0 written without the leading v
@@ -57,6 +63,14 @@ The install script SHALL compare the archive's SHA-256 checksum with the release
 - **AND** the error says the checksum does not match
 - **AND** the install folder still holds the older smartsa
 
+#### Scenario: A missing checksum file stops the install
+- **GIVEN** a release server whose latest release has the archive but no checksum file
+- **AND** an install folder that already holds an older smartsa
+- **WHEN** the user runs the install script
+- **THEN** the script exits with a non-zero code
+- **AND** the error says no checksum file was found
+- **AND** the install folder still holds the older smartsa
+
 ### Requirement: Only supported platforms are installed
 The install script SHALL find the operating system and the CPU of the machine. When the releases hold no binary for them, it SHALL stop with a non-zero code before any download, name the platform it found and say how to build smartsa from source.
 
@@ -78,6 +92,17 @@ The install script SHALL install into the user's local bin folder in the home di
 #### Scenario: A given folder is used
 - **WHEN** the user runs the install script naming another install folder
 - **THEN** that folder holds an executable smartsa
+
+#### Scenario: A folder from the environment is used
+- **GIVEN** the environment names another install folder
+- **WHEN** the user runs the install script with no folder option
+- **THEN** that folder holds an executable smartsa
+
+#### Scenario: The folder option wins over the environment
+- **GIVEN** the environment names one install folder
+- **WHEN** the user runs the install script naming a second install folder
+- **THEN** the second folder holds an executable smartsa
+- **AND** the first folder holds no smartsa
 
 #### Scenario: A folder outside PATH is warned about
 - **GIVEN** an install folder that is not on the user's PATH

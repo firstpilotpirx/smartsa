@@ -80,3 +80,12 @@ Needs: 1, 2, 3, 4, 5, 6
 ## Manual checks
 
 None: the release stage of this change checks that release v0.18.0 holds the archive and its checksum.
+
+## 8. Review follow-up: option-over-environment and missing checksum
+
+Files: `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`, `smartsa/e2e/tests/steps/stub_releases.rs`
+Needs: 7
+
+- [x] 8.1 Red/Green: E2E scenarios "The version option wins over the environment", "A missing checksum file stops the install", "A folder from the environment is used", "The folder option wins over the environment" (behavior already in `install.sh`; prove each fails when its check is broken on purpose)
+- [x] 8.2 Drop the stale `#[allow(dead_code)]` on the stub's `requests()`
+- [x] 8.3 Commit the group

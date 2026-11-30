@@ -28,10 +28,10 @@ Only macOS on Apple Silicon has a ready binary. Install the latest release into 
 curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh
 ```
 
-Install a given release (`SMARTSA_VERSION=v0.17.0` works too):
+Install a given release (`SMARTSA_VERSION=v0.18.0` works too):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh -s -- --version v0.17.0
+curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh -s -- --version v0.18.0
 ```
 
 To read the script before it runs, download it first:

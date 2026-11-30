@@ -46,12 +46,16 @@
 | No version given installs the latest release | E2E | `smartsa/e2e/tests/features/install.feature` |
 | A given tag installs that release | E2E | `install.feature` |
 | A version from the environment installs that release | E2E | `install.feature` |
+| The version option wins over the environment | E2E | `install.feature` |
 | A version without the leading v names the same tag | E2E | `install.feature` |
 | A missing release fails clearly | E2E | `install.feature` |
 | A damaged archive is not installed | E2E | `install.feature` |
+| A missing checksum file stops the install | E2E | `install.feature` |
 | An unsupported platform fails clearly | E2E | `install.feature` |
 | The default folder is the local bin folder in the home directory | E2E | `install.feature` |
 | A given folder is used | E2E | `install.feature` |
+| A folder from the environment is used | E2E | `install.feature` |
+| The folder option wins over the environment | E2E | `install.feature` |
 | A folder outside PATH is warned about | E2E | `install.feature` |
 | A folder on PATH gets no warning | E2E | `install.feature` |
 

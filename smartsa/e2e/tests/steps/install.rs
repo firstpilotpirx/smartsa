@@ -198,7 +198,8 @@ fn one_release(world: &mut E2eWorld, version: String) {
 }
 
 #[given(expr = "a release server with no release {word}")]
-fn no_such_release(world: &mut E2eWorld, _version: String) {
+fn no_such_release(world: &mut E2eWorld, version: String) {
+    assert_ne!(version, "0.18.0", "the stub serves only release 0.18.0");
     publish(world, "0.18.0");
     server(world).set_latest("v0.18.0");
 }
@@ -269,6 +270,23 @@ fn damaged_latest(world: &mut E2eWorld) {
         format!("{}  {ASSET}\n", "0".repeat(64)).into_bytes(),
     );
     server.set_latest("v0.18.0");
+}
+
+#[given("a release server whose latest release has the archive but no checksum file")]
+fn latest_without_checksum(world: &mut E2eWorld) {
+    let (archive, _) = build_release(world, "0.18.0");
+    let server = server(world);
+    server.add_asset("v0.18.0", ASSET, archive);
+    server.set_latest("v0.18.0");
+}
+
+#[then("the error says no checksum file was found")]
+fn error_no_checksum(world: &mut E2eWorld) {
+    let err = &world.output().stderr;
+    assert!(
+        err.contains("no checksum file"),
+        "stderr does not say no checksum file:\n{err}"
+    );
 }
 
 #[given("an install folder that already holds an older smartsa")]
@@ -364,6 +382,53 @@ fn run_other_folder(world: &mut E2eWorld) {
 #[then("that folder holds an executable smartsa")]
 fn other_dir_holds(world: &mut E2eWorld) {
     assert_installed(world, &other_dir(world), "0.18.0");
+}
+
+/// The folder `SMARTSA_INSTALL_DIR` names when a scenario also names `--dir`.
+fn env_dir(world: &E2eWorld) -> PathBuf {
+    world.path().join("env/bin")
+}
+
+#[given("the environment names another install folder")]
+fn env_names_other(world: &mut E2eWorld) {
+    latest_default(world);
+    let dir = other_dir(world).display().to_string();
+    world
+        .install
+        .env
+        .insert("SMARTSA_INSTALL_DIR".to_owned(), dir);
+}
+
+#[given("the environment names one install folder")]
+fn env_names_one(world: &mut E2eWorld) {
+    latest_default(world);
+    let dir = env_dir(world).display().to_string();
+    world
+        .install
+        .env
+        .insert("SMARTSA_INSTALL_DIR".to_owned(), dir);
+}
+
+#[when("the user runs the install script with no folder option")]
+fn run_no_folder_option(world: &mut E2eWorld) {
+    run_install(world, &[]);
+}
+
+#[when("the user runs the install script naming a second install folder")]
+fn run_second_folder(world: &mut E2eWorld) {
+    let dir = other_dir(world).display().to_string();
+    run_install(world, &["--dir", &dir]);
+}
+
+#[then("the second folder holds an executable smartsa")]
+fn second_dir_holds(world: &mut E2eWorld) {
+    assert_installed(world, &other_dir(world), "0.18.0");
+}
+
+#[then("the first folder holds no smartsa")]
+fn first_dir_empty(world: &mut E2eWorld) {
+    let bin = env_dir(world).join("smartsa");
+    assert!(!bin.exists(), "{} exists", bin.display());
 }
 
 #[given("an install folder that is not on the user's PATH")]

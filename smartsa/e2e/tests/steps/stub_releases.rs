@@ -99,7 +99,6 @@ impl StubReleases {
     }
 
     /// Every request path received so far, in order.
-    #[allow(dead_code, reason = "checked by scenarios of later task groups")]
     pub fn requests(&self) -> Vec<String> {
         self.releases().log.clone()
     }

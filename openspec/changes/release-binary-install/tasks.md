@@ -14,10 +14,10 @@ Needs: none
 Files: `justfile`, `AGENTS.md`, `install.sh`, `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`, `smartsa/e2e/tests/steps/stub_releases.rs`, `smartsa/e2e/tests/steps/mod.rs`, `smartsa/e2e/tests/steps/world.rs`
 Needs: 1
 
-- [ ] 2.1 Red: `install.feature` with `Rule: Install the latest release` and scenario "No version given installs the latest release" (`@install @e2e`); a stub release server serving built archives and checksums at `latest/download/<asset>` and `download/<tag>/<asset>`; steps that run `sh install.sh` with `HOME`, `PATH` (fake `uname` first) and `SMARTSA_RELEASES_URL`
-- [ ] 2.2 Green: `install.sh` downloads the latest archive and its checksum, unpacks `bin/smartsa` in a temp folder, installs it and prints the mock's lines with `smartsa --version`
-- [ ] 2.3 Make the `_recipes` recipe run `shellcheck` on `install.sh`
-- [ ] 2.4 Widen the E2E row of `AGENTS.md` § Gherkin: "against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process"
+- [x] 2.1 Red: `install.feature` with `Rule: Install the latest release` and scenario "No version given installs the latest release" (`@install @e2e`); a stub release server serving built archives and checksums at `latest/download/<asset>` and `download/<tag>/<asset>`; steps that run `sh install.sh` with `HOME`, `PATH` (fake `uname` first) and `SMARTSA_RELEASES_URL`
+- [x] 2.2 Green: `install.sh` downloads the latest archive and its checksum, unpacks `bin/smartsa` in a temp folder, installs it and prints the mock's lines with `smartsa --version`
+- [x] 2.3 Make the `_recipes` recipe run `shellcheck` on `install.sh`
+- [x] 2.4 Widen the E2E row of `AGENTS.md` § Gherkin: "against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process"
 - [ ] 2.5 Commit the group
 
 ## 3. Install a given version

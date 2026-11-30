@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
 use super::code_pieces::CodeState;
+use super::install::InstallState;
 use super::rule_check::CheckState;
 use super::start_rules::StartState;
 use super::stub_llm::StubLlm;
@@ -38,6 +39,8 @@ pub struct E2eWorld {
     pub check: CheckState,
     /// The samples and manifest of a start-rules scenario.
     pub start: StartState,
+    /// The stub release server and setup of an install scenario.
+    pub install: InstallState,
 }
 
 impl E2eWorld {
@@ -52,6 +55,7 @@ impl E2eWorld {
             llm: None,
             check: CheckState::default(),
             start: StartState::default(),
+            install: InstallState::default(),
         }
     }
 

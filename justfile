@@ -86,7 +86,7 @@ modules:
 typos:
     {{ lock }} {{ just }} _typos
 
-# shellcheck and perlcritic on the recipe bodies and scripts/*.sh.
+# shellcheck and perlcritic on the recipe bodies, scripts/*.sh and install.sh.
 recipes:
     {{ lock }} {{ just }} _recipes
 
@@ -291,6 +291,8 @@ _recipes: _require-shellcheck _require-perlcritic
         [ -e "$script" ] || continue
         shellcheck "$script" || failed=1
     done
+    # POSIX mode comes from the script's #!/bin/sh line.
+    shellcheck "$root/install.sh" || failed=1
     exit "$failed"
 
 _dup: _require-jscpd

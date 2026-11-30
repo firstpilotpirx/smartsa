@@ -6,3 +6,7 @@ checks:
   # after_group: <command>
   before_merge: just check
 manual_run: {}
+release:
+  build: just release-build
+  artifacts: [bin/smartsa]
+  archive: smartsa-aarch64-apple-darwin.tar.gz

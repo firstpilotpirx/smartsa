@@ -1,11 +1,14 @@
 pub mod base_rules;
 pub mod code_pieces;
 pub mod common;
+pub mod install;
 pub mod lint_cli;
 pub mod rule_check;
 pub mod run_stats;
 pub mod settings;
 pub mod start_rules;
 pub mod stub_llm;
+pub mod stub_releases;
+pub mod stub_server;
 pub mod two_file_rules;
 pub mod world;

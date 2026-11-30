@@ -72,7 +72,7 @@ Slice, component and E2E tests are Gherkin `.feature` scenarios, run by cucumber
 | Adapter integration | plain `#[test]` | `components/<crate>/tests/*_integration_test.rs` |
 | Slice | `.feature` | `components/<crate>/tests/features/slice/<capability>.feature`, run by the target `slice_features` |
 | Component | `.feature` | `components/<crate>/tests/features/component/<capability>.feature`, run by the target `component_features` |
-| E2E | `.feature` | `smartsa/e2e/tests/features/<capability>.feature`, against the built binary named by `SUT_BIN` |
+| E2E | `.feature` | `smartsa/e2e/tests/features/<capability>.feature`, against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process |
 
 - Each `.feature` scenario matches a spec scenario by meaning (`~/.claude/rules-custom/gherkin.md`); the design of each change names the test level of every scenario.
 - Each `.feature` has one `Rule:` per requirement; scenarios carry the capability tag (`@lint_cli`, `@settings`) and the level tag (`@slice`, `@component`, `@e2e`).

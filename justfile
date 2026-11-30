@@ -86,13 +86,21 @@ modules:
 typos:
     {{ lock }} {{ just }} _typos
 
-# shellcheck and perlcritic on the recipe bodies and scripts/*.sh.
+# shellcheck and perlcritic on the recipe bodies, scripts/*.sh and install.sh.
 recipes:
     {{ lock }} {{ just }} _recipes
 
 # Copy-paste detection against the threshold in .jscpd.json.
 dup:
     {{ lock }} {{ just }} _dup
+
+# Build smartsa in release mode and copy the binary to bin/smartsa at the repo root.
+release-build:
+    {{ lock }} {{ just }} _release-build
+
+# Build smartsa in release mode and install it into ${SMARTSA_INSTALL_DIR:-$HOME/.local/bin}.
+install:
+    {{ lock }} {{ just }} _install
 
 # Every check, before merge.
 check: fmt-check lint complexity deny machete unsafe-count modules typos recipes dup test features e2e coverage
@@ -134,6 +142,23 @@ _e2e *filter:
     fi
     cd "$E2E_DIR"
     cargo test --test cucumber_e2e -- "${args[@]}"
+
+_release-build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "$CODE_DIR"
+    cargo build --release -p smartsa
+    mkdir -p "$ROOT_DIR/bin"
+    install -m 755 "${CARGO_TARGET_DIR:-$CODE_DIR/target}/release/smartsa" "$ROOT_DIR/bin/smartsa"
+    echo "built: $ROOT_DIR/bin/smartsa"
+
+_install: _release-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir="${SMARTSA_INSTALL_DIR:-$HOME/.local/bin}"
+    mkdir -p "$dir"
+    install -m 755 "$ROOT_DIR/bin/smartsa" "$dir/smartsa"
+    echo "installed: $dir/smartsa"
 
 _lint:
     #!/usr/bin/env bash
@@ -266,6 +291,8 @@ _recipes: _require-shellcheck _require-perlcritic
         [ -e "$script" ] || continue
         shellcheck "$script" || failed=1
     done
+    # POSIX mode comes from the script's #!/bin/sh line.
+    shellcheck "$root/install.sh" || failed=1
     exit "$failed"
 
 _dup: _require-jscpd

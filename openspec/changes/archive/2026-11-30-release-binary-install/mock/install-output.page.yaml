@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=/.kit-app/page.schema.json
+title: install.sh output
+template: report
+sub: Mock of every case; colors in the table
+blocks:
+  - kind: card
+    title: Colors
+    blocks:
+      - kind: table
+        columns: [Mark, Color, Used for]
+        rows:
+          - ["●", magenta bold, the headline]
+          - ["→", cyan, a step in progress; paths and links cyan too]
+          - ["✓", green, a step done]
+          - ["⚠", yellow, the PATH warning]
+          - ["✗", red bold, an error; the rest of the error line dim]
+          - [plain, "[ok] [warn] [fail]", "no color: output is not a terminal, NO_COLOR is set or TERM=dumb"]
+  - kind: card
+    title: Latest release
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          $ curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh
+          ● smartsa installer
+          → platform   aarch64-apple-darwin
+          → version    latest
+          → download   https://github.com/firstpilotpirx/smartsa/releases/latest/download/smartsa-aarch64-apple-darwin.tar.gz
+          ✓ checksum   ok
+          ✓ installed  smartsa 0.18.0 → /Users/you/.local/bin/smartsa
+  - kind: card
+    title: Given version
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          $ curl -fsSL https://raw.githubusercontent.com/firstpilotpirx/smartsa/main/install.sh | sh -s -- --version 0.17.0
+          ● smartsa installer
+          → platform   aarch64-apple-darwin
+          → version    v0.17.0
+          → download   https://github.com/firstpilotpirx/smartsa/releases/download/v0.17.0/smartsa-aarch64-apple-darwin.tar.gz
+          ✓ checksum   ok
+          ✓ installed  smartsa 0.17.0 → /Users/you/.local/bin/smartsa
+  - kind: card
+    title: Install folder not on PATH
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          ✓ installed  smartsa 0.18.0 → /Users/you/.local/bin/smartsa
+          ⚠ /Users/you/.local/bin is not on PATH; add it:
+              echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+  - kind: card
+    title: Errors
+    blocks:
+      - kind: code-block
+        lang: bash
+        code: |
+          ✗ no smartsa binary for Linux x86_64
+            build from source: cargo install --git https://github.com/firstpilotpirx/smartsa smartsa
+
+          ✗ no smartsa binary found for version v9.9.9
+            releases: https://github.com/firstpilotpirx/smartsa/releases
+
+          ✗ checksum mismatch for smartsa-aarch64-apple-darwin.tar.gz: nothing installed

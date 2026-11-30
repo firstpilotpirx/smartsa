@@ -30,10 +30,11 @@ Interface: CLI/TUI (`install.sh` and its output).
 
 - `.claude/kit.yaml` (`release.build`, `release.artifacts`, `release.archive`)
 - `install.sh` (new)
-- `justfile` (`release-build` and `install` recipes)
+- `justfile` (`release-build` and `install` recipes; `shellcheck` on `install.sh`)
 - `.gitignore` (`/bin/`, `/dist/`)
 - `smartsa/e2e/tests/features/install.feature` and its steps (new)
 - `README.md` install section
+- `AGENTS.md` § Gherkin E2E row (also `install.sh` as a system under test)
 
 ## Open points
 

@@ -19,6 +19,7 @@
 | Archive content | `bin/smartsa` (`release.artifacts: [bin/smartsa]`) | `tar -C <root>` keeps the relative path; the repo root already has a `smartsa/` folder, so a bare root file is impossible | a bare `smartsa` at the root |
 | Archive name | `smartsa-aarch64-apple-darwin.tar.gz` (`release.archive`), no version | `releases/latest/download/<name>` and `releases/download/<tag>/<name>` both work with no API call | a versioned name: the latest needs the GitHub API |
 | Script language | POSIX `sh` | `curl … \| sh` runs `sh`; no bash-only syntax | bash |
+| Script lint | the `recipes` recipe runs `shellcheck` on `install.sh` too (POSIX mode from its `#!/bin/sh` line) | the tech matrix lints every shell script; today the loop covers only `scripts/*.sh` | moving the script under `scripts/`: the `curl` URL gets longer |
 | Latest release | `<base>/latest/download/<asset>` | a GitHub redirect: no token, no `jq` | the GitHub API |
 | Version option | `--version <v>` wins over `SMARTSA_VERSION`; a missing leading `v` is added | the common form of such scripts; the tag form is `vX.Y.Z` | flag only |
 | Folder option | `--dir <path>` wins over `SMARTSA_INSTALL_DIR`; default `$HOME/.local/bin`, created when missing | no sudo; the XDG user bin folder | `/usr/local/bin`: needs sudo |
@@ -27,7 +28,8 @@
 | Checksum tool | `shasum -a 256` (macOS), else `sha256sum` | macOS ships `shasum`; Linux `sha256sum` | `openssl dgst` |
 | Install step | download and unpack in a temp folder, check the sum before unpacking, copy `bin/smartsa` into the folder with mode 755 via a temp name and `mv` | a failure leaves the old binary in place | unpack straight into the folder |
 | Result line | run the installed `smartsa --version` and print it | proves the binary runs | print the tag |
-| Output | the agreed mock: `● → ✓ ⚠ ✗` with magenta, cyan, green, yellow, red; plain `[ok] [warn] [fail]` when stdout is not a TTY, `NO_COLOR` is set or `TERM=dumb`; colors by `tput`-free ANSI escapes | `terminal-output.md` palette; shell scripts may use raw ANSI | `gum`: an extra tool on the user's machine |
+| Output | the agreed mock: `● → ✓ ⚠ ✗` with magenta, cyan, green, yellow, red; progress lines on stdout, errors on stderr; each stream plain (`[ok] [warn] [fail]`) when it is not a TTY, `NO_COLOR` is set or `TERM=dumb`, and colored again with `FORCE_COLOR=1`; colors by raw ANSI escapes | `terminal-output.md` palette and auto-disable; shell scripts may use raw ANSI | `gum`: an extra tool on the user's machine |
+| Download progress | `curl --progress-bar` when stderr is a TTY, else silent | `terminal-output.md` asks for progress on steps over 1 s | no progress |
 | `just install` | `just release-build`, then copy `bin/smartsa` to `${SMARTSA_INSTALL_DIR:-$HOME/.local/bin}` | one `smartsa` on PATH for releases and branches | `cargo install` into `~/.cargo/bin`: two copies on PATH |
 | Ignored folders | `/bin/` and `/dist/` in `.gitignore` | build output | committing them |
 | Version | MINOR, 0.18.0 | a new install capability | — |
@@ -53,7 +55,9 @@
 | A folder outside PATH is warned about | E2E | `install.feature` |
 | A folder on PATH gets no warning | E2E | `install.feature` |
 
-The E2E steps run `sh <repo>/install.sh` as a child process with `HOME`, `PATH` and `SMARTSA_RELEASES_URL` set per scenario. A stub release server (axum, free local port) serves archives that the steps build: `bin/smartsa` is a fake executable shell script that prints `smartsa <version>`. A fake `uname` placed first on `PATH` reports the platform, so the scenarios do not depend on the test machine. These scenarios do not use `SUT_BIN`.
+The E2E steps run `sh <repo>/install.sh` as a child process with `HOME`, `PATH` and `SMARTSA_RELEASES_URL` set per scenario. A stub release server (axum, free local port) serves archives that the steps build: `bin/smartsa` is a fake executable shell script that prints `smartsa <version>`. A fake `uname` placed first on `PATH` reports the platform, so the scenarios do not depend on the test machine.
+
+The system under test of these scenarios is the repo's `install.sh`, run as a child process, not the binary named by `SUT_BIN`. This widens the E2E row of `AGENTS.md` § Gherkin ("against the built binary named by `SUT_BIN`"): the row becomes "against the built binary named by `SUT_BIN`, or the repo's `install.sh` run as a child process". The owner approves it at this change's design gate.
 
 ## Risks / Trade-offs
 

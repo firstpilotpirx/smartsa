@@ -49,8 +49,8 @@ Needs: 3
 Files: `install.sh`, `smartsa/e2e/tests/features/install.feature`, `smartsa/e2e/tests/steps/install.rs`
 Needs: 4
 
-- [ ] 5.1 Red: test for "An unsupported platform fails clearly"
-- [ ] 5.2 Green: make "An unsupported platform fails clearly" pass
+- [x] 5.1 Red: test for "An unsupported platform fails clearly"
+- [x] 5.2 Green: make "An unsupported platform fails clearly" pass
 - [ ] 5.3 Commit the group
 
 ## 6. Install folder

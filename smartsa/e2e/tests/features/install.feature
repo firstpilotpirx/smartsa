@@ -43,3 +43,12 @@ Feature: Install smartsa from a release
       Then the script exits with a non-zero code
       And the error says the checksum does not match
       And the install folder still holds the older smartsa
+
+  Rule: Only supported platforms are installed
+
+    Scenario: An unsupported platform fails clearly
+      Given a machine that reports Linux on x86_64
+      When the user runs the install script
+      Then the script exits with a non-zero code
+      And the error names the platform Linux x86_64 and says how to build smartsa from source
+      And the release server got no request

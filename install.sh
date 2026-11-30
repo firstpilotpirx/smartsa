@@ -107,6 +107,19 @@ sha256_of() {
     fi
 }
 
+# Fails before any download unless the machine is one the releases hold a binary for.
+check_platform() {
+    os="$(uname -s)"
+    cpu="$(uname -m)"
+    case "${os}/${cpu}" in
+        Darwin/arm64 | Darwin/aarch64) ;;
+        *)
+            fail "no smartsa binary for ${os} ${cpu}" \
+                "build from source: cargo install --git https://github.com/firstpilotpirx/smartsa smartsa"
+            ;;
+    esac
+}
+
 # Reads the options into $version (empty: the latest release);
 # --version wins over SMARTSA_VERSION.
 parse_args() {
@@ -135,6 +148,7 @@ main() {
     install_dir="${HOME}/.local/bin"
 
     headline
+    check_platform
     step platform "$PLATFORM"
     if [ -n "$version" ]; then
         case "$version" in

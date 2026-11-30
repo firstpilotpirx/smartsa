@@ -287,6 +287,30 @@ fn older_still_installed(world: &mut E2eWorld) {
     assert_installed(world, &default_dir(world), OLDER_VERSION);
 }
 
+#[given(expr = "a machine that reports {word} on {word}")]
+fn machine_reports(world: &mut E2eWorld, os: String, cpu: String) {
+    // A release a download would find, so only the platform check can stop the script.
+    publish(world, "0.18.0");
+    server(world).set_latest("v0.18.0");
+    world.install.platform = Some((os, cpu));
+}
+
+#[then(expr = "the error names the platform {word} {word} and says how to build smartsa from source")]
+fn error_platform(world: &mut E2eWorld, os: String, cpu: String) {
+    let err = &world.output().stderr;
+    assert!(
+        err.contains(&format!("{os} {cpu}"))
+            && err.contains("cargo install --git https://github.com/firstpilotpirx/smartsa smartsa"),
+        "stderr does not name {os} {cpu} with the build-from-source hint:\n{err}"
+    );
+}
+
+#[then("the release server got no request")]
+fn no_request(world: &mut E2eWorld) {
+    let requests = server(world).requests();
+    assert!(requests.is_empty(), "the release server got {requests:?}");
+}
+
 #[then(expr = "the script prints that smartsa {word} is installed and where")]
 fn prints_installed(world: &mut E2eWorld, version: String) {
     let out = world.output();

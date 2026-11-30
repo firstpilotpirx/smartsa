@@ -9,5 +9,6 @@ pub mod settings;
 pub mod start_rules;
 pub mod stub_llm;
 pub mod stub_releases;
+pub mod stub_server;
 pub mod two_file_rules;
 pub mod world;

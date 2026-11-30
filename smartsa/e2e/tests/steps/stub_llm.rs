@@ -3,9 +3,7 @@
 //! per scenario. Automated tests never call a real model.
 
 use std::collections::VecDeque;
-use std::net::TcpListener as StdListener;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::thread::JoinHandle;
 use std::time::Duration;
 
 use axum::Router;
@@ -14,7 +12,8 @@ use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde_json::json;
-use tokio::sync::oneshot;
+
+use super::stub_server::StubServer;
 
 /// The models the stub lists unless a scenario says otherwise.
 pub const STUB_MODELS: [&str; 2] = ["qwen2.5-coder-14b-instruct-mlx", "qwen2.5-7b-instruct-mlx"];
@@ -46,21 +45,14 @@ type Shared = Arc<Mutex<Script>>;
 /// A running stub server; it stops when dropped.
 #[derive(Debug)]
 pub struct StubLlm {
-    port: u16,
+    server: StubServer,
     script: Shared,
-    shutdown: Option<oneshot::Sender<()>>,
-    thread: Option<JoinHandle<()>>,
 }
 
 impl StubLlm {
     /// Starts the stub on `127.0.0.1` at a free port, answering
     /// `{"violation": false}` and listing [`STUB_MODELS`].
     pub fn start() -> Self {
-        let listener = StdListener::bind("127.0.0.1:0").expect("bind a free local port");
-        listener
-            .set_nonblocking(true)
-            .expect("a non-blocking listener");
-        let port = listener.local_addr().expect("the stub's address").port();
         let script: Shared = Arc::new(Mutex::new(Script {
             answers: Vec::new(),
             default_answer: r#"{"violation": false}"#.to_owned(),
@@ -69,40 +61,19 @@ impl StubLlm {
             models: STUB_MODELS.iter().map(|m| (*m).to_owned()).collect(),
             log: Vec::new(),
         }));
-        let (shutdown, stopped) = oneshot::channel::<()>();
-        let state = Arc::clone(&script);
-        let thread = std::thread::spawn(move || {
-            let runtime = tokio::runtime::Builder::new_multi_thread()
-                .worker_threads(2)
-                .enable_all()
-                .build()
-                .expect("the stub's runtime");
-            runtime.block_on(async move {
-                let listener =
-                    tokio::net::TcpListener::from_std(listener).expect("the stub's listener");
-                let app = Router::new()
-                    .route("/v1/chat/completions", post(chat))
-                    .route("/v1/models", get(models))
-                    .with_state(state);
-                axum::serve(listener, app)
-                    .with_graceful_shutdown(async move {
-                        let _ = stopped.await;
-                    })
-                    .await
-                    .expect("the stub serves");
-            });
-        });
+        let app = Router::new()
+            .route("/v1/chat/completions", post(chat))
+            .route("/v1/models", get(models))
+            .with_state(Arc::clone(&script));
         Self {
-            port,
+            server: StubServer::start(app),
             script,
-            shutdown: Some(shutdown),
-            thread: Some(thread),
         }
     }
 
     /// The base URL a run's `llm_url` names: `http://127.0.0.1:<port>/v1`.
     pub fn url(&self) -> String {
-        format!("http://127.0.0.1:{}/v1", self.port)
+        format!("http://127.0.0.1:{}/v1", self.server.port())
     }
 
     fn script(&self) -> MutexGuard<'_, Script> {
@@ -149,17 +120,6 @@ impl StubLlm {
             .into_iter()
             .filter(|r| r.path.ends_with("/chat/completions"))
             .collect()
-    }
-}
-
-impl Drop for StubLlm {
-    fn drop(&mut self) {
-        if let Some(shutdown) = self.shutdown.take() {
-            let _ = shutdown.send(());
-        }
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
     }
 }
 

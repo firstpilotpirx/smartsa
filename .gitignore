@@ -2,6 +2,10 @@
 target/
 **/*.rs.bk
 
+# Release build output
+/bin/
+/dist/
+
 # Kit and agent working folders
 /.worktrees/
 .claude/settings.local.json

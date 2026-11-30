@@ -3,10 +3,10 @@
 Files: `justfile`, `.claude/kit.yaml`, `.gitignore`
 Needs: none
 
-- [ ] 1.1 Add the `release-build` recipe: `cargo build --release -p smartsa` in the code workspace, copy the binary (honouring `CARGO_TARGET_DIR`) to `bin/smartsa` at the repo root
-- [ ] 1.2 Add the `install` recipe: `release-build`, then copy `bin/smartsa` with mode 755 to `${SMARTSA_INSTALL_DIR:-$HOME/.local/bin}`, creating the folder
-- [ ] 1.3 Set `release.build: just release-build`, `release.artifacts: [bin/smartsa]`, `release.archive: smartsa-aarch64-apple-darwin.tar.gz` in `.claude/kit.yaml`; add `/bin/` and `/dist/` to `.gitignore`
-- [ ] 1.4 Run `just release-build` once and check that `bin/smartsa --version` prints the version ("A release has the binary and its checksum" is proven at the release stage)
+- [x] 1.1 Add the `release-build` recipe: `cargo build --release -p smartsa` in the code workspace, copy the binary (honouring `CARGO_TARGET_DIR`) to `bin/smartsa` at the repo root
+- [x] 1.2 Add the `install` recipe: `release-build`, then copy `bin/smartsa` with mode 755 to `${SMARTSA_INSTALL_DIR:-$HOME/.local/bin}`, creating the folder
+- [x] 1.3 Set `release.build: just release-build`, `release.artifacts: [bin/smartsa]`, `release.archive: smartsa-aarch64-apple-darwin.tar.gz` in `.claude/kit.yaml`; add `/bin/` and `/dist/` to `.gitignore`
+- [x] 1.4 Run `just release-build` once and check that `bin/smartsa --version` prints the version ("A release has the binary and its checksum" is proven at the release stage)
 - [ ] 1.5 Commit the group
 
 ## 2. E2E harness and the latest release
